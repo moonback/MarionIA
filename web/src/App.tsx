@@ -3,6 +3,7 @@ import type { Conversation } from '../../server/src/types.ts';
 import * as api from './api.ts';
 import { Sidebar, type Page } from './components/Sidebar.tsx';
 import { ChatView } from './components/ChatView.tsx';
+import { MemoryPage } from './pages/Memory.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('chat');
@@ -57,6 +58,7 @@ export function App() {
         {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
         {page === 'chat'
           ? activeId && <ChatView key={activeId} id={activeId} onTitle={refresh} />
+          : page === 'memory' ? <MemoryPage />
           : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
       </main>
     </div>

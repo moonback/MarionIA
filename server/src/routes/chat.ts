@@ -3,6 +3,7 @@ import type { AppDeps } from '../app.ts';
 import { runAgent } from '../agent.ts';
 import { addMessage, getConversation, getMessages, renameConversation } from '../conversations.ts';
 import { getSettings } from '../db.ts';
+import { memoryContext } from '../tools/memory.ts';
 import { buildToolset } from '../tools/index.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
 
@@ -24,6 +25,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (model && model !== conv.model) db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(model, id);
     addMessage(db, { conversationId: id, role: 'user', content });
 
+    const userText = typeof content === 'string' ? content : content.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
+
     reply.hijack();
     const raw = reply.raw;
     raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
@@ -35,6 +38,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       const reason = await runAgent({
         db, client, conversationId: id, model: model ?? conv.model, tools: buildToolset('interactive'),
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now },
+        extra: [memoryContext(db, userText)],
         onEvent: send, signal: ac.signal,
       });
       // title goes first so that done is always the last event

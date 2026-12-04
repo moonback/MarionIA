@@ -1,4 +1,5 @@
 import type { Conversation, ModelInfo, Settings, StoredMessage } from '../../server/src/types.ts';
+import type { Memory } from '../../server/src/tools/memory.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -31,3 +32,6 @@ export async function sendMessage(id: string, content: string, model: string, si
 export const listModels = () => fetch('/api/models').then((r) => json<ModelInfo[]>(r));
 export const getSettings = () => fetch('/api/settings').then((r) => json<Settings>(r));
 export const putSettings = (patch: Partial<Settings>) => fetch('/api/settings', send('PUT', patch)).then((r) => json<Settings>(r));
+export const listMemories = (q = '') => fetch('/api/memories?q=' + encodeURIComponent(q)).then((r) => json<Memory[]>(r));
+export const addMemory = (content: string, tags: string) => fetch('/api/memories', send('POST', { content, tags })).then((r) => json<Memory>(r));
+export const deleteMemory = (id: number) => fetch(`/api/memories/${id}`, send('DELETE')).then((r) => json<void>(r));

@@ -1,0 +1,40 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Memory } from '../../../server/src/tools/memory.ts';
+import * as api from '../api.ts';
+
+export function MemoryPage() {
+  const [items, setItems] = useState<Memory[]>([]);
+  const [q, setQ] = useState('');
+  const [content, setContent] = useState('');
+  const [tags, setTags] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => api.listMemories(q).then(setItems).catch((e: Error) => setError(e.message)), [q]);
+  useEffect(() => { load(); }, [load]);
+
+  const add = () => {
+    if (!content.trim()) return;
+    api.addMemory(content.trim(), tags.trim()).then(() => { setContent(''); setTags(''); return load(); }).catch((e: Error) => setError(e.message));
+  };
+
+  return (
+    <div className="memory-page">
+      {error && <div className="banner" role="alert">{error}</div>}
+      <form className="memory-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input value={content} onChange={(e) => setContent(e.target.value)} placeholder="Ajouter un souvenir…" aria-label="Nouveau souvenir" />
+        <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Mots-clés" aria-label="Mots-clés" />
+        <button type="submit" disabled={!content.trim()}>Ajouter</button>
+      </form>
+      <input className="memory-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher dans la mémoire…" aria-label="Rechercher" />
+      {items.length === 0 && <p className="empty">Aucun souvenir.</p>}
+      <ul className="memory-list">
+        {items.map((m) => (
+          <li key={m.id}>
+            <div><div>{m.content}</div>{m.tags && <small>{m.tags}</small>}</div>
+            <button className="icon-btn" aria-label="Oublier ce souvenir" onClick={() => api.deleteMemory(m.id).then(load).catch((e: Error) => setError(e.message))}>×</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -1,7 +1,8 @@
 import type { ToolDef } from '../types.ts';
+import { memoryTools } from './memory.ts';
 
 // Later tasks push their tools here.
-export const registry: ToolDef[] = [];
+export const registry: ToolDef[] = [...memoryTools];
 
 export function buildToolset(mode: 'interactive' | 'autonomous'): ToolDef[] {
   return mode === 'autonomous' ? registry.filter((t) => t.autonomousSafe) : [...registry];
