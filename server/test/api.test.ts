@@ -1,0 +1,71 @@
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { openDb } from '../src/db.ts';
+import { buildApp } from '../src/app.ts';
+import { fakeClient } from './fakes.ts';
+
+let db: ReturnType<typeof openDb>;
+const bus = { emit() {} };
+const mk = (client = fakeClient([{ content: 'Salut' }], { complete: 'Premier échange' })) =>
+  buildApp({ db, client, bus, workspaceDir: '' });
+const sse = (body: string) => body.split('\n\n').filter(Boolean).map((l) => JSON.parse(l.slice(6)));
+beforeEach(() => { db = openDb(':memory:'); });
+afterEach(() => db.close());
+
+test('POST messages streams agent events as SSE and persists', async () => {
+  const app = mk();
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  const res = await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Bonjour' } });
+  expect(res.headers['content-type']).toContain('text/event-stream');
+  const events = sse(res.body);
+  expect(events.map((e) => e.type)).toEqual(expect.arrayContaining(['delta', 'usage', 'done', 'title']));
+  expect(events.at(-1).type).toBe('done');
+  const conv = (await app.inject(`/api/conversations/${id}`)).json();
+  expect(conv.messages).toHaveLength(2);
+  expect(conv.conversation.title).toBe('Premier échange');
+});
+
+test('LLM failure becomes an error event', async () => {
+  const app = mk(fakeClient([], { streamError: new Error('OpenRouter 404: x') }));
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  const res = await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Bonjour' } });
+  expect(sse(res.body).at(-1)).toEqual({ type: 'error', message: 'OpenRouter 404: x' });
+});
+
+test('empty content is rejected with 400', async () => {
+  const app = mk();
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  for (const content of ['', '  ', []]) {
+    const res = await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content } });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toEqual(expect.any(String));
+  }
+});
+
+test('settings validation rejects temperature 5 and unknown keys; valid update persists', async () => {
+  const app = mk();
+  expect((await app.inject({ method: 'PUT', url: '/api/settings', payload: { temperature: 5 } })).statusCode).toBe(400);
+  expect((await app.inject({ method: 'PUT', url: '/api/settings', payload: { foo: 1 } })).statusCode).toBe(400);
+  expect((await app.inject({ method: 'PUT', url: '/api/settings', payload: { persona: ' ' } })).statusCode).toBe(400);
+  const ok = await app.inject({ method: 'PUT', url: '/api/settings', payload: { temperature: 1.5 } });
+  expect(ok.json().temperature).toBe(1.5);
+  expect((await app.inject('/api/settings')).json().temperature).toBe(1.5);
+});
+
+test('unknown conversation returns 404', async () => {
+  const app = mk();
+  expect((await app.inject('/api/conversations/nope')).statusCode).toBe(404);
+  expect((await app.inject({ method: 'PATCH', url: '/api/conversations/nope', payload: { title: 'x' } })).statusCode).toBe(404);
+  expect((await app.inject({ method: 'DELETE', url: '/api/conversations/nope' })).statusCode).toBe(404);
+  expect((await app.inject({ method: 'POST', url: '/api/conversations/nope/messages', payload: { content: 'a' } })).statusCode).toBe(404);
+});
+
+test('list, rename, delete, models', async () => {
+  const app = mk();
+  const c = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  expect((await app.inject('/api/conversations?kind=chat')).json()).toHaveLength(1);
+  expect((await app.inject('/api/conversations?kind=job')).json()).toHaveLength(0);
+  expect((await app.inject('/api/conversations?kind=x')).statusCode).toBe(400);
+  expect((await app.inject({ method: 'PATCH', url: `/api/conversations/${c.id}`, payload: { title: 'T' } })).json().title).toBe('T');
+  expect((await app.inject({ method: 'DELETE', url: `/api/conversations/${c.id}` })).statusCode).toBe(204);
+  expect((await app.inject('/api/models')).json()).toEqual([]);
+});

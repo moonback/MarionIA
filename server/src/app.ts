@@ -1,0 +1,17 @@
+import fastify, { type FastifyInstance } from 'fastify';
+import fastifyStatic from '@fastify/static';
+import type { DatabaseSync } from 'node:sqlite';
+import type { EventBus, LlmClient } from './types.ts';
+import { register as chat } from './routes/chat.ts';
+import { register as conversations } from './routes/conversations.ts';
+import { register as models } from './routes/models.ts';
+import { register as settings } from './routes/settings.ts';
+
+export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string };
+
+export function buildApp(deps: AppDeps): FastifyInstance {
+  const app = fastify();
+  for (const register of [conversations, chat, models, settings]) register(app, deps);
+  if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
+  return app;
+}

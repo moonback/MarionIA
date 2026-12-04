@@ -1,0 +1,58 @@
+import type { FastifyInstance } from 'fastify';
+import type { AppDeps } from '../app.ts';
+import { runAgent } from '../agent.ts';
+import { addMessage, getConversation, getMessages, renameConversation } from '../conversations.ts';
+import { getSettings } from '../db.ts';
+import { buildToolset } from '../tools/index.ts';
+import type { AgentEvent, ContentPart } from '../types.ts';
+
+const validContent = (c: unknown): c is string | ContentPart[] =>
+  typeof c === 'string' ? c.trim() !== '' : Array.isArray(c) && c.length > 0;
+
+export function register(app: FastifyInstance, deps: AppDeps): void {
+  const { db, client, bus, workspaceDir } = deps;
+  const now = deps.now ?? (() => new Date());
+
+  app.post('/api/conversations/:id/messages', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { content, model } = (req.body ?? {}) as { content?: unknown; model?: unknown };
+    const conv = getConversation(db, id);
+    if (!conv) return reply.code(404).send({ error: 'Conversation introuvable' });
+    if (!validContent(content)) return reply.code(400).send({ error: 'content ne doit pas être vide' });
+    if (model !== undefined && (typeof model !== 'string' || !model.trim())) return reply.code(400).send({ error: 'model invalide' });
+
+    if (model && model !== conv.model) db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(model, id);
+    addMessage(db, { conversationId: id, role: 'user', content });
+
+    reply.hijack();
+    const raw = reply.raw;
+    raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+    const send = (e: AgentEvent) => { if (!raw.destroyed) raw.write(`data: ${JSON.stringify(e)}\n\n`); };
+    const ac = new AbortController();
+    raw.on('close', () => ac.abort());
+
+    try {
+      const reason = await runAgent({
+        db, client, conversationId: id, model: model ?? conv.model, tools: buildToolset('interactive'),
+        ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now },
+        onEvent: send, signal: ac.signal,
+      });
+      // title goes first so that done is always the last event
+      if (!conv.title && !ac.signal.aborted) {
+        try {
+          const first = getMessages(db, id).filter((m) => m.role !== 'tool').map((m) => `${m.role}: ${typeof m.content === 'string' ? m.content : '[contenu]'}`).join('\n').slice(0, 2000);
+          const r = await client.complete({
+            model: getSettings(db).utilityModel,
+            messages: [{ role: 'user', content: `Donne un titre de 5 mots maximum, sans guillemets, pour cette conversation :\n${first}` }],
+          });
+          const title = r.content.trim();
+          if (title) { renameConversation(db, id, title); send({ type: 'title', title }); }
+        } catch { /* title failure is ignored */ }
+      }
+      send({ type: 'done', reason });
+    } catch (e) {
+      send({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+    }
+    raw.end();
+  });
+}
