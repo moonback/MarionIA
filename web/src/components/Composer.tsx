@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
-export function Composer({ busy, onSend, onStop }: { busy: boolean; onSend(text: string): void; onStop(): void }) {
+export function Composer({ busy, onSend, onStop }: { busy: boolean; onSend(text: string): Promise<boolean> | void; onStop(): void }) {
   const [text, setText] = useState('');
-  const submit = () => { const t = text.trim(); if (t && !busy) { onSend(t); setText(''); } };
+  const submit = async () => { const t = text.trim(); if (!t || busy) return; setText(''); if ((await onSend(t)) === false) setText(t); };
   return (
     <form className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <textarea

@@ -29,7 +29,8 @@ export function applyEvent(messages: UiMessage[], e: AgentEvent): UiMessage[] {
       const last = messages.at(-1);
       if (!last?.pending) return messages;
       const { pending: _p, ...rest } = last;
-      return [...messages.slice(0, -1), rest];
+      const toolRuns = rest.toolRuns?.map((t) => (t.status === 'running' ? { ...t, status: 'error' as const, result: 'interrompu' } : t));
+      return [...messages.slice(0, -1), toolRuns ? { ...rest, toolRuns } : rest];
     }
     case 'error': {
       const base = messages.at(-1)?.pending ? applyEvent(messages, { type: 'done', reason: 'stop' }) : messages;

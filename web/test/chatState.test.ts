@@ -45,3 +45,9 @@ test('fromStored folds tool messages into the previous assistant', () => {
   expect(ui.map((m) => m.role)).toEqual(['user', 'assistant', 'assistant']);
   expect(ui[1].toolRuns).toEqual([{ id: 't1', name: 'recall', args: { q: 'x' }, status: 'done', result: 'trouvé' }]);
 });
+
+test('done marks tool runs still running as interrupted', () => {
+  let m: UiMessage[] = [];
+  for (const e of [toolCall('t1', 'recall'), { type: 'done', reason: 'aborted' } as AgentEvent]) m = applyEvent(m, e);
+  expect(m[0].toolRuns![0]).toMatchObject({ status: 'error', result: 'interrompu' });
+});

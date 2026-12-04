@@ -5,7 +5,7 @@ const STATUS = { running: 'en cours…', done: 'terminé', error: 'erreur' } as 
 export function ToolCard({ run }: { run: ToolRun }) {
   return (
     <details className={'tool ' + run.status}>
-      <summary><span className="tool-dot" aria-hidden /> <code>{run.name}</code> <span className="tool-status">{STATUS[run.status]}</span></summary>
+      <summary><span className="tool-dot" aria-hidden /> <code>{run.name}</code> <span className="tool-status">{run.status === 'error' && run.result === 'interrompu' ? 'interrompu' : STATUS[run.status]}</span></summary>
       <div className="tool-body">
         <div className="tool-label">Arguments</div>
         <pre>{JSON.stringify(run.args, null, 2)}</pre>

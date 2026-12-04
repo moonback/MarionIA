@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Conversation } from '../../server/src/types.ts';
 import * as api from './api.ts';
 import { Sidebar, type Page } from './components/Sidebar.tsx';
@@ -23,7 +23,10 @@ export function App() {
     setActiveId(c.id); setPage('chat'); setNavOpen(false);
   }, []);
 
+  const started = useRef(false); // StrictMode runs effects twice in dev: bootstrap once
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     (async () => {
       const list = await refresh();
       if (list.length) setActiveId(list[0].id); else await create();

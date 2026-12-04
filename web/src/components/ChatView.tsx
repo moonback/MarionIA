@@ -6,7 +6,7 @@ import { MessageItem } from './MessageItem.tsx';
 import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
 
-export function ChatView({ id, onTitle }: { id: string; onTitle(): void }) {
+export function ChatView({ id, onTitle }: { id: string; onTitle(): Promise<unknown> }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,15 +21,25 @@ export function ChatView({ id, onTitle }: { id: string; onTitle(): void }) {
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [messages]);
 
-  async function send(text: string) {
+  const refresh = () => { onTitle().catch(() => {}); };
+
+  async function send(text: string): Promise<boolean> {
     const ac = new AbortController();
     abort.current = ac;
     setBusy(true);
     setMessages((m) => [...m, { id: `local-${crypto.randomUUID()}`, conversationId: id, role: 'user', content: text, createdAt: new Date().toISOString() }]);
+    let res: Response;
     try {
-      const res = await api.sendMessage(id, text, model, ac.signal);
+      res = await api.sendMessage(id, text, model, ac.signal);
+    } catch (e) {
+      // failed before streaming: drop the optimistic message, show the error, give the text back to the composer
+      setMessages((m) => applyEvent(m.slice(0, -1), { type: 'error', message: (e as Error).message }));
+      setBusy(false);
+      return false;
+    }
+    try {
       await readSSE(res, (e) => {
-        if (e.type === 'title') onTitle();
+        if (e.type === 'title') refresh();
         setMessages((m) => applyEvent(m, e));
       });
     } catch (e) {
@@ -37,8 +47,9 @@ export function ChatView({ id, onTitle }: { id: string; onTitle(): void }) {
     } finally {
       setMessages((m) => applyEvent(m, { type: 'done', reason: 'stop' })); // clears pending after abort / dropped stream
       setBusy(false);
-      onTitle();
+      refresh();
     }
+    return true;
   }
 
   return (
