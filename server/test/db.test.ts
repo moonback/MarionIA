@@ -1,0 +1,22 @@
+import { expect, test } from 'vitest';
+import { openDb, migrate, getSettings, setSettings, recordUsage, getCostSince } from '../src/db.ts';
+
+test('migrations create tables and are idempotent', () => {
+  const db = openDb(':memory:');
+  migrate(db);
+  const names = db.prepare("select name from sqlite_master where type='table'").all().map((r: any) => r.name);
+  expect(names).toEqual(expect.arrayContaining(['conversations', 'messages', 'settings', 'usage']));
+});
+test('settings merge defaults', () => {
+  const db = openDb(':memory:');
+  expect(getSettings(db).defaultModel).toBe('anthropic/claude-sonnet-5.5');
+  setSettings(db, { dailyCostCap: 2 });
+  expect(getSettings(db)).toMatchObject({ dailyCostCap: 2, utilityModel: 'anthropic/claude-haiku-5.5' });
+});
+test('getCostSince sums usage after a timestamp', () => {
+  const db = openDb(':memory:');
+  recordUsage(db, { conversationId: null, model: 'm', promptTokens: 1, completionTokens: 1, cost: 0.25 });
+  recordUsage(db, { conversationId: null, model: 'm', promptTokens: 1, completionTokens: 1, cost: 0.5 });
+  expect(getCostSince(db, '1970-01-01T00:00:00Z')).toBeCloseTo(0.75);
+  expect(getCostSince(db, '2999-01-01T00:00:00Z')).toBe(0);
+});
