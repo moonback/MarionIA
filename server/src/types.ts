@@ -20,3 +20,14 @@ export const DEFAULT_SETTINGS: Settings = {
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
 
 export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
+
+export type ChatRequest = { model: string; messages: unknown[]; tools?: unknown[]; temperature?: number; plugins?: unknown[] };
+export type Usage = { promptTokens: number; completionTokens: number; cost: number };
+export type TurnResult = { content: string; toolCalls: ToolCall[]; finishReason: string | null; usage: Usage };
+// Prices are per million tokens.
+export type ModelInfo = { id: string; name: string; contextLength: number; promptPrice: number; completionPrice: number; vision: boolean };
+export interface LlmClient {
+  streamTurn(req: ChatRequest, onDelta: (text: string) => void, signal?: AbortSignal): Promise<TurnResult>;
+  complete(req: ChatRequest, signal?: AbortSignal): Promise<{ content: string; annotations: unknown[]; usage: Usage }>;
+  listModels(): Promise<ModelInfo[]>;
+}
