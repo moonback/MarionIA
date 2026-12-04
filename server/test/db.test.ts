@@ -3,6 +3,7 @@ import { MIGRATIONS, openDb, migrate, getSettings, setSettings, recordUsage, get
 
 test('migrations create tables and are idempotent', () => {
   const db = openDb(':memory:');
+  // openDb already ran migrate once; this is the second run
   expect(() => migrate(db)).not.toThrow();
   expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length });
   const names = db.prepare("select name from sqlite_master where type='table'").all().map((r: any) => r.name);
