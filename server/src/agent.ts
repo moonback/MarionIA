@@ -12,15 +12,21 @@ export function toOpenAITools(tools: ToolDef[]): unknown[] {
 }
 
 export function buildHistory(messages: StoredMessage[]): unknown[] {
-  const answered = new Set(messages.filter((m) => m.role === 'tool').map((m) => m.toolCallId));
-  const kept = new Set<string>();
-  const ok = messages.filter((m) => {
+  // Tool results are matched per assistant turn: only the tool messages directly following it count.
+  const ok: StoredMessage[] = [];
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    if (m.role === 'tool') continue; // orphan (not consumed by a preceding assistant turn)
     if (m.role === 'assistant' && m.toolCalls?.length) {
-      if (!m.toolCalls.every((c) => answered.has(c.id))) return false;
-      m.toolCalls.forEach((c) => kept.add(c.id));
-    }
-    return m.role !== 'tool' || (m.toolCallId !== undefined && kept.has(m.toolCallId));
-  });
+      let j = i + 1;
+      while (messages[j]?.role === 'tool') j++;
+      const results = messages.slice(i + 1, j);
+      i = j - 1;
+      if (m.toolCalls.every((c) => results.some((r) => r.toolCallId === c.id))) {
+        ok.push(m, ...results.filter((r) => m.toolCalls!.some((c) => c.id === r.toolCallId)));
+      }
+    } else ok.push(m);
+  }
   const tail = ok.slice(-HISTORY_LIMIT);
   while (tail[0]?.role === 'tool') tail.shift();
   return tail.map((m) =>
@@ -49,12 +55,14 @@ export async function runAgent(o: {
       ...(o.tools.length ? { tools: toOpenAITools(o.tools) } : {}),
       temperature: settings.temperature,
     }, (text) => onEvent({ type: 'delta', text }), o.signal);
+    for (const c of turn.toolCalls) c.id ||= `call_${crypto.randomUUID()}`;
     recordUsage(db, { conversationId, model: o.model, ...turn.usage });
     onEvent({ type: 'usage', model: o.model, ...turn.usage });
     addMessage(db, { conversationId, role: 'assistant', content: turn.content, ...(turn.toolCalls.length ? { toolCalls: turn.toolCalls } : {}) });
     if (!turn.toolCalls.length) return 'stop';
 
     for (const call of turn.toolCalls) {
+      if (o.signal?.aborted) return 'aborted';
       const name = call.function.name;
       let args: unknown, result: string, isError = true;
       try { args = JSON.parse(call.function.arguments || '{}'); } catch { args = undefined; }

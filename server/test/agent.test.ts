@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDb, getCostSince } from '../src/db.ts';
 import { createConversation, addMessage, getMessages } from '../src/conversations.ts';
 import { runAgent, buildHistory, buildSystemPrompt, MAX_STEPS } from '../src/agent.ts';
@@ -23,6 +23,8 @@ beforeEach(() => {
   addMessage(db, { conversationId: convId, role: 'user', content: 'salut' });
 });
 
+afterEach(() => { registry.length = 0; });
+
 test('executes tool calls and loops until the model stops', async () => {
   const client = fakeClient([{ toolCalls: [call('c1', 'echo', '{"x":1}')] }, { content: 'fini' }]);
   const events: AgentEvent[] = [];
@@ -30,6 +32,11 @@ test('executes tool calls and loops until the model stops', async () => {
   expect(events.find((e) => e.type === 'tool_result')).toMatchObject({ result: '{"got":1}', isError: false });
   expect(getMessages(db, convId).map((m) => m.role)).toEqual(['user', 'assistant', 'tool', 'assistant']);
   expect(client.requests[0].tools).toHaveLength(1);
+  const m = client.requests[1].messages as any[];
+  expect(client.requests[1].temperature).toBe(DEFAULT_SETTINGS.temperature);
+  expect(m[0].role).toBe('system');
+  expect(m.find((x) => x.role === 'assistant').tool_calls[0].id).toBe('c1');
+  expect(m.find((x) => x.role === 'tool')).toMatchObject({ tool_call_id: 'c1', content: '{"got":1}' });
 });
 test('tool errors and unknown tools go back to the model', async () => {
   const boom: ToolDef = { ...echo, name: 'boom', run: async () => { throw new Error('boom'); } };
@@ -38,7 +45,9 @@ test('tool errors and unknown tools go back to the model', async () => {
   expect(await runAgent({ ...base(client), tools: [boom], onEvent: (e) => events.push(e) })).toBe('stop');
   const r = events.filter((e) => e.type === 'tool_result');
   expect(r).toMatchObject([{ result: 'Erreur : boom', isError: true }, { result: 'Erreur : outil inconnu nope', isError: true }]);
-  expect(client.requests[0].tools).toHaveLength(1);
+  const m = client.requests[1].messages as any[];
+  expect(m.filter((x) => x.role === 'tool')).toMatchObject([
+    { tool_call_id: 'a', content: 'Erreur : boom' }, { tool_call_id: 'b', content: 'Erreur : outil inconnu nope' }]);
 });
 test('invalid JSON arguments become a tool error, not a crash', async () => {
   const client = fakeClient([{ toolCalls: [call('a', 'echo', '{oops')] }, {}]);
@@ -96,5 +105,29 @@ test('buildSystemPrompt and buildToolset', () => {
   registry.push(echo, { ...echo, name: 'w', autonomousSafe: false });
   expect(buildToolset('autonomous').map((t) => t.name)).toEqual(['echo']);
   expect(buildToolset('interactive')).toHaveLength(2);
-  registry.length = 0;
+});
+
+test('empty tool call id gets a generated id and round-trips', async () => {
+  const client = fakeClient([{ toolCalls: [call('', 'echo', '{"x":2}')] }, {}]);
+  const events: AgentEvent[] = [];
+  await runAgent({ ...base(client), onEvent: (e) => events.push(e) });
+  const m = client.requests[1].messages as any[];
+  const id = m.find((x) => x.role === 'assistant').tool_calls[0].id;
+  expect(id).toMatch(/^call_/);
+  expect(m.find((x) => x.role === 'tool')).toMatchObject({ tool_call_id: id, content: '{"got":2}' });
+  expect(events.find((e) => e.type === 'tool_result')).toMatchObject({ id });
+});
+test('buildHistory: id reused across turns does not answer a dangling call', () => {
+  const msgs = [msg('assistant', '', [call('call_0', 'echo', '{}')]), msg('tool', 'r', undefined, 'call_0'),
+    msg('assistant', '', [call('call_0', 'echo', '{}')]), msg('user', 'b')];
+  expect(buildHistory(msgs).map((m: any) => m.role)).toEqual(['assistant', 'tool', 'user']);
+});
+test('abort between tool calls stops before the next tool runs', async () => {
+  const ac = new AbortController();
+  let ran = 0;
+  const t: ToolDef = { ...echo, run: async () => { ran++; ac.abort(); return 'ok'; } };
+  const client = fakeClient([{ toolCalls: [call('a', 'echo', '{}'), call('b', 'echo', '{}')] }, {}]);
+  expect(await runAgent({ ...base(client), tools: [t], signal: ac.signal, onEvent: () => {} })).toBe('aborted');
+  expect(ran).toBe(1);
+  expect(client.calls).toBe(1);
 });

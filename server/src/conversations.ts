@@ -46,8 +46,8 @@ export function getMessages(db: DatabaseSync, conversationId: string): StoredMes
   const rows = db.prepare('SELECT * FROM messages WHERE conversation_id = ? ORDER BY rowid').all(conversationId) as any[];
   return rows.map((r) => ({
     id: r.id, conversationId: r.conversation_id, role: r.role, content: JSON.parse(r.content_json),
-    ...(r.tool_calls_json ? { toolCalls: JSON.parse(r.tool_calls_json) } : {}),
-    ...(r.tool_call_id ? { toolCallId: r.tool_call_id } : {}),
+    ...(r.tool_calls_json != null ? { toolCalls: JSON.parse(r.tool_calls_json) } : {}),
+    ...(r.tool_call_id != null ? { toolCallId: r.tool_call_id } : {}),
     createdAt: r.created_at,
   }));
 }

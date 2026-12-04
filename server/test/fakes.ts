@@ -1,3 +1,4 @@
+import type { ChatRequest, LlmClient, TurnResult } from '../src/types.ts';
 export function fakeSSE(chunks: object[]): typeof fetch {
   return (async () => {
     const enc = new TextEncoder();
@@ -11,8 +12,6 @@ export function fakeSSE(chunks: object[]): typeof fetch {
     return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
   }) as typeof fetch;
 }
-
-import type { ChatRequest, LlmClient, TurnResult } from '../src/types.ts';
 
 export function fakeClient(turns: Partial<TurnResult>[]): LlmClient & { calls: number; requests: ChatRequest[] } {
   const c = {
