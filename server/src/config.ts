@@ -1,13 +1,19 @@
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
 export function loadConfig(): { apiKey: string; port: number; dataDir: string; workspaceDir: string } {
-  if (existsSync('.env')) process.loadEnvFile();
-  const dataDir = resolve(process.env.MARION_DATA_DIR ?? './data');
+  const envFile = join(ROOT, '.env');
+  if (existsSync(envFile)) process.loadEnvFile(envFile);
+  const raw = process.env.MARION_PORT ?? '3737';
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`MARION_PORT invalide: "${raw}" (entier 1-65535 attendu)`);
   return {
     apiKey: process.env.OPENROUTER_API_KEY ?? '',
-    port: Number(process.env.MARION_PORT ?? 3737),
-    dataDir,
-    workspaceDir: resolve(dataDir, '..', 'workspace'),
+    port,
+    dataDir: resolve(ROOT, process.env.MARION_DATA_DIR ?? 'data'),
+    workspaceDir: join(ROOT, 'workspace'),
   };
 }

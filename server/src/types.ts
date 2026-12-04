@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultModel: 'anthropic/claude-sonnet-5.5',
   utilityModel: 'anthropic/claude-haiku-5.5',
   temperature: 0.7,
-  dailyCostCap: 5,
+  dailyCostCap: 1,
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };

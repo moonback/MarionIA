@@ -1,15 +1,17 @@
 import { expect, test } from 'vitest';
-import { openDb, migrate, getSettings, setSettings, recordUsage, getCostSince } from '../src/db.ts';
+import { MIGRATIONS, openDb, migrate, getSettings, setSettings, recordUsage, getCostSince } from '../src/db.ts';
 
 test('migrations create tables and are idempotent', () => {
   const db = openDb(':memory:');
-  migrate(db);
+  expect(() => migrate(db)).not.toThrow();
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length });
   const names = db.prepare("select name from sqlite_master where type='table'").all().map((r: any) => r.name);
   expect(names).toEqual(expect.arrayContaining(['conversations', 'messages', 'settings', 'usage']));
 });
 test('settings merge defaults', () => {
   const db = openDb(':memory:');
   expect(getSettings(db).defaultModel).toBe('anthropic/claude-sonnet-5.5');
+  expect(getSettings(db).dailyCostCap).toBe(1);
   setSettings(db, { dailyCostCap: 2 });
   expect(getSettings(db)).toMatchObject({ dailyCostCap: 2, utilityModel: 'anthropic/claude-haiku-5.5' });
 });
