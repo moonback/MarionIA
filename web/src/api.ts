@@ -1,0 +1,33 @@
+import type { Conversation, ModelInfo, Settings, StoredMessage } from '../../server/src/types.ts';
+
+async function json<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error ?? res.statusText);
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+const send = (method: string, body?: unknown) => ({
+  method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+});
+
+export const listConversations = (kind?: 'chat' | 'job') =>
+  fetch('/api/conversations' + (kind ? `?kind=${kind}` : '')).then((r) => json<Conversation[]>(r));
+export const createConversation = (model?: string) =>
+  fetch('/api/conversations', send('POST', model ? { model } : {})).then((r) => json<Conversation>(r));
+export const getConversation = (id: string) =>
+  fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[] }>(r));
+export const renameConversation = (id: string, title: string) =>
+  fetch(`/api/conversations/${id}`, send('PATCH', { title })).then((r) => json<Conversation>(r));
+export const deleteConversation = (id: string) =>
+  fetch(`/api/conversations/${id}`, send('DELETE')).then((r) => json<void>(r));
+// The caller reads the stream with readSSE; a non-ok response is turned into an Error here.
+export async function sendMessage(id: string, content: string, model: string, signal: AbortSignal): Promise<Response> {
+  const res = await fetch(`/api/conversations/${id}/messages`, { ...send('POST', { content, model }), signal });
+  if (!res.ok) await json(res);
+  return res;
+}
+export const listModels = () => fetch('/api/models').then((r) => json<ModelInfo[]>(r));
+export const getSettings = () => fetch('/api/settings').then((r) => json<Settings>(r));
+export const putSettings = (patch: Partial<Settings>) => fetch('/api/settings', send('PUT', patch)).then((r) => json<Settings>(r));
