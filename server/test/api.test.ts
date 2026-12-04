@@ -69,3 +69,31 @@ test('list, rename, delete, models', async () => {
   expect((await app.inject({ method: 'DELETE', url: `/api/conversations/${c.id}` })).statusCode).toBe(204);
   expect((await app.inject('/api/models')).json()).toEqual([]);
 });
+
+test('settings rejects inherited keys with 400', async () => {
+  const app = mk();
+  for (const k of ['constructor', 'toString']) {
+    const res = await app.inject({ method: 'PUT', url: '/api/settings', payload: JSON.parse(`{"${k}":1}`) });
+    expect(res.statusCode).toBe(400);
+  }
+});
+
+test('model override in POST messages persists to the conversation', async () => {
+  const client = fakeClient([{ content: 'ok' }]);
+  const app = mk(client);
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Hi', model: 'x/other' } });
+  expect(client.requests[0].model).toBe('x/other');
+  expect((await app.inject(`/api/conversations/${id}`)).json().conversation.model).toBe('x/other');
+});
+
+test('title failure is ignored: no title event, still ends with done', async () => {
+  const client = fakeClient([{ content: 'ok' }]);
+  client.complete = async () => { throw new Error('boom'); };
+  const app = mk(client);
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  const events = sse((await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Hi' } })).body);
+  expect(events.some((e) => e.type === 'title')).toBe(false);
+  expect(events.at(-1).type).toBe('done');
+  expect((await app.inject(`/api/conversations/${id}`)).json().conversation.title).toBeNull();
+});

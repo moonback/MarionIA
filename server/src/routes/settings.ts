@@ -20,7 +20,7 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     const body = req.body;
     if (typeof body !== 'object' || body === null || Array.isArray(body)) return reply.code(400).send({ error: 'Objet attendu' });
     for (const [k, v] of Object.entries(body)) {
-      const rule = RULES[k as keyof Settings];
+      const rule = Object.hasOwn(RULES, k) ? RULES[k as keyof Settings] : undefined;
       if (!rule) return reply.code(400).send({ error: `Réglage inconnu : ${k}` });
       if (!rule[0](v)) return reply.code(400).send({ error: rule[1] });
     }
