@@ -1,0 +1,53 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { Conversation, StoredMessage } from './types.ts';
+
+const toConv = (r: any): Conversation => ({
+  id: r.id, title: r.title, kind: r.kind, model: r.model, createdAt: r.created_at, updatedAt: r.updated_at,
+});
+
+export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; model: string; title?: string }): Conversation {
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+  db.prepare('INSERT INTO conversations (id, title, kind, model, created_at, updated_at) VALUES (?,?,?,?,?,?)')
+    .run(id, o.title ?? null, o.kind, o.model, now, now);
+  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now };
+}
+
+export function listConversations(db: DatabaseSync, kind?: 'chat' | 'job'): Conversation[] {
+  const rows = kind
+    ? db.prepare('SELECT * FROM conversations WHERE kind = ? ORDER BY updated_at DESC').all(kind)
+    : db.prepare('SELECT * FROM conversations ORDER BY updated_at DESC').all();
+  return rows.map(toConv);
+}
+
+export function getConversation(db: DatabaseSync, id: string): Conversation | null {
+  const r = db.prepare('SELECT * FROM conversations WHERE id = ?').get(id);
+  return r ? toConv(r) : null;
+}
+
+export function renameConversation(db: DatabaseSync, id: string, title: string): void {
+  db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(title, id);
+}
+
+export function deleteConversation(db: DatabaseSync, id: string): void {
+  db.prepare('DELETE FROM conversations WHERE id = ?').run(id); // messages cascade
+}
+
+export function addMessage(db: DatabaseSync, m: Omit<StoredMessage, 'id' | 'createdAt'>): StoredMessage {
+  const msg: StoredMessage = { ...m, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+  db.prepare('INSERT INTO messages (id, conversation_id, role, content_json, tool_calls_json, tool_call_id, created_at) VALUES (?,?,?,?,?,?,?)')
+    .run(msg.id, msg.conversationId, msg.role, JSON.stringify(msg.content),
+      msg.toolCalls ? JSON.stringify(msg.toolCalls) : null, msg.toolCallId ?? null, msg.createdAt);
+  db.prepare('UPDATE conversations SET updated_at = ? WHERE id = ?').run(msg.createdAt, msg.conversationId);
+  return msg;
+}
+
+export function getMessages(db: DatabaseSync, conversationId: string): StoredMessage[] {
+  const rows = db.prepare('SELECT * FROM messages WHERE conversation_id = ? ORDER BY rowid').all(conversationId) as any[];
+  return rows.map((r) => ({
+    id: r.id, conversationId: r.conversation_id, role: r.role, content: JSON.parse(r.content_json),
+    ...(r.tool_calls_json ? { toolCalls: JSON.parse(r.tool_calls_json) } : {}),
+    ...(r.tool_call_id ? { toolCallId: r.tool_call_id } : {}),
+    createdAt: r.created_at,
+  }));
+}

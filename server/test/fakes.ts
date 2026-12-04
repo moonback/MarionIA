@@ -11,3 +11,21 @@ export function fakeSSE(chunks: object[]): typeof fetch {
     return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } });
   }) as typeof fetch;
 }
+
+import type { ChatRequest, LlmClient, TurnResult } from '../src/types.ts';
+
+export function fakeClient(turns: Partial<TurnResult>[]): LlmClient & { calls: number; requests: ChatRequest[] } {
+  const c = {
+    calls: 0,
+    requests: [] as ChatRequest[],
+    async streamTurn(req: ChatRequest, onDelta: (t: string) => void): Promise<TurnResult> {
+      c.requests.push(req);
+      const t = turns[c.calls++] ?? {};
+      if (t.content) onDelta(t.content);
+      return { content: '', toolCalls: [], finishReason: 'stop', usage: { promptTokens: 0, completionTokens: 0, cost: 0 }, ...t };
+    },
+    async complete() { return { content: '', annotations: [], usage: { promptTokens: 0, completionTokens: 0, cost: 0 } }; },
+    async listModels() { return []; },
+  };
+  return c;
+}

@@ -1,3 +1,5 @@
+import type { DatabaseSync } from 'node:sqlite';
+
 export type Settings = {
   persona: string;
   defaultModel: string;
@@ -31,3 +33,26 @@ export interface LlmClient {
   complete(req: ChatRequest, signal?: AbortSignal): Promise<{ content: string; annotations: unknown[]; usage: Usage }>;
   listModels(): Promise<ModelInfo[]>;
 }
+
+export type EventBus = { emit(e: unknown): void }; // provisional, replaced in Task 10
+export type ToolCtx = {
+  db: DatabaseSync; client: LlmClient; mode: 'interactive' | 'autonomous';
+  conversationId: string; bus: EventBus; workspaceDir: string; now: () => Date;
+};
+export type ToolDef = {
+  name: string; description: string; parameters: object; autonomousSafe: boolean;
+  run(args: any, ctx: ToolCtx): Promise<unknown>;
+};
+export type AgentEvent =
+  | { type: 'delta'; text: string }
+  | { type: 'tool_call'; id: string; name: string; args: unknown }
+  | { type: 'tool_result'; id: string; name: string; result: string; isError: boolean }
+  | { type: 'usage'; model: string; promptTokens: number; completionTokens: number; cost: number }
+  | { type: 'title'; title: string }
+  | { type: 'done'; reason: 'stop' | 'max_steps' | 'aborted' }
+  | { type: 'error'; message: string };
+export type Conversation = { id: string; title: string | null; kind: 'chat' | 'job'; model: string; createdAt: string; updatedAt: string };
+export type StoredMessage = {
+  id: string; conversationId: string; role: 'user' | 'assistant' | 'tool';
+  content: string | ContentPart[]; toolCalls?: ToolCall[]; toolCallId?: string; createdAt: string;
+};

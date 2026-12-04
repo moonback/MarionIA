@@ -1,0 +1,78 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { getSettings, recordUsage } from './db.ts';
+import { addMessage, getMessages } from './conversations.ts';
+import type { AgentEvent, LlmClient, Settings, StoredMessage, ToolCtx, ToolDef } from './types.ts';
+
+export const MAX_STEPS = 12;
+const HISTORY_LIMIT = 40;
+const RESULT_LIMIT = 20_000;
+
+export function toOpenAITools(tools: ToolDef[]): unknown[] {
+  return tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
+}
+
+export function buildHistory(messages: StoredMessage[]): unknown[] {
+  const answered = new Set(messages.filter((m) => m.role === 'tool').map((m) => m.toolCallId));
+  const kept = new Set<string>();
+  const ok = messages.filter((m) => {
+    if (m.role === 'assistant' && m.toolCalls?.length) {
+      if (!m.toolCalls.every((c) => answered.has(c.id))) return false;
+      m.toolCalls.forEach((c) => kept.add(c.id));
+    }
+    return m.role !== 'tool' || (m.toolCallId !== undefined && kept.has(m.toolCallId));
+  });
+  const tail = ok.slice(-HISTORY_LIMIT);
+  while (tail[0]?.role === 'tool') tail.shift();
+  return tail.map((m) =>
+    m.role === 'tool' ? { role: 'tool', tool_call_id: m.toolCallId, content: m.content }
+    : m.toolCalls?.length ? { role: m.role, content: m.content, tool_calls: m.toolCalls }
+    : { role: m.role, content: m.content });
+}
+
+export function buildSystemPrompt(o: { settings: Settings; now: Date; extra: string[] }): string {
+  const when = o.now.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' });
+  return [o.settings.persona, `Nous sommes le ${when}.`, ...o.extra.filter((e) => e.trim())].join('\n\n');
+}
+
+export async function runAgent(o: {
+  db: DatabaseSync; client: LlmClient; conversationId: string; model: string; tools: ToolDef[]; ctx: ToolCtx;
+  extra?: string[]; onEvent: (e: AgentEvent) => void; signal?: AbortSignal; maxSteps?: number;
+}): Promise<'stop' | 'max_steps' | 'aborted'> {
+  const { db, conversationId, onEvent } = o;
+  for (let step = 0; step < (o.maxSteps ?? MAX_STEPS); step++) {
+    if (o.signal?.aborted) return 'aborted';
+    const settings = getSettings(db);
+    const system = buildSystemPrompt({ settings, now: o.ctx.now(), extra: o.extra ?? [] });
+    const turn = await o.client.streamTurn({
+      model: o.model,
+      messages: [{ role: 'system', content: system }, ...buildHistory(getMessages(db, conversationId))],
+      ...(o.tools.length ? { tools: toOpenAITools(o.tools) } : {}),
+      temperature: settings.temperature,
+    }, (text) => onEvent({ type: 'delta', text }), o.signal);
+    recordUsage(db, { conversationId, model: o.model, ...turn.usage });
+    onEvent({ type: 'usage', model: o.model, ...turn.usage });
+    addMessage(db, { conversationId, role: 'assistant', content: turn.content, ...(turn.toolCalls.length ? { toolCalls: turn.toolCalls } : {}) });
+    if (!turn.toolCalls.length) return 'stop';
+
+    for (const call of turn.toolCalls) {
+      const name = call.function.name;
+      let args: unknown, result: string, isError = true;
+      try { args = JSON.parse(call.function.arguments || '{}'); } catch { args = undefined; }
+      onEvent({ type: 'tool_call', id: call.id, name, args: args ?? call.function.arguments });
+      const tool = o.tools.find((t) => t.name === name);
+      if (args === undefined) result = 'Erreur : arguments JSON invalides';
+      else if (!tool) result = `Erreur : outil inconnu ${name}`;
+      else {
+        try {
+          const r = await tool.run(args, o.ctx);
+          result = typeof r === 'string' ? r : (JSON.stringify(r) ?? 'null');
+          isError = false;
+        } catch (e) { result = `Erreur : ${e instanceof Error ? e.message : String(e)}`; }
+      }
+      result = result.slice(0, RESULT_LIMIT);
+      addMessage(db, { conversationId, role: 'tool', content: result, toolCallId: call.id });
+      onEvent({ type: 'tool_result', id: call.id, name, result, isError });
+    }
+  }
+  return 'max_steps';
+}
