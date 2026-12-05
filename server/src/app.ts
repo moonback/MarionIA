@@ -12,8 +12,9 @@ import { register as settings } from './routes/settings.ts';
 import { register as tasks } from './routes/tasks.ts';
 import { register as jobs } from './routes/jobs.ts';
 import { register as usage } from './routes/usage.ts';
+import { register as backups } from './routes/backups.ts';
 
-export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string };
+export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string };
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 // Port-agnostic on purpose: the Vite dev proxy (5173) and MARION_PORT vary.
@@ -30,7 +31,7 @@ export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger
     if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
       return reply.code(403).send({ error: 'Forbidden' });
   });
-  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, events]) register(app, deps);
+  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, events, backups]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?');

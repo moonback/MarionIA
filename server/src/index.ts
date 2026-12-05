@@ -7,6 +7,7 @@ import { loadConfig } from './config.ts';
 import { openDb } from './db.ts';
 import { createOpenRouterClient } from './openrouter.ts';
 import { startScheduler } from './scheduler.ts';
+import { startAutoBackup } from './backup.ts';
 
 async function main() {
   const cfg = loadConfig();
@@ -23,9 +24,11 @@ async function main() {
   // La tâche planifiée n'a pas de console: journal aussi dans marion.log.
   const file = createWriteStream(join(cfg.dataDir, 'marion.log'), { flags: 'a' });
   const logger = { stream: { write: (m: string) => { process.stdout.write(m); file.write(m); } } };
-  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir, webDist: existsSync(webDist) ? webDist : undefined }, logger);
+  const backupDir = join(cfg.dataDir, 'backups');
+  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, webDist: existsSync(webDist) ? webDist : undefined }, logger);
   await app.listen({ host: '127.0.0.1', port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
+  startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   console.log(`Marion écoute sur http://127.0.0.1:${cfg.port}`);
 }
 

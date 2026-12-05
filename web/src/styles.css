@@ -287,3 +287,7 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .confirm-tools label input { margin-top: 3px; }
 .confirm-tools label span { display: flex; flex-direction: column; }
 .confirm-tools small { color: var(--muted); font-size: 12.5px; }
+.settings-form { display: flex; flex-direction: column; gap: 14px; }
+.backups { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 8px; }
+.backups p, .backups small { color: var(--muted); margin: 0; }
+.backup-actions { display: flex; gap: 6px; flex-shrink: 0; }

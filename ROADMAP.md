@@ -99,7 +99,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 45 | Budgets par modèle et par mois | Plafonds mensuels, alertes à 50 / 80 / 100 % et estimation avant envoi. | P1 | S |
 | 46 | Routage intelligent des modèles | Modèle économique pour les tâches simples, modèle puissant pour les tâches complexes. | P2 | M |
 | 47 | Modèles locaux | Utiliser Ollama ou LM Studio en plus d'OpenRouter, pour un mode 100 % hors ligne. | P1 | M |
-| 48 | Sauvegarde et restauration | Sauvegarde planifiée de `data/` et `workspace/`, restauration en un clic depuis les réglages. | P0 | M |
+| 48 | ✅ Sauvegarde et restauration | Sauvegarde planifiée de `data/` et `workspace/`, restauration en un clic depuis les réglages. | P0 | M |
 | 49 | Chiffrement de la base | Chiffrer `marion.db` au repos, déverrouillage par phrase de passe au démarrage. | P2 | L |
 | 50 | Journal d'audit | Historique consultable de chaque appel d'outil (qui, quoi, quand, résultat). | P1 | S |
 

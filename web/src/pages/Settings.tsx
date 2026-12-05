@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import { parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
+import { Backups } from '../components/Backups.tsx';
 
 export function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
@@ -27,7 +28,8 @@ export function SettingsPage() {
   };
 
   return (
-    <form className="memory-page settings-page" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <div className="memory-page settings-page">
+    <form className="settings-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {general && <div className="banner" role="alert">{general}</div>}
       <label>Personnalité
         <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
@@ -59,5 +61,7 @@ export function SettingsPage() {
       </fieldset>
       <div><button type="submit" className="primary">Enregistrer</button> {saved && <span role="status">Enregistré</span>}</div>
     </form>
+    <Backups />
+    </div>
   );
 }

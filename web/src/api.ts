@@ -3,6 +3,7 @@ import type { Memory } from '../../server/src/tools/memory.ts';
 import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
 import type { SearchHit } from '../../server/src/conversations.ts';
+import type { Backup } from '../../server/src/backup.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -60,3 +61,7 @@ export const decideTool = (conversationId: string, callId: string, approved: boo
   fetch(`/api/conversations/${conversationId}/approvals/${encodeURIComponent(callId)}`, send('POST', { approved })).then((r) => json<{ approved: boolean }>(r));
 export const listTools = () => fetch('/api/tools').then((r) => json<{ name: string; description: string }[]>(r));
 export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));
+export const listBackups = () => fetch('/api/backups').then((r) => json<Backup[]>(r));
+export const createBackup = () => fetch('/api/backups', send('POST')).then((r) => json<Backup>(r));
+export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, send('POST')).then((r) => json<{ restored: string; safety: Backup }>(r));
+export const deleteBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}`, send('DELETE')).then((r) => json<void>(r));

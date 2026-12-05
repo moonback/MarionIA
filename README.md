@@ -82,4 +82,6 @@ Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » 
 
 ## Sauvegarde
 
-Copie les dossiers `data/` (base `marion.db`, journal) et `workspace/`. Arrête Marion avant de copier la base.
+Marion sauvegarde la base et l'espace de travail chaque jour dans `data/backups/` (les 7 dernières sauvegardes automatiques sont gardées, les manuelles jamais supprimées d'office). Dans **Réglages → Sauvegardes** : « Sauvegarder maintenant », « Restaurer » ou « Supprimer ». Une restauration remplace conversations, souvenirs, tâches, réglages et `workspace/`, après avoir sauvegardé l'état actuel (type « avant restauration ») pour pouvoir revenir en arrière.
+
+Pour garder une copie hors de la machine, copie le dossier `data/backups/` ailleurs (disque externe, cloud).
