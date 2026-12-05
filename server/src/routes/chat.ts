@@ -1,12 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { runAgent } from '../agent.ts';
-import { addMessage, getConversation, getMessages, renameConversation, truncateAtUserMessage } from '../conversations.ts';
-import { getSettings, recordUsage } from '../db.ts';
+import { addMessage, getConversation, getMessages, truncateAtUserMessage } from '../conversations.ts';
 import { memoryContext } from '../tools/memory.ts';
-import { buildToolset } from '../tools/index.ts';
 import { clearVariants, stashAnswer } from '../variants.ts';
-import { allowedTools, getPersona } from '../personas.ts';
+import { getPersona } from '../personas.ts';
+import { generateTitle, textOf, toolsFor } from '../chatTurn.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
 
 const validContent = (c: unknown): c is string | ContentPart[] =>
@@ -57,7 +56,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
     const persona = conv.personaId === null ? null : getPersona(db, conv.personaId);
     const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
-    const userText = typeof asked === 'string' ? asked : asked.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
+    const userText = textOf(asked);
 
     reply.hijack();
     const raw = reply.raw;
@@ -68,7 +67,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
     try {
       const reason = await runAgent({
-        db, client, conversationId: id, model: model ?? conv.model, tools: allowedTools([...buildToolset('interactive'), ...(mcp?.tools() ?? [])], persona), persona: persona?.instructions,
+        db, client, conversationId: id, model: model ?? conv.model, tools: toolsFor(mcp, persona), persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now },
         extra: [await memoryContext(db, userText, client)],
         onEvent: send, signal: ac.signal,
@@ -84,14 +83,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       // title goes first so that done is always the last event
       if (!conv.title && !ac.signal.aborted) {
         try {
-          const first = getMessages(db, id).filter((m) => m.role !== 'tool').map((m) => `${m.role}: ${typeof m.content === 'string' ? m.content : '[contenu]'}`).join('\n').slice(0, 2000);
-          const r = await client.complete({
-            model: getSettings(db).utilityModel,
-            messages: [{ role: 'user', content: `Donne un titre de 5 mots maximum, sans guillemets, pour cette conversation :\n${first}` }],
-          });
-          recordUsage(db, { conversationId: id, model: getSettings(db).utilityModel, ...r.usage });
-          const title = r.content.trim();
-          if (title) { renameConversation(db, id, title); send({ type: 'title', title }); }
+          const title = await generateTitle(db, client, id);
+          if (title) send({ type: 'title', title });
         } catch { /* title failure is ignored */ }
       }
       send({ type: 'done', reason });

@@ -3,7 +3,9 @@ import { EventEmitter } from 'node:events';
 export type AppNotification = { id: number; title: string; body: string; conversationId: string | null; read: boolean; createdAt: string };
 export type BusEvent =
   | { type: 'notification'; notification: AppNotification }
-  | { type: 'job_finished'; jobId: number; conversationId: string | null; status: 'ok' | 'error' | 'skipped' };
+  | { type: 'job_finished'; jobId: number; conversationId: string | null; status: 'ok' | 'error' | 'skipped' }
+  /** A conversation changed outside the web page (e.g. a Telegram message): reload it if open. */
+  | { type: 'conversation_updated'; conversationId: string };
 
 export class EventBus {
   #em = new EventEmitter().setMaxListeners(0);

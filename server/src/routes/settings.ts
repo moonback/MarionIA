@@ -78,6 +78,7 @@ export function register(app: FastifyInstance, { db, mcp, telegram }: AppDeps): 
       if (!rule[0](v)) return reply.code(400).send({ error: rule[1], field: k });
     }
     const patch = { ...body } as Partial<Settings>;
+    const wasEnabled = getSettings(db).telegramEnabled;
     if (patch.telegramChats) {
       // Chats are added only by pairing: here, existing ones may be removed or have notify toggled, nothing else.
       const current = getSettings(db).telegramChats;
@@ -86,7 +87,7 @@ export function register(app: FastifyInstance, { db, mcp, telegram }: AppDeps): 
       patch.telegramChats = patch.telegramChats.map((c) => ({ ...current.find((k) => k.chatId === c.chatId)!, notify: c.notify }));
     }
     const saved = setSettings(db, patch);
-    if ('telegramEnabled' in body) void telegram?.restart();
+    if (saved.telegramEnabled !== wasEnabled) void telegram?.restart(); // not on every save: it would cut a running answer
     if ('mcpServers' in body) void mcp?.sync(saved.mcpServers); // starting can take a while (npx downloads): the page polls /api/mcp
     return saved;
   });

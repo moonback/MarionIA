@@ -9,6 +9,7 @@ import { createOpenRouterClient } from './openrouter.ts';
 import { startScheduler } from './scheduler.ts';
 import { startAutoBackup } from './backup.ts';
 import { McpManager } from './mcp.ts';
+import { createTelegramService } from './telegram/index.ts';
 
 async function main() {
   const cfg = loadConfig();
@@ -27,15 +28,22 @@ async function main() {
   const backupDir = join(cfg.dataDir, 'backups');
   const mcp = new McpManager();
   void mcp.sync(getSettings(db).mcpServers);
+  const telegram = createTelegramService({
+    db, client, bus, workspaceDir: cfg.workspaceDir, mcp, now: () => new Date(), token: cfg.telegramToken,
+    log: (m) => logger.stream.write(`${m}\n`),
+  });
   process.on('exit', () => mcp.stopAll());
-  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(0));
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => {
+    void Promise.race([telegram.stop(), new Promise((r) => setTimeout(r, 3000))]).finally(() => process.exit(0));
+  });
   const app = buildApp({
-    db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey,
+    db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram,
     webDist: existsSync(webDist) ? webDist : undefined,
   }, logger);
   await app.listen({ host: '127.0.0.1', port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });
+  void telegram.restart();
   console.log(`Marion écoute sur http://127.0.0.1:${cfg.port}`);
 }
 

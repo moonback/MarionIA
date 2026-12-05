@@ -62,6 +62,8 @@ export function startPolling(o: {
       status.state = 'running';
       status.lastError = null;
       backoff = 1000;
+      // Yield to the event loop: a server answering instantly must not starve timers and requests.
+      await new Promise((r) => setImmediate(r));
       if (!updates.length) continue;
       writeOffset(o.db, Math.max(...updates.map((u) => u.update_id)) + 1);
       status.lastUpdateAt = now().toISOString();
