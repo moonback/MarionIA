@@ -33,6 +33,8 @@ export function SettingsPage() {
     <div className="memory-page settings-page app-settings-page">
     <form className="settings-form" aria-label="Réglages de Marion" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {general && <div className="banner" role="alert">{general}</div>}
+      <nav className="settings-tabs" aria-label="Sections des réglages"><a href="#settings-general">Général</a><a href="#settings-voice">Voix</a><a href="#settings-advanced">Modèles et coûts</a><a href="#settings-integrations">Outils et intégrations</a><a href="#settings-backups">Sauvegardes</a></nav>
+      <section id="settings-general" className="settings-section"><h2>Général</h2>
       <label>Personnalité
         <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
         {err('persona')}
@@ -40,6 +42,8 @@ export function SettingsPage() {
       </label>
       <div>Modèle par défaut <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}</div>
       <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
+      </section>
+      <section id="settings-voice" className="settings-section"><h2>Conversation vocale</h2>
       <fieldset className="confirm-tools voice-settings">
         <legend>Conversation vocale (Gemini Live)</legend>
         <label>Modèle vocal
@@ -107,6 +111,8 @@ export function SettingsPage() {
           {err('voiceEndSensitivity')}
         </label>
       </fieldset>
+      </section>
+      <section id="settings-advanced" className="settings-section"><h2>Modèles et coûts</h2>
       <label>Modèle d'embeddings (recherche par le sens dans la mémoire)
         <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
           placeholder="vide = recherche par mots seulement" aria-invalid={!!errors.embeddingModel} />
@@ -125,6 +131,8 @@ export function SettingsPage() {
         {err('dailyCostCap')}
         {capRaw.trim() !== '' && Number(capRaw) === 0 && <small>0 = exécutions autonomes désactivées</small>}
       </label>
+      </section>
+      <section id="settings-integrations" className="settings-section"><h2>Outils et intégrations</h2>
       <fieldset className="confirm-tools">
         <legend>Demander avant d'agir</legend>
         <p>Dans une conversation, Marion attend votre accord avant d'utiliser ces outils. Les tâches planifiées, sans personne pour valider, n'ont de toute façon pas accès aux outils d'écriture et de planification.</p>
@@ -139,9 +147,10 @@ export function SettingsPage() {
       </fieldset>
       <McpServers value={s.mcpServers} onChange={(v) => set('mcpServers', v)} version={version} />
       {err('mcpServers')}
-      <div><button type="submit" className="primary">Enregistrer</button> {saved && <span role="status">Enregistré</span>}</div>
+      </section>
+      <div className="settings-save"><button type="submit" className="primary">Enregistrer les réglages</button> {saved && <span role="status">Modifications enregistrées</span>}</div>
     </form>
-    <Backups />
+    <section id="settings-backups" className="settings-section settings-backups"><h2>Sauvegardes</h2><Backups /></section>
     </div>
   );
 }
