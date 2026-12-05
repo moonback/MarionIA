@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { runAgent } from '../agent.ts';
 import { addMessage, getConversation, getMessages, renameConversation } from '../conversations.ts';
-import { getSettings } from '../db.ts';
+import { getSettings, recordUsage } from '../db.ts';
 import { memoryContext } from '../tools/memory.ts';
 import { buildToolset } from '../tools/index.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
@@ -58,6 +58,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
             model: getSettings(db).utilityModel,
             messages: [{ role: 'user', content: `Donne un titre de 5 mots maximum, sans guillemets, pour cette conversation :\n${first}` }],
           });
+          recordUsage(db, { conversationId: id, model: getSettings(db).utilityModel, ...r.usage });
           const title = r.content.trim();
           if (title) { renameConversation(db, id, title); send({ type: 'title', title }); }
         } catch { /* title failure is ignored */ }

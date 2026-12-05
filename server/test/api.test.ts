@@ -141,3 +141,12 @@ test('serves the SPA for non-API routes, JSON 404 for unknown API routes, no pat
   }
   rmSync(dist, { recursive: true });
 });
+
+test('title generation usage is recorded', async () => {
+  const client = fakeClient([{ content: 'ok' }]);
+  client.complete = async () => ({ content: 'Titre', annotations: [], usage: { promptTokens: 7, completionTokens: 3, cost: 0.002 } });
+  const app = mk(client);
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Hi' } });
+  expect(db.prepare('SELECT prompt_tokens, cost FROM usage WHERE conversation_id = ? AND prompt_tokens = 7').all(id)).toEqual([{ prompt_tokens: 7, cost: 0.002 }]);
+});
