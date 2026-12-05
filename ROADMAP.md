@@ -76,7 +76,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
-| 35 | 🟡 Mode conversation vocale — en cours | Implémentation Gemini Live : sessions éphémères, streaming audio, transcription, appels d’outils, sélection du modèle (Gemini 3.8 / 4 Live), choix de la voix et réglages VAD. Validation du barge-in et tests automatisés/build encore nécessaires. | P1 | M |
+| 35 | ✅ Mode conversation vocale | Conversation mains libres avec Gemini Live : sessions éphémères, streaming audio, transcription, appels d’outils, sélection du modèle Gemini 3.8 / Gemini 4 Live, choix de la voix et réglages VAD. Fonctionnement vocal réel et barge-in validés manuellement. Tests backend (151/151), frontend (35/35) et build de production réussis. | P1 | M |
 | 36 | Choix de la voix | Choisir la voix, la vitesse et la langue de lecture. | P2 | S |
 | 37 | Génération d'images | Créer des images via un modèle compatible OpenRouter, affichées dans le chat. | P2 | M |
 
