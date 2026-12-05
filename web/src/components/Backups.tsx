@@ -26,14 +26,15 @@ export function Backups() {
   };
 
   return (
-    <section className="backups" aria-labelledby="backups-title">
+    <section className="backups" aria-labelledby="backups-title" aria-busy={list === null || busy}>
       <h3 id="backups-title">Sauvegardes</h3>
       <p>Une sauvegarde automatique est faite chaque jour (les 7 dernières sont gardées) dans <code>data/backups/</code>. Elle contient la base et l'espace de travail.</p>
-      <div><button type="button" className="primary" disabled={busy} onClick={() => run(api.createBackup())}>Sauvegarder maintenant</button></div>
+      <div className="backup-create"><button type="button" className="primary" disabled={busy} onClick={() => run(api.createBackup())}>Sauvegarder maintenant</button></div>
       {error && <div className="field-error" role="alert">{error}</div>}
-      {list && list.length === 0 && <p>Aucune sauvegarde pour l'instant.</p>}
+      {list === null && !error && <p className="hint" role="status">Chargement des sauvegardes…</p>}
+      {list && list.length === 0 && <p className="hint">Aucune sauvegarde pour l'instant.</p>}
       {list && list.length > 0 && (
-        <ul className="memory-list">
+        <ul className="memory-list backups-list">
           {list.map((b) => (
             <li key={b.name}>
               <span>{date(b.createdAt)} <small>· {KIND[b.kind]} · {size(b.size)}</small></span>
