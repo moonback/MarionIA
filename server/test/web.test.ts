@@ -132,3 +132,12 @@ test('web_search tolerates missing annotations', async () => {
   const client: any = { async complete() { return { content: 'ok', usage: { promptTokens: 0, completionTokens: 0, cost: 0 } }; } };
   expect(((await webSearchTool.run({ query: 'q' }, { db, client, conversationId: null } as any)) as any).sources).toEqual([]);
 });
+
+test('fetch_url is linear on hostile HTML (title regression)', async () => {
+  for (const evil of ['<title'.repeat(40_000), '<title>'.repeat(40_000), '<'.repeat(400_000)]) {
+    fetchSpy.mockResolvedValueOnce(html(evil));
+    const t0 = performance.now();
+    await fetchUrlTool.run({ url: 'https://example.com/' }, ctx());
+    expect(performance.now() - t0).toBeLessThan(1000);
+  }
+});

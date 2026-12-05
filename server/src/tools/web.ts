@@ -130,7 +130,7 @@ export const fetchUrlTool: ToolDef = {
       if (!res.ok) { await res.body?.cancel().catch(() => {}); throw new Error(`La page a répondu ${res.status}.`); }
       const raw = await readCapped(res).catch(frenchNetError);
       const isHtml = (res.headers.get('content-type') ?? '').includes('html');
-      const title = isHtml ? htmlToText(raw.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1] ?? '') : '';
+      const title = isHtml ? extractTitle(raw) : '';
       return { url: url.href, title, text: (isHtml ? htmlToText(raw) : raw).slice(0, MAX_TEXT) };
     }
   },
