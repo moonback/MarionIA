@@ -13,6 +13,8 @@ export type Settings = {
   mcpServers: McpServerConfig[];
   /** Tools never offered to the model (built-in names or mcp__server__tool). */
   disabledTools: string[];
+  /** Gemini Live model used for spoken replies. */
+  liveVoiceModel: 'gemini-3.8-live' | 'gemini-4-live';
   /** Gemini Live voice used for spoken replies. */
   liveVoiceName: string;
   /** Silence duration before Gemini considers the user's turn complete. */
@@ -40,6 +42,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
   mcpServers: [],
   disabledTools: [],
+  liveVoiceModel: 'gemini-3.8-live',
   liveVoiceName: 'Kore',
   voiceSilenceDurationMs: 600,
   voiceStartSensitivity: 'LOW',
