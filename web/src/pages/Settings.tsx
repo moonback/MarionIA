@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
-import { parseCap } from '../settingsForm.ts';
+import { cleanMcp, parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
 import { Backups } from '../components/Backups.tsx';
+import { McpServers } from '../components/McpServers.tsx';
 
 export function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [version, setVersion] = useState(0);
   const [capRaw, setCapRaw] = useState('');
   const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
@@ -22,7 +24,7 @@ export function SettingsPage() {
     setErrors({}); setGeneral(null);
     const cap = parseCap(capRaw);
     if ('error' in cap) { setErrors({ dailyCostCap: cap.error }); return; }
-    api.putSettings({ ...s, dailyCostCap: cap.value }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); }).catch((e: Error & { field?: string }) => {
+    api.putSettings({ ...s, dailyCostCap: cap.value, mcpServers: cleanMcp(s.mcpServers) }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); setVersion((v) => v + 1); }).catch((e: Error & { field?: string }) => {
       if (e.field) setErrors({ [e.field]: e.message }); else setGeneral(e.message);
     });
   };
@@ -59,6 +61,8 @@ export function SettingsPage() {
         ))}
         {err('confirmTools')}
       </fieldset>
+      <McpServers value={s.mcpServers} onChange={(v) => set('mcpServers', v)} version={version} />
+      {err('mcpServers')}
       <div><button type="submit" className="primary">Enregistrer</button> {saved && <span role="status">Enregistré</span>}</div>
     </form>
     <Backups />

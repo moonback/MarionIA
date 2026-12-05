@@ -4,6 +4,7 @@ import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
 import type { SearchHit } from '../../server/src/conversations.ts';
 import type { Backup } from '../../server/src/backup.ts';
+import type { McpStatus } from '../../server/src/mcp.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -65,3 +66,4 @@ export const listBackups = () => fetch('/api/backups').then((r) => json<Backup[]
 export const createBackup = () => fetch('/api/backups', send('POST')).then((r) => json<Backup>(r));
 export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, send('POST')).then((r) => json<{ restored: string; safety: Backup }>(r));
 export const deleteBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}`, send('DELETE')).then((r) => json<void>(r));
+export const getMcpStatus = () => fetch('/api/mcp').then((r) => json<McpStatus[]>(r));

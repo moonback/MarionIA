@@ -291,3 +291,12 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .backups { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 8px; }
 .backups p, .backups small { color: var(--muted); margin: 0; }
 .backup-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.mcp-server { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: var(--panel); }
+.mcp-head { display: flex; align-items: center; gap: 10px; }
+.mcp-head button { margin-left: auto; }
+.mcp-status { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--raised); color: var(--muted); }
+.mcp-status.ready { color: var(--success); }
+.mcp-status.error { color: var(--danger); }
+.mcp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 12px; }
+.settings-page .confirm-tools .mcp-grid label { flex-direction: column; gap: 4px; padding: 0; font-weight: 500; font-size: 13px; width: 100%; }
+.mcp-grid input, .mcp-grid textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 10px; font: 13px/1.4 var(--mono); }

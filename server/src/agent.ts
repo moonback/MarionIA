@@ -80,7 +80,7 @@ export async function runAgent(o: {
       onEvent({ type: 'tool_call', id: call.id, name, args: args ?? call.function.arguments });
       const tool = o.tools.find((t) => t.name === name);
       let refused = false;
-      if (tool && args !== undefined && o.approve && settings.confirmTools.includes(name)) {
+      if (tool && args !== undefined && o.approve && (tool.confirm || settings.confirmTools.includes(name))) {
         onEvent({ type: 'approval', id: call.id, name });
         refused = !(await o.approve({ id: call.id, name, args }));
       }

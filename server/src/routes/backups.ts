@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
+import { getSettings } from '../db.ts';
 import { createBackup, deleteBackup, listBackups, restoreBackup, type BackupOpts } from '../backup.ts';
 
-export function register(app: FastifyInstance, { db, backupDir, workspaceDir, now }: AppDeps): void {
+export function register(app: FastifyInstance, { db, backupDir, workspaceDir, now, mcp }: AppDeps): void {
   if (!backupDir) return; // tests and tools that build the app without a data folder
   const o: BackupOpts = { dir: backupDir, workspaceDir, now: now ?? (() => new Date()) };
   const message = (e: unknown) => ({ error: e instanceof Error ? e.message : String(e) });
@@ -16,7 +17,11 @@ export function register(app: FastifyInstance, { db, backupDir, workspaceDir, no
   app.post('/api/backups/:name/restore', async (req, reply) => {
     const { name } = req.params as { name: string };
     if (!listBackups(backupDir).some((b) => b.name === name)) return reply.code(404).send({ error: 'Sauvegarde introuvable' });
-    try { return { restored: name, safety: restoreBackup(db, o, name) }; } catch (e) { return reply.code(500).send(message(e)); }
+    try {
+      const safety = restoreBackup(db, o, name);
+      void mcp?.sync(getSettings(db).mcpServers); // the restored settings may list other MCP servers
+      return { restored: name, safety };
+    } catch (e) { return reply.code(500).send(message(e)); }
   });
 
   app.delete('/api/backups/:name', async (req, reply) => {

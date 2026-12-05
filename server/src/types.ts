@@ -9,7 +9,12 @@ export type Settings = {
   dailyCostCap: number;
   /** Tools that wait for the user's approval in a conversation (scheduled runs have no one to ask). */
   confirmTools: string[];
+  /** MCP servers launched over stdio; their tools are offered in conversations only. */
+  mcpServers: McpServerConfig[];
 };
+
+/** env lines are NAME=value. confirm: every tool of this server waits for the user's approval. */
+export type McpServerConfig = { name: string; command: string; args: string[]; env: string[]; enabled: boolean; confirm: boolean };
 
 export const DEFAULT_SETTINGS: Settings = {
   persona:
@@ -21,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   temperature: 0.7,
   dailyCostCap: 1,
   confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
+  mcpServers: [],
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -44,6 +50,8 @@ export type ToolCtx = {
 };
 export type ToolDef = {
   name: string; description: string; parameters: object; autonomousSafe: boolean;
+  /** Always waits for approval in a conversation, whatever settings.confirmTools says. */
+  confirm?: boolean;
   run(args: any, ctx: ToolCtx): Promise<unknown>;
 };
 export type AgentEvent =

@@ -3,6 +3,7 @@ import fastifyStatic from '@fastify/static';
 import type { DatabaseSync } from 'node:sqlite';
 import type { EventBus } from './events.ts';
 import type { LlmClient } from './types.ts';
+import type { McpManager } from './mcp.ts';
 import { register as chat } from './routes/chat.ts';
 import { register as conversations } from './routes/conversations.ts';
 import { register as memories } from './routes/memories.ts';
@@ -14,7 +15,7 @@ import { register as jobs } from './routes/jobs.ts';
 import { register as usage } from './routes/usage.ts';
 import { register as backups } from './routes/backups.ts';
 
-export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string };
+export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager };
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 // Port-agnostic on purpose: the Vite dev proxy (5173) and MARION_PORT vary.
