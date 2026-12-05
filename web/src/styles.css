@@ -1224,3 +1224,105 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ============================================
+   Sidebar pro — animations et polish
+   ============================================ */
+
+/* Repli / déploiement fluide de la colonne */
+.app { transition: grid-template-columns .32s var(--ease); }
+.sidebar { transition: padding .32s var(--ease); }
+
+/* Marque : halo respirant et rotation légère au survol */
+.brand-mark { transition: transform .35s var(--ease), box-shadow .35s var(--ease); animation: brand-glow 4.5s ease-in-out infinite; }
+.brand:hover .brand-mark { transform: rotate(-6deg) scale(1.08); box-shadow: 0 6px 22px -6px var(--accent); }
+.brand-name { transition: opacity .2s var(--ease); }
+@keyframes brand-glow { 0%, 100% { box-shadow: 0 5px 16px -8px var(--accent); } 50% { box-shadow: 0 5px 20px -6px color-mix(in srgb, var(--accent) 65%, transparent); } }
+
+/* Bouton nouvelle conversation : balayage lumineux au survol */
+.brand + .new-btn { position: relative; overflow: hidden; transition: filter .2s var(--ease), transform .2s var(--ease), box-shadow .2s var(--ease); }
+.brand + .new-btn::after { content: ''; position: absolute; inset: 0; transform: translateX(-120%) skewX(-18deg); background: linear-gradient(105deg, transparent 32%, #ffffff2e 50%, transparent 68%); transition: transform .55s var(--ease); pointer-events: none; }
+.brand + .new-btn:hover::after { transform: translateX(120%) skewX(-18deg); }
+.brand + .new-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 22px -8px var(--accent); }
+.brand + .new-btn:active { transform: translateY(0) scale(.98); }
+
+/* Recherche : transition douce du focus */
+.search { transition: border-color .2s var(--ease), box-shadow .2s var(--ease), background-color .2s var(--ease); }
+.search:not(:focus) { background-color: var(--panel); border-color: var(--line); }
+
+/* Conversations : glissement au survol, barre d'accent animée sur l'active */
+.conv { position: relative; transition: background-color .18s var(--ease), transform .18s var(--ease); }
+.conv:hover { transform: translateX(2px); }
+.conv::before { content: ''; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 99px; background: var(--accent); transform: scaleY(0); transform-origin: center; transition: transform .22s var(--ease); }
+.conv.active::before { transform: scaleY(1); }
+.conv:hover:not(.active)::before { transform: scaleY(.55); background: var(--line-strong); }
+
+/* Actions de conversation : apparition en glissé */
+.conv-rename, .conv-pin, .conv-archive, .conv-del { opacity: 0; transform: translateX(4px); transition: opacity .18s var(--ease), transform .18s var(--ease), color .15s, background-color .15s; }
+.conv:hover .conv-rename, .conv:hover .conv-pin, .conv:hover .conv-archive, .conv:hover .conv-del,
+.conv-rename:focus-visible, .conv-pin:focus-visible, .conv-archive:focus-visible, .conv-del:focus-visible { opacity: 1; transform: translateX(0); }
+.conv.pinned .conv-pin { opacity: 1; transform: translateX(0); }
+@media (hover: none) { .conv-rename, .conv-pin, .conv-archive, .conv-del { opacity: 1; transform: none; } }
+
+/* Résultats de recherche */
+.hit { transition: background-color .15s var(--ease), transform .15s var(--ease); }
+.hit:hover { transform: translateX(2px); }
+
+/* Entrée en cascade des éléments de liste */
+.conv-list .conv, .conv-list .hit { animation: conv-in .32s var(--ease) both; }
+.conv-list .conv:nth-child(1), .conv-list .hit:nth-child(1) { animation-delay: .02s; }
+.conv-list .conv:nth-child(2), .conv-list .hit:nth-child(2) { animation-delay: .05s; }
+.conv-list .conv:nth-child(3), .conv-list .hit:nth-child(3) { animation-delay: .08s; }
+.conv-list .conv:nth-child(4), .conv-list .hit:nth-child(4) { animation-delay: .11s; }
+.conv-list .conv:nth-child(5), .conv-list .hit:nth-child(5) { animation-delay: .14s; }
+.conv-list .conv:nth-child(n+6), .conv-list .hit:nth-child(n+6) { animation-delay: .17s; }
+@keyframes conv-in { from { opacity: 0; transform: translateX(-8px); } }
+
+/* Libellé de section ("Exécutions autonomes") en eyebrow */
+.conv-list small.muted { display: block; padding: 2px 10px 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--faint); }
+
+/* Liens de pages : indicateur animé et icône qui glisse */
+.page-links { position: relative; }
+.page-links button { position: relative; transition: color .18s var(--ease), background-color .18s var(--ease), transform .18s var(--ease); }
+.page-links button::before { content: ''; position: absolute; left: 0; top: 26%; bottom: 26%; width: 3px; border-radius: 99px; background: var(--accent); transform: scaleY(0); transform-origin: center; transition: transform .22s var(--ease); }
+.page-links button.active::before { transform: scaleY(1); }
+.page-links button:hover:not(.active)::before { transform: scaleY(.5); background: var(--line-strong); }
+.page-links button:hover { color: var(--text); transform: translateX(2px); }
+.page-links button.active { color: var(--accent-text); }
+.page-links .nav-glyph { transition: transform .22s var(--ease), color .18s var(--ease); }
+.page-links button:hover .nav-glyph { transform: scale(1.15); }
+.page-links button.active .nav-glyph { color: var(--accent); }
+
+/* Bouton archives et objectif : retour visuel doux */
+.archives-toggle, .goal-btn { transition: color .18s var(--ease), background-color .18s var(--ease), transform .18s var(--ease); }
+.archives-toggle:hover, .goal-btn:hover { transform: translateX(2px); }
+
+/* Bouton de repli : chevron animé */
+.sidebar-collapse { transition: background-color .15s var(--ease), color .15s var(--ease), transform .25s var(--ease); }
+.sidebar-collapse:hover { transform: scale(1.12); color: var(--text); }
+
+/* Défilement de la liste : scrollbar intégrée au panneau */
+.conv-list { scrollbar-gutter: stable; }
+.conv-list::-webkit-scrollbar { width: 8px; }
+.conv-list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; border: 2px solid var(--panel); }
+.conv-list::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
+.conv-list::-webkit-scrollbar-track { background: transparent; }
+
+/* Apparition douce de la sidebar au chargement */
+.sidebar > *:not(.modal-backdrop) { animation: side-fade .35s var(--ease) both; }
+.sidebar > *:nth-child(2) { animation-delay: .04s; }
+.sidebar > *:nth-child(3) { animation-delay: .08s; }
+.sidebar > *:nth-child(n+4) { animation-delay: .12s; }
+@keyframes side-fade { from { opacity: 0; transform: translateY(6px); } }
+
+/* Corrections de conflit avec les couches précédentes */
+.page-links button.active { box-shadow: none; }
+
+/* ============================================
+   Pages plein écran — toute la largeur disponible
+   ============================================ */
+.memory-page, .tasks-page, .files-page { width: 100%; max-width: none; margin-inline: 0; padding: clamp(22px, 2.5vw, 34px) clamp(20px, 3.5vw, 56px) 44px; }
+.usage-overview { width: 100%; }
+.memory-add { width: 100%; }
+.memory-page .memory-search, .memory-page input:not([type=checkbox]), .tasks-page input:not([type=checkbox]) { width: auto; }
+.memory-page .memory-search { width: 100%; }
