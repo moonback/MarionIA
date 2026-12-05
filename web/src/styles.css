@@ -1158,3 +1158,15 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
   .jobs-history-list li button { grid-template-columns: minmax(0,1fr) auto; }
   .jobs-history-list li button span[aria-hidden] { display: none; }
 }
+
+
+.file-preview-image { display: grid; place-items: center; min-height: 120px; max-height: min(68vh,720px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.file-preview-image img { display: block; max-width: 100%; max-height: min(66vh,680px); object-fit: contain; }
+.file-preview-text { min-width: 0; }
+.file-preview-text pre { max-height: min(65vh,680px); overflow: auto; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--code-bg); color: var(--prose); font: 12px/1.65 var(--mono); white-space: pre; tab-size: 2; }
+.file-preview-text > small { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; }
+.modal-actions a { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+@media (max-width: 620px) {
+  .file-preview-text pre { font-size: 11px; padding: 10px; }
+  .modal-actions a { flex: 1 1 100%; }
+}
