@@ -8,6 +8,7 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
   const [tools, setTools] = useState<ToolOverview[]>([]);
   const [loading, setLoading] = useState(true);
   const [shown, setShown] = useState<string | null>(null); // tool whose history is open; '' = every tool
+  const [activeTab, setActiveTab] = useState<'catalogue' | 'history'>('catalogue');
   const [history, setHistory] = useState<ToolHistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,8 +31,9 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
       <p className="hint">Un outil désactivé n'est plus proposé à Marion, ni en conversation ni dans les tâches planifiées.</p>
       {error && <div className="banner" role="alert">{error}</div>}
       {loading && <p className="empty" role="status">Chargement des outils…</p>}
-      {!loading && !error && tools.length === 0 && <p className="empty">Aucun outil disponible.</p>}
-      <ul className="memory-list">
+      <div className="workspace-tabs" role="tablist" aria-label="Outils et historique"><button type="button" role="tab" aria-selected={activeTab === "catalogue"} className={activeTab === "catalogue" ? "active" : ""} onClick={() => setActiveTab("catalogue")}>Catalogue <span>{tools.length}</span></button><button type="button" role="tab" aria-selected={activeTab === "history"} className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); if (shown === null) setShown(""); }}>Historique des appels</button></div>
+      {activeTab === "catalogue" && !loading && !error && tools.length === 0 && <p className="empty">Aucun outil disponible.</p>}
+      {activeTab === "catalogue" && <ul className="memory-list">
         {tools.map((t) => (
           <li key={t.name} className={t.enabled ? undefined : 'tool-off'}>
             <label className="tool-toggle">
@@ -41,12 +43,12 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
                 <small>{t.calls ? `${t.calls} appel${t.calls > 1 ? 's' : ''} · dernier le ${when(t.lastUsedAt!)}` : 'Jamais utilisé'}</small>
               </span>
             </label>
-            {t.calls > 0 && <button type="button" className="copy-btn" onClick={() => setShown(shown === t.name ? null : t.name)}
+            {t.calls > 0 && <button type="button" className="copy-btn" onClick={() => { setShown(shown === t.name ? "" : t.name); setActiveTab("history"); }}
               aria-expanded={shown === t.name} aria-label={`Historique de ${t.name}`}>Historique</button>}
           </li>
         ))}
-      </ul>
-      <section className="tool-history" aria-label="Historique des appels" aria-busy={shown !== null && history === null}>
+      </ul>}
+      {activeTab === "history" && <section className="tool-history" aria-label="Historique des appels" aria-busy={shown !== null && history === null}>
         <h3>Historique des appels{shown ? <> : <code>{shown}</code></> : ''}
           <button type="button" className="copy-btn" onClick={() => setShown(shown === '' ? null : '')}>{shown === '' ? 'Masquer' : 'Tous les outils'}</button>
         </h3>
@@ -66,7 +68,7 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
             ))}
           </ul>
         )}
-      </section>
+      </section>}
     </div>
   );
 }
