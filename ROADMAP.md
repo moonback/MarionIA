@@ -1,0 +1,129 @@
+# Roadmap de Marion
+
+Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **50 nouvelles fonctionnalités**, regroupées par thème et réparties en quatre phases.
+
+Les principes restent ceux du projet : tout tourne en local, écoute sur `127.0.0.1` uniquement, coût maîtrisé, aucune donnée envoyée ailleurs qu'au modèle choisi.
+
+## Légende
+
+| Priorité | Sens | Effort | Sens |
+|---|---|---|---|
+| **P0** | Indispensable, à faire d'abord | **S** | Moins d'une journée |
+| **P1** | Forte valeur | **M** | 1 à 3 jours |
+| **P2** | Confort / bonus | **L** | Plus de 3 jours |
+
+## Déjà en place
+
+Conversations en streaming, choix du modèle, images jointes, dictée et lecture vocale, outils (fichiers, web, mémoire, tâches, tâches planifiées, notifications), objectifs autonomes, suivi de consommation avec plafond journalier, réglages, PWA, démarrage automatique sous Windows.
+
+---
+
+## 1. Conversations et chat
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 1 | Recherche plein texte | Chercher dans toutes les conversations (SQLite FTS5), avec surlignage des résultats. | P0 | M |
+| 2 | Épingler et archiver | Épingler les conversations importantes en haut, archiver les anciennes sans les supprimer. | P1 | S |
+| 3 | Dossiers et étiquettes | Ranger les conversations par projet ou par étiquette colorée. | P2 | M |
+| 4 | Modifier et relancer | Éditer un message envoyé et régénérer la réponse à partir de ce point. | P0 | M |
+| 5 | Régénérer une réponse | Bouton « Régénérer », avec navigation entre les variantes (1/3, 2/3…). | P1 | M |
+| 6 | Branches de conversation | Créer une branche depuis n'importe quel message pour explorer une autre piste. | P2 | L |
+| 7 | Copier et exporter | Copier un message en Markdown ; exporter une conversation en Markdown, PDF ou JSON. | P0 | S |
+| 8 | Coloration syntaxique | Coloration des blocs de code, bouton « Copier » et nom du langage. | P0 | S |
+| 9 | Rendu LaTeX et Mermaid | Formules mathématiques (KaTeX) et diagrammes Mermaid dans les réponses. | P2 | M |
+| 10 | Prompts favoris | Bibliothèque de prompts réutilisables, insérables via `/` dans le composer. | P1 | M |
+| 11 | Personas | Profils (ton, consignes système, modèle, outils autorisés) choisis par conversation. | P1 | M |
+| 12 | Titre et résumé automatiques | Résumé court de chaque conversation, visible au survol dans la barre latérale. | P2 | S |
+
+## 2. Fichiers et documents
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 13 | Glisser-déposer de fichiers | Déposer PDF, DOCX, TXT, CSV dans le composer ; le texte est extrait et joint. | P0 | M |
+| 14 | Base de connaissances (RAG) | Indexer un dossier local (embeddings + SQLite) et citer les sources dans les réponses. | P1 | L |
+| 15 | Explorateur du workspace | Page pour parcourir, prévisualiser, renommer et supprimer les fichiers de `workspace/`. | P1 | M |
+| 16 | Éditeur intégré | Ouvrir un fichier du workspace dans un éditeur avec diff des modifications proposées par Marion. | P2 | L |
+| 17 | Analyse de tableurs | Lire CSV / XLSX, calculer des statistiques et générer des graphiques. | P2 | M |
+| 18 | Génération de documents | Créer des fichiers Markdown, DOCX ou PDF à partir d'une demande. | P2 | M |
+
+## 3. Outils et intégrations
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 19 | Client MCP | Brancher des serveurs MCP (Model Context Protocol) pour ajouter des outils sans coder. | P0 | L |
+| 20 | Exécution de code en bac à sable | Exécuter du JavaScript ou Python isolé (sans réseau, limité au workspace). | P1 | L |
+| 21 | Agenda | Lire et créer des événements via un fichier ICS local ou CalDAV. | P2 | M |
+| 22 | E-mail (lecture seule) | Résumer la boîte de réception via IMAP ; tout envoi demande une confirmation. | P2 | L |
+| 23 | Flux RSS | Suivre des flux et recevoir un résumé quotidien. | P2 | M |
+| 24 | Météo et actualités | Outils simples pour la météo locale et les titres du jour. | P2 | S |
+| 25 | Presse-papiers | Lire ou écrire le presse-papiers sur demande explicite. | P2 | S |
+| 26 | Captures d'écran | Joindre une capture de l'écran ou d'une fenêtre pour poser une question dessus. | P2 | M |
+| 27 | Webhooks entrants | Déclencher un objectif depuis un script local (`curl` sur `127.0.0.1`). | P2 | S |
+| 28 | Gestion des outils | Page pour activer / désactiver chaque outil et voir son historique d'appels. | P1 | S |
+
+## 4. Mémoire et autonomie
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 29 | Mémoire sémantique | Recherche par sens (embeddings) en plus de la recherche par mots. | P1 | M |
+| 30 | Extraction automatique | Proposer de mémoriser les faits importants en fin de conversation (avec validation). | P1 | M |
+| 31 | Plans multi-étapes visibles | Afficher le plan de l'agent, cocher les étapes au fil de l'exécution. | P1 | M |
+| 32 | Validation humaine | Mode « demander avant d'agir » pour les outils sensibles, avec boutons Approuver / Refuser. | P0 | M |
+| 33 | Reprise après erreur | Relancer une exécution autonome interrompue depuis la dernière étape réussie. | P2 | M |
+| 34 | Routines quotidiennes | Modèles prêts à l'emploi : briefing du matin, revue de la semaine, rappel de tâches. | P1 | S |
+
+## 5. Voix et multimodal
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 35 | Mode conversation vocale | Échange mains libres en continu, avec détection de fin de phrase. | P1 | M |
+| 36 | Choix de la voix | Choisir la voix, la vitesse et la langue de lecture. | P2 | S |
+| 37 | Génération d'images | Créer des images via un modèle compatible OpenRouter, affichées dans le chat. | P2 | M |
+
+## 6. Interface et expérience
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 38 | Thème clair / sombre / auto | Bascule de thème qui suit le système par défaut. | P0 | S |
+| 39 | Palette de commandes | `Ctrl+K` pour tout faire au clavier : naviguer, créer, chercher, changer de modèle. | P1 | M |
+| 40 | Raccourcis clavier | Nouvelle conversation, conversation suivante / précédente, arrêter la génération… | P1 | S |
+| 41 | Couleur d'accent personnalisable | Choisir sa couleur d'accent et la densité de l'interface. | P2 | S |
+| 42 | Tableau de bord d'accueil | Page d'accueil : tâches du jour, prochaines exécutions, dépense du jour, suggestions. | P1 | M |
+| 43 | Internationalisation | Interface en français et en anglais, langue détectée automatiquement. | P2 | M |
+| 44 | Accessibilité renforcée | Audit WCAG 2.2, navigation clavier complète, annonces lecteur d'écran du streaming. | P1 | M |
+
+## 7. Coûts, données et sécurité
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 45 | Budgets par modèle et par mois | Plafonds mensuels, alertes à 50 / 80 / 100 % et estimation avant envoi. | P1 | S |
+| 46 | Routage intelligent des modèles | Modèle économique pour les tâches simples, modèle puissant pour les tâches complexes. | P2 | M |
+| 47 | Modèles locaux | Utiliser Ollama ou LM Studio en plus d'OpenRouter, pour un mode 100 % hors ligne. | P1 | M |
+| 48 | Sauvegarde et restauration | Sauvegarde planifiée de `data/` et `workspace/`, restauration en un clic depuis les réglages. | P0 | M |
+| 49 | Chiffrement de la base | Chiffrer `marion.db` au repos, déverrouillage par phrase de passe au démarrage. | P2 | L |
+| 50 | Journal d'audit | Historique consultable de chaque appel d'outil (qui, quoi, quand, résultat). | P1 | S |
+
+---
+
+## Phases
+
+### Phase 1 — Fondations (P0)
+Les essentiels qui rendent Marion fiable au quotidien :
+**1** recherche, **4** modifier et relancer, **7** export, **8** coloration du code, **13** glisser-déposer, **19** client MCP, **32** validation humaine, **38** thème clair / sombre, **48** sauvegarde.
+
+### Phase 2 — Productivité (P1, effort S / M)
+**2, 5, 10, 11, 15, 28, 29, 30, 31, 34, 35, 39, 40, 42, 44, 45, 47, 50**.
+
+### Phase 3 — Puissance (P1, effort L)
+**14** base de connaissances, **20** exécution de code.
+
+### Phase 4 — Confort et extensions (P2)
+**3, 6, 9, 12, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 33, 36, 37, 41, 43, 46, 49**.
+
+## Critères de « terminé »
+
+Chaque fonctionnalité est livrée avec :
+- des tests (Vitest côté web et côté serveur) ;
+- le respect des garde-fous existants (workspace isolé, plafond de coût, écoute locale) ;
+- une mise à jour du `README.md` si elle ajoute un outil, une variable ou un réglage ;
+- une interface accessible au clavier et lisible en thème clair comme sombre.

@@ -36,7 +36,7 @@ export function TasksPage() {
             <label>
               <input type="checkbox" checked={t.done} onChange={(e) => run(api.setTaskDone(t.id, e.target.checked))} />{' '}
               <span style={t.done ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>{t.title}</span>
-              {t.dueAt && <small style={overdue(t) ? { color: 'red', marginLeft: 8 } : { marginLeft: 8 }}>{overdue(t) ? 'En retard : ' : 'Échéance : '}{t.dueAt.slice(0, 10)}</small>}
+              {t.dueAt && <small style={overdue(t) ? { color: 'var(--danger)', marginLeft: 8 } : { marginLeft: 8 }}>{overdue(t) ? 'En retard : ' : 'Échéance : '}{t.dueAt.slice(0, 10)}</small>}
             </label>
             <button className="icon-btn" aria-label="Supprimer la tâche" onClick={() => run(api.deleteTask(t.id))}>×</button>
           </li>
