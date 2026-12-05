@@ -124,7 +124,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
         </div>}
       </div>}
       <div className="messages" role="log" aria-live="polite">
-        {messages.length === 0 && <div className="empty"><h2>Bonjour, je suis Marion.</h2><p>Dites-moi ce dont vous avez besoin.</p></div>}
+        {messages.length === 0 && <div className="empty"><h2>Que souhaites-tu faire aujourd’hui ?</h2><p>Je suis Marion. Une idée, une question ou un projet : commençons ici.</p></div>}
         {messages.map((m) => {
           const index = m.role === 'user' ? ++userIndex : -1;
           return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)}
