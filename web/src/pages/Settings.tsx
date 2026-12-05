@@ -40,6 +40,26 @@ export function SettingsPage() {
       </label>
       <div>Modèle par défaut <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}</div>
       <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
+      <fieldset className="confirm-tools voice-settings">
+        <legend>Conversation vocale (Gemini Live)</legend>
+        <label>Voix de Marion
+          <select value={s.liveVoiceName} onChange={(e) => set('liveVoiceName', e.target.value)}>
+            <option value="Kore">Kore</option>
+            <option value="Aoede">Aoede</option>
+            <option value="Charon">Charon</option>
+            <option value="Fenrir">Fenrir</option>
+            <option value="Puck">Puck</option>
+          </select>
+          <small>Choisit la voix utilisée pour les réponses audio.</small>
+          {err('liveVoiceName')}
+        </label>
+        <label>Temps de silence avant la réponse : {s.voiceSilenceDurationMs} ms
+          <input type="range" min={250} max={2000} step={50} value={s.voiceSilenceDurationMs}
+            onChange={(e) => set('voiceSilenceDurationMs', Number(e.target.value))} />
+          <small>Une valeur courte rend Marion plus réactive ; une valeur longue lui laisse davantage de temps pour détecter la fin de ta phrase.</small>
+          {err('voiceSilenceDurationMs')}
+        </label>
+      </fieldset>
       <label>Modèle d'embeddings (recherche par le sens dans la mémoire)
         <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
           placeholder="vide = recherche par mots seulement" aria-invalid={!!errors.embeddingModel} />
