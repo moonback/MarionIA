@@ -46,6 +46,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
   const outputTranscript = useRef('');
   const stopping = useRef(false);
   const messageHandler = useRef<((event: MessageEvent) => void) | null>(null);
+  const rejectPendingSetup = useRef<((error: Error) => void) | null>(null);
 
   const stop = useCallback(() => {
     if (stopping.current) return;
@@ -60,6 +61,8 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
     }
     mic.current?.disconnect(); mic.current = null;
 
+    rejectPendingSetup.current?.(new Error('Session vocale arrêtée.'));
+    rejectPendingSetup.current = null;
     const ws = socket.current;
     socket.current = null;
     if (ws) {
@@ -107,10 +110,12 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
         const finish = (error?: Error) => {
           if (settled) return;
           settled = true;
+          rejectPendingSetup.current = null;
           window.clearTimeout(timeout);
           if (error) reject(error); else resolve();
         };
         const timeout = window.setTimeout(() => finish(new Error('Délai dépassé pendant la connexion à Gemini Live.')), 15_000);
+        rejectPendingSetup.current = (error) => finish(error);
         ws.onopen = () => {
           if (ws.readyState !== WebSocket.OPEN) return finish(new Error('La connexion Gemini Live a été fermée avant l’initialisation.'));
           try { ws.send(JSON.stringify({ setup: session.setup })); }
