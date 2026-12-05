@@ -35,7 +35,7 @@ export function FilesPage() {
   const submitRename = () => {
     const e = renameTarget, name = renameName.trim();
     if (!e || !name || name === e.name) { setRenameTarget(null); return; }
-    if (/[\\\\/]/.test(name)) { setError('Le nom ne doit pas contenir / ni \\\\'); return; }
+    if (name.includes('/') || name.includes('\\\\')) { setError('Le nom ne doit pas contenir de slash ni de barre oblique inverse.'); return; }
     api.renameFile(e.path, [parent(e.path), name].filter(Boolean).join('/'))
       .then(({ path }) => { if (selected?.path === e.path) setSelected({ ...e, name, path }); setRenameTarget(null); return load(); })
       .catch((x: Error) => setError(x.message));
