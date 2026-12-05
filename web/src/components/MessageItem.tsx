@@ -51,7 +51,7 @@ function EditBox({ initial, onSave, onCancel }: { initial: string; onSave(text: 
   );
 }
 
-export function MessageItem({ m, onEdit }: { m: UiMessage; onEdit?(text: string): void }) {
+export function MessageItem({ m, onEdit, onDecide }: { m: UiMessage; onEdit?(text: string): void; onDecide?(callId: string, approved: boolean): Promise<unknown> }) {
   const [editing, setEditing] = useState(false);
   const parts = typeof m.content === 'string' ? [] : m.content;
   const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' && !parseFileBlock(p.text) ? p.text : '')).filter(Boolean).join('\n');
@@ -63,7 +63,7 @@ export function MessageItem({ m, onEdit }: { m: UiMessage; onEdit?(text: string)
   }
   return (
     <article className={'msg ' + m.role}>
-      {m.toolRuns?.map((t) => <ToolCard key={t.id} run={t} />)}
+      {m.toolRuns?.map((t) => <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} />)}
       {m.role === 'user'
         ? <div className="bubble-wrap">
             {docs.length > 0 && <div className="bubble-files">{docs.map((d, i) => <span key={i} className="file-chip"><span aria-hidden>📄</span><span className="file-name">{d}</span></span>)}</div>}

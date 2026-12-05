@@ -72,3 +72,11 @@ test('withText keeps attached documents and allows dropping the text', () => {
   expect(withText([{ type: 'text', text: 'old' }, doc], 'new')).toEqual([{ type: 'text', text: 'new' }, doc]);
   expect(withText([doc], '')).toEqual([doc]);
 });
+
+test('approval marks the run as awaiting until its result or the end of the run', () => {
+  let m = [toolCall('t1', 'file_write'), { type: 'approval', id: 't1', name: 'file_write' } as AgentEvent].reduce(applyEvent, [userMsg('a')]);
+  expect(m[1].toolRuns?.[0]).toMatchObject({ status: 'running', awaiting: true });
+  expect(applyEvent(m, toolResult('t1', 'Refusé', true))[1].toolRuns?.[0]).toMatchObject({ status: 'error', awaiting: false });
+  m = applyEvent(m, { type: 'done', reason: 'aborted' });
+  expect(m[1].toolRuns?.[0]).toMatchObject({ result: 'interrompu', awaiting: false });
+});

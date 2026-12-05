@@ -1,7 +1,7 @@
 import type { AgentEvent, StoredMessage } from '../../server/src/types.ts';
 import { parseFileBlock } from './files.ts';
 
-export type ToolRun = { id: string; name: string; args: unknown; status: 'running' | 'done' | 'error'; result?: string };
+export type ToolRun = { id: string; name: string; args: unknown; status: 'running' | 'done' | 'error'; result?: string; awaiting?: boolean };
 export type UiMessage = StoredMessage & { pending?: boolean; toolRuns?: ToolRun[] };
 
 const newAssistant = (): UiMessage => ({
@@ -24,13 +24,15 @@ export function applyEvent(messages: UiMessage[], e: AgentEvent): UiMessage[] {
     case 'tool_result':
       return onPending(messages, (m) => ({
         ...m,
-        toolRuns: (m.toolRuns ?? []).map((t) => (t.id === e.id ? { ...t, status: e.isError ? 'error' : 'done', result: e.result } : t)),
+        toolRuns: (m.toolRuns ?? []).map((t) => (t.id === e.id ? { ...t, status: e.isError ? 'error' : 'done', result: e.result, awaiting: false } : t)),
       }));
+    case 'approval':
+      return onPending(messages, (m) => ({ ...m, toolRuns: (m.toolRuns ?? []).map((t) => (t.id === e.id ? { ...t, awaiting: true } : t)) }));
     case 'done': {
       const last = messages.at(-1);
       if (!last?.pending) return messages;
       const { pending: _p, ...rest } = last;
-      const toolRuns = rest.toolRuns?.map((t) => (t.status === 'running' ? { ...t, status: 'error' as const, result: 'interrompu' } : t));
+      const toolRuns = rest.toolRuns?.map((t) => (t.status === 'running' ? { ...t, status: 'error' as const, result: 'interrompu', awaiting: false } : t));
       return [...messages.slice(0, -1), toolRuns ? { ...rest, toolRuns } : rest];
     }
     case 'error': {

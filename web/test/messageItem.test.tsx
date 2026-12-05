@@ -20,3 +20,14 @@ test('user messages offer Modifier only when editing is allowed', () => {
   expect(renderToStaticMarkup(<MessageItem m={user} onEdit={() => {}} />)).toContain('>Modifier<');
   expect(renderToStaticMarkup(<MessageItem m={user} />)).not.toContain('Modifier');
 });
+
+test('tool cards ask for approval, then show refused runs as such', () => {
+  const run = { id: 't', name: 'file_write', args: {}, status: 'running' as const, awaiting: true };
+  const m = (toolRuns: unknown[]) => ({ id: 'a', conversationId: 'c', role: 'assistant' as const, content: '', createdAt: '', toolRuns }) as never;
+  const asking = renderToStaticMarkup(<MessageItem m={m([run])} onDecide={async () => {}} />);
+  expect(asking).toContain('>Approuver<');
+  expect(asking).toContain('à valider');
+  const refused = renderToStaticMarkup(<MessageItem m={m([{ ...run, awaiting: false, status: 'done', result: "Refusé par l'utilisatrice : …" }])} />);
+  expect(refused).toContain('refusé');
+  expect(refused).not.toContain('Approuver');
+});

@@ -21,6 +21,18 @@ const validImages = (c: string | ContentPart[]): boolean =>
 export function register(app: FastifyInstance, deps: AppDeps): void {
   const { db, client, bus, workspaceDir } = deps;
   const now = deps.now ?? (() => new Date());
+  // Tool calls waiting for the user, keyed "conversationId:callId"; lives only as long as the run's stream.
+  const pending = new Map<string, (ok: boolean) => void>();
+
+  app.post('/api/conversations/:id/approvals/:callId', async (req, reply) => {
+    const { id, callId } = req.params as { id: string; callId: string };
+    const { approved } = (req.body ?? {}) as { approved?: unknown };
+    if (typeof approved !== 'boolean') return reply.code(400).send({ error: 'approved doit être un booléen' });
+    const decide = pending.get(`${id}:${callId}`);
+    if (!decide) return reply.code(404).send({ error: 'Aucune action en attente' });
+    decide(approved);
+    return { approved };
+  });
 
   app.post('/api/conversations/:id/messages', async (req, reply) => {
     const { id } = req.params as { id: string };
@@ -52,6 +64,14 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now },
         extra: [memoryContext(db, userText)],
         onEvent: send, signal: ac.signal,
+        approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
+          if (ac.signal.aborted) return resolve(false);
+          const key = `${id}:${callId}`;
+          const decide = (ok: boolean) => { pending.delete(key); ac.signal.removeEventListener('abort', onAbort); resolve(ok); };
+          const onAbort = () => decide(false); // closed tab or Stop: the action is refused
+          pending.set(key, decide);
+          ac.signal.addEventListener('abort', onAbort);
+        }),
       });
       // title goes first so that done is always the last event
       if (!conv.title && !ac.signal.aborted) {

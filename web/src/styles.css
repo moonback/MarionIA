@@ -269,3 +269,21 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .file-chip.reading { color: var(--muted); padding-right: 10px; }
 .thumbs { flex-wrap: wrap; align-items: center; }
 .bubble-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+
+/* Validation des actions */
+.tool.awaiting { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tool.awaiting .tool-dot { background: var(--accent); }
+.tool.awaiting .tool-status { color: var(--accent-text); font-weight: 600; }
+.approval { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.approval div { display: flex; gap: 6px; }
+.approval button { border-radius: var(--radius-sm); padding: 6px 14px; font-weight: 600; font-size: 13px; }
+.approval .approve { background: var(--grad); color: var(--accent-ink); border: 0; }
+.approval .refuse { background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); }
+.approval button:disabled { opacity: .5; }
+.confirm-tools { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.confirm-tools legend { font-weight: 600; padding: 0 6px; }
+.confirm-tools p { margin: 0 0 6px; color: var(--muted); font-size: 13px; }
+.settings-page .confirm-tools label { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; margin: 0; padding: 6px 0; }
+.confirm-tools label input { margin-top: 3px; }
+.confirm-tools label span { display: flex; flex-direction: column; }
+.confirm-tools small { color: var(--muted); font-size: 12.5px; }

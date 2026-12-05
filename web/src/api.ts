@@ -56,4 +56,7 @@ export type UsageSummary = {
 };
 export const getUsage = (days = 30) => fetch(`/api/usage?days=${days}`).then((r) => json<UsageSummary>(r));
 export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
+export const decideTool = (conversationId: string, callId: string, approved: boolean) =>
+  fetch(`/api/conversations/${conversationId}/approvals/${encodeURIComponent(callId)}`, send('POST', { approved })).then((r) => json<{ approved: boolean }>(r));
+export const listTools = () => fetch('/api/tools').then((r) => json<{ name: string; description: string }[]>(r));
 export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));

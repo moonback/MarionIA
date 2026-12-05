@@ -7,6 +7,8 @@ export type Settings = {
   utilityModel: string;
   temperature: number;
   dailyCostCap: number;
+  /** Tools that wait for the user's approval in a conversation (scheduled runs have no one to ask). */
+  confirmTools: string[];
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -18,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   utilityModel: 'anthropic/claude-haiku-5.5',
   temperature: 0.7,
   dailyCostCap: 1,
+  confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -46,6 +49,7 @@ export type ToolDef = {
 export type AgentEvent =
   | { type: 'delta'; text: string }
   | { type: 'tool_call'; id: string; name: string; args: unknown }
+  | { type: 'approval'; id: string; name: string }
   | { type: 'tool_result'; id: string; name: string; result: string; isError: boolean }
   | { type: 'usage'; model: string; promptTokens: number; completionTokens: number; cost: number }
   | { type: 'title'; title: string }

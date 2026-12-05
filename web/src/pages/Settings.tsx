@@ -10,7 +10,9 @@ export function SettingsPage() {
   const [general, setGeneral] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [capRaw, setCapRaw] = useState('');
+  const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
+  useEffect(() => { api.listTools().then(setTools).catch(() => {}); }, []);
   if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
 
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { setS({ ...s, [k]: v }); setSaved(false); setErrors((e) => ({ ...e, [k]: undefined })); };
@@ -43,6 +45,18 @@ export function SettingsPage() {
         {err('dailyCostCap')}
         {capRaw.trim() !== '' && Number(capRaw) === 0 && <small>0 = exécutions autonomes désactivées</small>}
       </label>
+      <fieldset className="confirm-tools">
+        <legend>Demander avant d'agir</legend>
+        <p>Dans une conversation, Marion attend votre accord avant d'utiliser ces outils. Les tâches planifiées, sans personne pour valider, n'ont de toute façon pas accès aux outils d'écriture et de planification.</p>
+        {tools.map((t) => (
+          <label key={t.name}>
+            <input type="checkbox" checked={s.confirmTools.includes(t.name)}
+              onChange={(e) => set('confirmTools', e.target.checked ? [...s.confirmTools, t.name] : s.confirmTools.filter((n) => n !== t.name))} />
+            <span><code>{t.name}</code><small>{t.description}</small></span>
+          </label>
+        ))}
+        {err('confirmTools')}
+      </fieldset>
       <div><button type="submit" className="primary">Enregistrer</button> {saved && <span role="status">Enregistré</span>}</div>
     </form>
   );

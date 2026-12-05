@@ -83,7 +83,8 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
         {messages.length === 0 && <div className="empty"><h2>Bonjour, je suis Marion.</h2><p>Dites-moi ce dont vous avez besoin.</p></div>}
         {messages.map((m) => {
           const index = m.role === 'user' ? ++userIndex : -1;
-          return <MessageItem key={m.id} m={m} onEdit={index >= 0 && !busy && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
+          return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)}
+            onEdit={index >= 0 && !busy && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
         })}
         <div ref={bottom} />
       </div>

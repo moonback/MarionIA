@@ -77,6 +77,7 @@ Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » 
 - 12 appels au modèle maximum par exécution ; les 40 derniers messages seulement sont envoyés.
 - En mode autonome (tâches planifiées), `file_write`, `schedule_job` et `cancel_job` sont interdits.
 - Les outils fichiers n'accèdent qu'à `workspace/`.
+- En conversation, Marion demande votre accord (Approuver / Refuser) avant `file_write`, `schedule_job`, `cancel_job` et `forget` ; la liste se règle dans « Réglages ». Fermer l'onglet ou cliquer sur Stop vaut refus.
 - Écoute locale uniquement (voir l'avertissement en haut).
 
 ## Sauvegarde

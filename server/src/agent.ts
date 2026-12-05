@@ -47,6 +47,8 @@ export function buildSystemPrompt(o: { settings: Settings; now: Date; extra: str
 export async function runAgent(o: {
   db: DatabaseSync; client: LlmClient; conversationId: string; model: string; tools: ToolDef[]; ctx: ToolCtx;
   extra?: string[]; onEvent: (e: AgentEvent) => void; signal?: AbortSignal; maxSteps?: number;
+  /** Asks the user before a tool listed in settings.confirmTools runs; without it, tools run unasked. */
+  approve?: (call: { id: string; name: string; args: unknown }) => Promise<boolean>;
 }): Promise<'stop' | 'max_steps' | 'aborted'> {
   const { db, conversationId, onEvent } = o;
   for (let step = 0; step < (o.maxSteps ?? MAX_STEPS); step++) {
@@ -77,8 +79,14 @@ export async function runAgent(o: {
       try { args = JSON.parse(call.function.arguments || '{}'); } catch { args = undefined; }
       onEvent({ type: 'tool_call', id: call.id, name, args: args ?? call.function.arguments });
       const tool = o.tools.find((t) => t.name === name);
+      let refused = false;
+      if (tool && args !== undefined && o.approve && settings.confirmTools.includes(name)) {
+        onEvent({ type: 'approval', id: call.id, name });
+        refused = !(await o.approve({ id: call.id, name, args }));
+      }
       if (args === undefined) result = 'Erreur : arguments JSON invalides';
       else if (!tool) result = `Erreur : outil inconnu ${name}`;
+      else if (refused) result = "Refusé par l'utilisatrice : l'action n'a pas été exécutée. Ne la relance pas sans son accord.";
       else {
         try {
           const r = await tool.run(args, o.ctx);
