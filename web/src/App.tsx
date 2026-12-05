@@ -94,12 +94,12 @@ export function App() {
         }))}
       />
       <div className="bell">
-        <button className="icon-btn" aria-label="Notifications" onClick={toggleBell}>
+        <button className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls="notification-panel" onClick={toggleBell}>
           🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
         </button>
         {bellOpen && (
-          <ul className="bell-panel">
-            {notifs.length === 0 && <li className="bell-empty">Aucune notification</li>}
+          <ul className="bell-panel" id="notification-panel" aria-label="Liste des notifications">
+            {notifs.length === 0 && <li className="bell-empty" role="status">Aucune notification</li>}
             {notifs.map((n) => (
               <li key={n.id}>
                 <button className={n.read ? '' : 'unread'} disabled={!n.conversationId}
