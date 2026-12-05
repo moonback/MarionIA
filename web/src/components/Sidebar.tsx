@@ -27,10 +27,12 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [archives, setArchives] = useState<Conversation[] | null>(null); // null: archive view closed
   const [archivesLoading, setArchivesLoading] = useState(false);
+  const [archivesError, setArchivesError] = useState(false);
   const loadArchives = async () => {
     setArchivesLoading(true);
+    setArchivesError(false);
     try { setArchives(await api.listConversations('chat', true)); }
-    catch { setArchives([]); }
+    catch { setArchives([]); setArchivesError(true); }
     finally { setArchivesLoading(false); }
   };
   const update = (id: string, patch: api.ConversationPatch) => onUpdate(id, patch).then(() => { if (archives) void loadArchives(); });
@@ -60,7 +62,8 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
         </nav>
       ) : <nav className="conv-list" id="conversation-list" aria-label={archives ? 'Conversations archivées' : 'Conversations'} aria-busy={archivesLoading}>
         {archivesLoading && <p className="search-empty" role="status">Chargement des archives…</p>}
-        {archives && !archivesLoading && <p className="search-empty">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
+        {archivesError && <p className="search-empty" role="alert">Impossible de charger les archives. Réessayez.</p>}
+        {archives && !archivesLoading && !archivesError && <p className="search-empty">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
         {(archives ?? convs).map((c) => (
           <div key={c.id} className={'conv' + (c.id === activeId && page === 'chat' ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')}>
             {editing === c.id ? (
