@@ -932,3 +932,18 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
   .memory-page, .tasks-page { padding: 22px 16px 34px; }
   .page-heading { padding: 22px 18px 0; }
 }
+
+
+/* Settings navigation and section rhythm */
+.settings-form { display: flex; flex-direction: column; gap: 18px; }
+.settings-tabs { position: sticky; top: 0; z-index: 4; display: flex; gap: 5px; overflow-x: auto; padding: 8px; margin: -4px 0 2px; background: var(--glass); border: 1px solid var(--line); border-radius: 13px; backdrop-filter: blur(14px); }
+.settings-tabs a { flex: 0 0 auto; padding: 8px 12px; color: var(--muted); text-decoration: none; font-size: 12.5px; font-weight: 600; border-radius: 9px; }
+.settings-tabs a:hover, .settings-tabs a:focus-visible { color: var(--text); background: var(--raised); }
+.settings-section { display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; scroll-margin-top: 76px; }
+.settings-section > h2 { margin: 0 0 2px; font-size: 16px; letter-spacing: -.025em; }
+.settings-section > label { margin: 0; }
+.settings-section .confirm-tools { margin: 0; }
+.settings-save { position: sticky; bottom: 10px; z-index: 3; display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(14px); }
+.settings-save .primary { min-height: 40px; padding: 9px 16px; border-radius: 10px; }
+.settings-save [role=status] { color: var(--success); font-size: 13px; font-weight: 600; }
+.settings-backups { margin-top: 2px; }
