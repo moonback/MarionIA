@@ -88,7 +88,11 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       systemInstruction: { parts: [{ text: systemInstruction }] },
       inputAudioTranscription: {},
       outputAudioTranscription: {},
-      realtimeInputConfig: { automaticActivityDetection: { silenceDurationMs: settings.voiceSilenceDurationMs } },
+      realtimeInputConfig: { automaticActivityDetection: {
+        silenceDurationMs: settings.voiceSilenceDurationMs,
+        startOfSpeechSensitivity: `START_SENSITIVITY_${settings.voiceStartSensitivity}`,
+        endOfSpeechSensitivity: `END_SENSITIVITY_${settings.voiceEndSensitivity}`,
+      } },
       ...(safeTools.length ? { tools: [{ functionDeclarations: declarations(safeTools) }] } : {}),
     };
     const setup = fullSetup;
