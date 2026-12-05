@@ -1,6 +1,6 @@
 # Marion
 
-Agent IA personnel local (React + Fastify, Node 24). Tout tourne sur ta machine ; seules les requêtes au modèle partent vers OpenRouter.
+Agent IA personnel local (React + Fastify, Node 24). Tout tourne sur ta machine ; les requêtes de chat passent par OpenRouter et les sessions vocales par Gemini Live.
 
 Fonctionnalités prévues : voir [ROADMAP.md](ROADMAP.md).
 
@@ -11,13 +11,13 @@ Fonctionnalités prévues : voir [ROADMAP.md](ROADMAP.md).
 ## Prérequis
 
 - Node.js 24 (le serveur exécute le TypeScript directement).
-- Un compte OpenRouter.
+- Un compte OpenRouter.\n- Une clé Google AI Studio pour le mode conversation vocale (facultative).
 
 ## Obtenir une clé OpenRouter
 
 1. Crée un compte sur <https://openrouter.ai> et ajoute un peu de crédit.
 2. Crée une clé dans « Keys ».
-3. Copie `.env.example` en `.env` et renseigne `OPENROUTER_API_KEY=...`. La clé reste côté serveur et n'est jamais envoyée au navigateur.
+3. Copie `.env.example` en `.env` et renseigne `OPENROUTER_API_KEY=...`. La clé reste côté serveur et n'est jamais envoyée au navigateur.\n4. Pour la conversation vocale, renseigne aussi `GEMINI_API_KEY=...` avec une clé Google AI Studio. Cette clé reste côté serveur ; Marion ne l'exige pas au démarrage.
 
 Variables optionnelles : `MARION_PORT` (défaut 3737), `MARION_DATA_DIR` (défaut `./data`).
 

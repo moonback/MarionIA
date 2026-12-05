@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { loadConfig } from '../src/config.ts';
 
 const root = resolve(import.meta.dirname, '..', '..');
-const KEYS = ['OPENROUTER_API_KEY', 'MARION_PORT', 'MARION_DATA_DIR'];
+const KEYS = ['OPENROUTER_API_KEY', 'GEMINI_API_KEY', 'MARION_PORT', 'MARION_DATA_DIR'];
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 afterEach(() => {
   vi.restoreAllMocks();

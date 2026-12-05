@@ -1,0 +1,141 @@
+import type { FastifyInstance } from 'fastify';
+import type { AppDeps } from '../app.ts';
+import { getConversation, getMessages, addMessage } from '../conversations.ts';
+import { getSettings } from '../db.ts';
+import { memoryContext } from '../tools/memory.ts';
+import { buildToolset } from '../tools/index.ts';
+import { allowedTools, getPersona } from '../personas.ts';
+import type { ToolCall, ToolDef } from '../types.ts';
+
+const MODEL = 'gemini-3.8-live';
+const MAX_TRANSCRIPT = 20_000;
+
+function geminiSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(geminiSchema);
+  if (!value || typeof value !== 'object') return value;
+  const source = value as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(source)) {
+    if (key === 'type' && typeof child === 'string') out.type = child.toUpperCase();
+    else if (key === 'properties' && child && typeof child === 'object') {
+      out.properties = Object.fromEntries(Object.entries(child as Record<string, unknown>).map(([k, v]) => [k, geminiSchema(v)]));
+    } else if (key === 'items' || key === 'required' || key === 'enum' || key === 'description' || key === 'format') out[key] = geminiSchema(child);
+  }
+  return out;
+}
+
+function declarations(tools: ToolDef[]) {
+  return tools.map((tool) => ({
+    name: tool.name,
+    description: tool.description,
+    parameters: geminiSchema(tool.parameters),
+  }));
+}
+
+export function register(app: FastifyInstance, deps: AppDeps): void {
+  const { db, client, bus, workspaceDir } = deps;
+  const now = deps.now ?? (() => new Date());
+
+  app.get('/api/voice/session', async (req, reply) => {
+    if (!deps.geminiApiKey) return reply.code(503).send({ error: 'GEMINI_API_KEY absent. Ajoutez-la dans .env puis redémarrez Marion.' });
+    const { conversationId } = req.query as { conversationId?: string };
+    if (!conversationId) return reply.code(400).send({ error: 'conversationId requis' });
+    const conversation = getConversation(db, conversationId);
+    if (!conversation || conversation.kind !== 'chat') return reply.code(404).send({ error: 'Conversation introuvable' });
+
+    const settings = getSettings(db);
+    const persona = conversation.personaId === null ? null : getPersona(db, conversation.personaId);
+    const messages = getMessages(db, conversationId);
+    const recentUserText = messages.filter((m) => m.role === 'user')
+      .slice(-5).map((m) => typeof m.content === 'string' ? m.content : m.content.map((p) => p.type === 'text' ? p.text : '[image]').join(' ')).join('\n');
+    const recentContext = messages.filter((m) => m.role === 'user' || m.role === 'assistant')
+      .slice(-12).map((m) => `${m.role === 'user' ? 'Utilisateur' : 'Marion'} : ${typeof m.content === 'string' ? m.content : m.content.map((p) => p.type === 'text' ? p.text : '[image]').join(' ')}`).join('\n').slice(-9000);
+    const memories = await memoryContext(db, recentUserText || 'conversation vocale', client);
+    const systemInstruction = [
+      persona?.instructions ?? settings.persona,
+      'Tu es Marion, une assistante vocale. Réponds naturellement en français, de manière concise et orale. Ne décris pas tes actions avec des astérisques ou des indications scéniques.',
+      'Tu peux utiliser les outils fournis. N’affirme jamais avoir exécuté une action si l’outil correspondant n’a pas confirmé son succès.',
+      memories,
+      recentContext ? 'Historique récent de la conversation :\n' + recentContext : '',
+    ].filter(Boolean).join('\n\n');
+
+    // The browser receives a single-use, short-lived Live token, never the long-lived API key.
+    // The token is locked to this exact model and setup to prevent configuration escalation.
+    const safeTools = allowedTools(buildToolset('interactive'), persona)
+      .filter((t) => !t.confirm && !settings.confirmTools.includes(t.name));
+    const setup = {
+      model: `models/${MODEL}`,
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
+      },
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
+      realtimeInputConfig: { automaticActivityDetection: {} },
+      ...(safeTools.length ? { tools: [{ functionDeclarations: declarations(safeTools) }] } : {}),
+    };
+    const issuedAt = Date.now();
+    const tokenResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+      method: 'POST',
+      headers: { 'x-goog-api-key': deps.geminiApiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        uses: 1,
+        expireTime: new Date(issuedAt + 30 * 60_000).toISOString(),
+        newSessionExpireTime: new Date(issuedAt + 60_000).toISOString(),
+        bidiGenerateContentSetup: setup,
+      }),
+    });
+    if (!tokenResponse.ok) {
+      const detail = await tokenResponse.text().catch(() => '');
+      req.log.error({ status: tokenResponse.status, detail: detail.slice(0, 1000) }, 'Gemini token provisioning failed');
+      return reply.code(502).send({ error: `Gemini n’a pas pu créer la session vocale (HTTP ${tokenResponse.status}). Vérifiez la clé et son accès à Live API.` });
+    }
+    const token = await tokenResponse.json() as { name?: string };
+    if (!token.name) return reply.code(502).send({ error: 'Gemini a renvoyé un jeton de session invalide.' });
+    return { token: token.name, setup, model: MODEL, expiresInSeconds: 1800 };
+  });
+
+  app.post('/api/voice/transcript', async (req, reply) => {
+    const body = (req.body ?? {}) as { conversationId?: unknown; role?: unknown; text?: unknown };
+    if (typeof body.conversationId !== 'string' || typeof body.text !== 'string'
+      || (body.role !== 'user' && body.role !== 'assistant') || !body.text.trim() || body.text.length > MAX_TRANSCRIPT)
+      return reply.code(400).send({ error: 'Transcription invalide' });
+    const conversation = getConversation(db, body.conversationId);
+    if (!conversation || conversation.kind !== 'chat') return reply.code(404).send({ error: 'Conversation introuvable' });
+    const message = addMessage(db, { conversationId: conversation.id, role: body.role, content: body.text.trim() });
+    return { id: message.id, createdAt: message.createdAt };
+  });
+
+  app.post('/api/voice/tool', async (req, reply) => {
+    const body = (req.body ?? {}) as { conversationId?: unknown; id?: unknown; name?: unknown; args?: unknown };
+    if (typeof body.conversationId !== 'string' || typeof body.id !== 'string' || typeof body.name !== 'string'
+      || !body.args || typeof body.args !== 'object' || Array.isArray(body.args))
+      return reply.code(400).send({ error: 'Appel d’outil invalide' });
+    const conversation = getConversation(db, body.conversationId);
+    if (!conversation || conversation.kind !== 'chat') return reply.code(404).send({ error: 'Conversation introuvable' });
+    const settings = getSettings(db);
+    const persona = conversation.personaId === null ? null : getPersona(db, conversation.personaId);
+    const tool = allowedTools(buildToolset('interactive'), persona).find((t) => t.name === body.name);
+    if (!tool || tool.confirm || settings.confirmTools.includes(tool.name) || settings.disabledTools.includes(tool.name))
+      return reply.code(403).send({ error: 'Cet outil est indisponible en mode vocal car il nécessite une validation ou est désactivé.' });
+
+    const args = body.args as Record<string, unknown>;
+    const call: ToolCall = { id: body.id, type: 'function', function: { name: tool.name, arguments: JSON.stringify(args) } };
+    addMessage(db, { conversationId: conversation.id, role: 'assistant', content: '', toolCalls: [call] });
+    let result: string;
+    let isError = false;
+    try {
+      const value = await tool.run(args, {
+        db, client, mode: 'interactive', conversationId: conversation.id, bus, workspaceDir, now,
+      });
+      result = typeof value === 'string' ? value : JSON.stringify(value) ?? 'null';
+    } catch (error) {
+      isError = true;
+      result = error instanceof Error ? error.message : String(error);
+    }
+    result = result.slice(0, 20_000);
+    addMessage(db, { conversationId: conversation.id, role: 'tool', content: result, toolCallId: call.id });
+    return { result, isError };
+  });
+}
