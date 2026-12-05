@@ -13,9 +13,9 @@ const MAX_TRANSCRIPT = 20_000;
 function redactGeminiDetail(value: string): string {
   return value
     .replace(/(AIza[0-9A-Za-z_-]{20,})/g, '[REDACTED_API_KEY]')
-    .replace(/(Bearer\\s+)[^\\s"']+/gi, '$1[REDACTED]')
-    .replace(/("(?:access_token|token|name)"\\s*:\\s*")[^"]+/gi, '$1[REDACTED]')
-    .replace(/(key=)[^&\\s]+/gi, '$1[REDACTED]')
+    .replace(/(Bearer\s+)[^\s"']+/gi, '$1[REDACTED]')
+    .replace(/("(?:access_token|token|name)"\s*:\s*")[^"]+/gi, '$1[REDACTED]')
+    .replace(/(key=)[^&\s]+/gi, '$1[REDACTED]')
     .slice(0, 2000);
 }
 
