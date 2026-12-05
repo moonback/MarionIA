@@ -74,7 +74,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
 
   return (
     <aside ref={asideRef} id="app-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "")}>
-      <div className="brand"><span className="brand-mark" aria-hidden="true">m</span>{!collapsed && <span className="brand-name">MarionIA</span>}<button type="button" className="sidebar-collapse icon-btn" aria-label="Réduire ou développer la barre latérale" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "›" : "‹"}</button></div>
+      <div className="brand">{!collapsed && <span className="brand-name">MarionIA</span>}<button type="button" className="sidebar-collapse icon-btn" aria-label="Réduire ou développer la barre latérale" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "›" : "‹"}</button></div>
       <button className="new-btn" onClick={onNew}>+ Nouvelle conversation</button>
       {!collapsed && <input className="search" type="search" value={q} placeholder="Rechercher…" aria-label="Rechercher dans les conversations"
         onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />}
