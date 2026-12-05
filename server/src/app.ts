@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { EventBus } from './events.ts';
 import type { LlmClient } from './types.ts';
 import type { McpManager } from './mcp.ts';
+import type { TelegramService } from './telegram/index.ts';
 import { register as chat } from './routes/chat.ts';
 import { register as conversations } from './routes/conversations.ts';
 import { register as memories } from './routes/memories.ts';
@@ -19,7 +20,7 @@ import { register as personas } from './routes/personas.ts';
 import { register as files } from './routes/files.ts';
 import { register as voice } from './routes/voice.ts';
 
-export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string };
+export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService };
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const localHostname = (v: string, isUrl: boolean): boolean => {

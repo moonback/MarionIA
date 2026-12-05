@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { getSettings, setSettings } from '../db.ts';
-import type { McpServerConfig, Settings } from '../types.ts';
+import type { McpServerConfig, Settings, TelegramChat } from '../types.ts';
 import { registry } from '../tools/index.ts';
 
 type ToolUse = { name: string; calls: number; lastUsedAt: string };
@@ -16,6 +16,9 @@ const mcpServers = (v: unknown) => Array.isArray(v) && new Set(v.map((s) => s?.n
   typeof s === 'object' && s !== null && Object.keys(s).length === 6 && typeof s.name === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(s.name)
   && nonEmpty(s.command) && isStrings(s.args) && isStrings(s.env) && s.env.every((l) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(l))
   && typeof s.enabled === 'boolean' && typeof s.confirm === 'boolean');
+const telegramChats = (v: unknown) => Array.isArray(v) && new Set(v.map((c) => c?.chatId)).size === v.length && v.every((c: TelegramChat) =>
+  typeof c === 'object' && c !== null && Object.keys(c).length === 4 && Number.isSafeInteger(c.chatId)
+  && typeof c.name === 'string' && typeof c.pairedAt === 'string' && typeof c.notify === 'boolean');
 const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   persona: [nonEmpty, 'persona ne doit pas être vide'],
   defaultModel: [nonEmpty, 'defaultModel ne doit pas être vide'],
@@ -30,10 +33,13 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   voiceStartSensitivity: [(v) => v === 'LOW' || v === 'HIGH', 'voiceStartSensitivity : LOW ou HIGH attendu'],
   voiceEndSensitivity: [(v) => v === 'LOW' || v === 'HIGH', 'voiceEndSensitivity : LOW ou HIGH attendu'],
   disabledTools: [(v) => isStrings(v) && v.every((n) => n.startsWith('mcp__') || registry.some((t) => t.name === n)), 'disabledTools : liste de noms d’outils connus'],
+  telegramEnabled: [(v) => typeof v === 'boolean', 'telegramEnabled doit être un booléen'],
+  telegramModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'telegramModel : identifiant de modèle (ou vide)'],
+  telegramChats: [telegramChats, 'telegramChats : liste de discussions appairées'],
   mcpServers: [mcpServers, 'mcpServers : nom (lettres, chiffres, - ou _, unique), commande, arguments et variables NOM=valeur'],
 };
 
-export function register(app: FastifyInstance, { db, mcp }: AppDeps): void {
+export function register(app: FastifyInstance, { db, mcp, telegram }: AppDeps): void {
   app.get('/api/settings', async () => getSettings(db));
   app.get('/api/tools', async () => registry.map((t) => ({ name: t.name, description: t.description })));
   app.get('/api/tools/overview', async () => {
@@ -71,7 +77,16 @@ export function register(app: FastifyInstance, { db, mcp }: AppDeps): void {
       if (!rule) return reply.code(400).send({ error: `Réglage inconnu : ${k}`, field: k });
       if (!rule[0](v)) return reply.code(400).send({ error: rule[1], field: k });
     }
-    const saved = setSettings(db, body as Partial<Settings>);
+    const patch = { ...body } as Partial<Settings>;
+    if (patch.telegramChats) {
+      // Chats are added only by pairing: here, existing ones may be removed or have notify toggled, nothing else.
+      const current = getSettings(db).telegramChats;
+      if (!patch.telegramChats.every((c) => current.some((k) => k.chatId === c.chatId)))
+        return reply.code(400).send({ error: 'telegramChats : une discussion ne s’ajoute que par appairage', field: 'telegramChats' });
+      patch.telegramChats = patch.telegramChats.map((c) => ({ ...current.find((k) => k.chatId === c.chatId)!, notify: c.notify }));
+    }
+    const saved = setSettings(db, patch);
+    if ('telegramEnabled' in body) void telegram?.restart();
     if ('mcpServers' in body) void mcp?.sync(saved.mcpServers); // starting can take a while (npx downloads): the page polls /api/mcp
     return saved;
   });

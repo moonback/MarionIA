@@ -25,7 +25,16 @@ export type Settings = {
   voiceEndSensitivity: 'LOW' | 'HIGH';
   /** OpenRouter embeddings model for searching the memory by meaning; empty = word search only. */
   embeddingModel: string;
+  /** Telegram bot on/off (it also needs TELEGRAM_BOT_TOKEN in .env). */
+  telegramEnabled: boolean;
+  /** Private Telegram chats paired with Marion; any other chat is ignored. */
+  telegramChats: TelegramChat[];
+  /** Model for new Telegram conversations; empty = defaultModel. */
+  telegramModel: string;
 };
+
+/** Added only by pairing (a one-time code); the settings page may only remove entries or toggle notify. */
+export type TelegramChat = { chatId: number; name: string; pairedAt: string; notify: boolean };
 
 /** env lines are NAME=value. confirm: every tool of this server waits for the user's approval. */
 export type McpServerConfig = { name: string; command: string; args: string[]; env: string[]; enabled: boolean; confirm: boolean };
@@ -48,6 +57,9 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceStartSensitivity: 'LOW',
   voiceEndSensitivity: 'LOW',
   embeddingModel: 'openai/text-embedding-3-small',
+  telegramEnabled: true,
+  telegramChats: [],
+  telegramModel: '',
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -86,7 +98,7 @@ export type AgentEvent =
   | { type: 'title'; title: string }
   | { type: 'done'; reason: 'stop' | 'max_steps' | 'aborted' }
   | { type: 'error'; message: string };
-export type Conversation = { id: string; title: string | null; kind: 'chat' | 'job'; model: string; createdAt: string; updatedAt: string; pinned: boolean; archived: boolean; personaId: number | null };
+export type Conversation = { id: string; title: string | null; kind: 'chat' | 'job'; model: string; createdAt: string; updatedAt: string; pinned: boolean; archived: boolean; personaId: number | null; channel: 'web' | 'telegram' };
 export type StoredMessage = {
   id: string; conversationId: string; role: 'user' | 'assistant' | 'tool';
   content: string | ContentPart[]; toolCalls?: ToolCall[]; toolCallId?: string; createdAt: string;

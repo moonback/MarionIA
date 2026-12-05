@@ -52,6 +52,9 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE conversations ADD COLUMN persona_id INTEGER REFERENCES personas(id) ON DELETE SET NULL;`,
   `CREATE TABLE memory_vectors (memory_id INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE, model TEXT NOT NULL, vector BLOB NOT NULL);
   CREATE TRIGGER memory_vectors_au AFTER UPDATE OF content, tags ON memories BEGIN DELETE FROM memory_vectors WHERE memory_id = old.id; END;`,
+  `ALTER TABLE conversations ADD COLUMN channel TEXT NOT NULL DEFAULT 'web';
+  CREATE TABLE telegram_links (chat_id INTEGER PRIMARY KEY, conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, updated_at TEXT);
+  CREATE TABLE telegram_state (key TEXT PRIMARY KEY, value TEXT);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
-export function loadConfig(): { apiKey: string; geminiApiKey: string; port: number; dataDir: string; workspaceDir: string } {
+export function loadConfig(): { apiKey: string; geminiApiKey: string; telegramToken: string; port: number; dataDir: string; workspaceDir: string } {
   const envFile = join(ROOT, '.env');
   if (existsSync(envFile)) process.loadEnvFile(envFile);
   const raw = process.env.MARION_PORT ?? '3737';
@@ -13,6 +13,7 @@ export function loadConfig(): { apiKey: string; geminiApiKey: string; port: numb
   return {
     apiKey: process.env.OPENROUTER_API_KEY ?? '',
     geminiApiKey: process.env.GEMINI_API_KEY ?? '',
+    telegramToken: (process.env.TELEGRAM_BOT_TOKEN ?? '').trim(),
     port,
     dataDir: resolve(ROOT, process.env.MARION_DATA_DIR ?? 'data'),
     workspaceDir: join(ROOT, 'workspace'),
