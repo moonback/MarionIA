@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
+import { parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
 
 export function SettingsPage() {
@@ -8,14 +9,17 @@ export function SettingsPage() {
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  useEffect(() => { api.getSettings().then(setS).catch((e: Error) => setGeneral(e.message)); }, []);
+  const [capRaw, setCapRaw] = useState('');
+  useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
   if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
 
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { setS({ ...s, [k]: v }); setSaved(false); };
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { setS({ ...s, [k]: v }); setSaved(false); setErrors((e) => ({ ...e, [k]: undefined })); };
   const err = (k: string) => errors[k] && <div className="field-error" role="alert">{errors[k]}</div>;
   const save = () => {
     setErrors({}); setGeneral(null);
-    api.putSettings(s).then((r) => { setS(r); setSaved(true); }).catch((e: Error & { field?: string }) => {
+    const cap = parseCap(capRaw);
+    if ('error' in cap) { setErrors({ dailyCostCap: cap.error }); return; }
+    api.putSettings({ ...s, dailyCostCap: cap.value }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); }).catch((e: Error & { field?: string }) => {
       if (e.field) setErrors({ [e.field]: e.message }); else setGeneral(e.message);
     });
   };
@@ -35,8 +39,9 @@ export function SettingsPage() {
         {err('temperature')}
       </label>
       <label>Plafond de coût journalier (USD)
-        <input type="number" min={0} step={0.1} value={s.dailyCostCap} onChange={(e) => set('dailyCostCap', Number(e.target.value))} aria-invalid={!!errors.dailyCostCap} />
+        <input type="number" min={0} step={0.1} value={capRaw} onChange={(e) => { setCapRaw(e.target.value); setSaved(false); setErrors((x) => ({ ...x, dailyCostCap: undefined })); }} aria-invalid={!!errors.dailyCostCap} />
         {err('dailyCostCap')}
+        {capRaw.trim() !== '' && Number(capRaw) === 0 && <small>0 = exécutions autonomes désactivées</small>}
       </label>
       <div><button type="submit" className="primary">Enregistrer</button> {saved && <span role="status">Enregistré</span>}</div>
     </form>

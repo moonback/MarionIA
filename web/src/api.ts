@@ -53,4 +53,4 @@ export type UsageSummary = {
   byDay: { day: string; cost: number }[]; byModel: { model: string; cost: number; calls: number }[];
 };
 export const getUsage = (days = 30) => fetch(`/api/usage?days=${days}`).then((r) => json<UsageSummary>(r));
-export const listJobRuns =(id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
+export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
