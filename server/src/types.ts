@@ -56,3 +56,9 @@ export type StoredMessage = {
   id: string; conversationId: string; role: 'user' | 'assistant' | 'tool';
   content: string | ContentPart[]; toolCalls?: ToolCall[]; toolCallId?: string; createdAt: string;
 };
+
+export type Schedule = { type: 'once'; at: string } | { type: 'interval'; minutes: number } | { type: 'daily'; time: string /* HH:MM, local time */ };
+export type Job = {
+  id: number; name: string; prompt: string; schedule: Schedule; enabled: boolean; nextRunAt: string | null; lastRunAt: string | null;
+  lastStatus: string | null; lastConversationId: string | null; running: boolean; createdAt: string;
+};

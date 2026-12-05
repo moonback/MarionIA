@@ -10,12 +10,13 @@ import { register as events } from './routes/events.ts';
 import { register as models } from './routes/models.ts';
 import { register as settings } from './routes/settings.ts';
 import { register as tasks } from './routes/tasks.ts';
+import { register as jobs } from './routes/jobs.ts';
 
 export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string };
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const app = fastify();
-  for (const register of [conversations, chat, models, settings, memories, tasks, events]) register(app, deps);
+  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, events]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   return app;
 }

@@ -30,6 +30,9 @@ export const MIGRATIONS: string[] = [
   END;`,
   `CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, notes TEXT DEFAULT '', due_at TEXT, done INTEGER DEFAULT 0, created_at TEXT, done_at TEXT);`,
   `CREATE TABLE notifications (id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, conversation_id TEXT, read INTEGER DEFAULT 0, created_at TEXT);`,
+  `CREATE TABLE jobs (id INTEGER PRIMARY KEY, name TEXT NOT NULL, prompt TEXT NOT NULL, schedule_json TEXT NOT NULL, enabled INTEGER DEFAULT 1,
+    next_run_at TEXT, last_run_at TEXT, last_status TEXT, last_conversation_id TEXT, running INTEGER DEFAULT 0, created_at TEXT);
+  ALTER TABLE conversations ADD COLUMN job_id INTEGER;`,
 ];
 
 export function migrate(db: DatabaseSync): void {

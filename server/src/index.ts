@@ -5,6 +5,7 @@ import { EventBus } from './events.ts';
 import { loadConfig } from './config.ts';
 import { openDb } from './db.ts';
 import { createOpenRouterClient } from './openrouter.ts';
+import { startScheduler } from './scheduler.ts';
 
 async function main() {
   const cfg = loadConfig();
@@ -16,8 +17,10 @@ async function main() {
   mkdirSync(cfg.workspaceDir, { recursive: true });
   const db = openDb(join(cfg.dataDir, 'marion.db'));
   const bus = new EventBus();
-  const app = buildApp({ db, client: createOpenRouterClient({ apiKey: cfg.apiKey }), bus, workspaceDir: cfg.workspaceDir });
+  const client = createOpenRouterClient({ apiKey: cfg.apiKey });
+  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir });
   await app.listen({ host: '127.0.0.1', port: cfg.port });
+  startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   console.log(`Marion écoute sur http://127.0.0.1:${cfg.port}`);
 }
 
