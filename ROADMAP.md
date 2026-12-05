@@ -41,7 +41,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 |---|---|---|---|---|
 | 13 | ✅ Glisser-déposer de fichiers | Déposer PDF, DOCX, TXT, CSV dans le composer ; le texte est extrait et joint. | P0 | M |
 | 14 | Base de connaissances (RAG) | Indexer un dossier local (embeddings + SQLite) et citer les sources dans les réponses. | P1 | L |
-| 15 | Explorateur du workspace | Page pour parcourir, prévisualiser, renommer et supprimer les fichiers de `workspace/`. | P1 | M |
+| 15 | ✅ Explorateur du workspace | Page pour parcourir, prévisualiser, renommer et supprimer les fichiers de `workspace/`. | P1 | M |
 | 16 | Éditeur intégré | Ouvrir un fichier du workspace dans un éditeur avec diff des modifications proposées par Marion. | P2 | L |
 | 17 | Analyse de tableurs | Lire CSV / XLSX, calculer des statistiques et générer des graphiques. | P2 | M |
 | 18 | Génération de documents | Créer des fichiers Markdown, DOCX ou PDF à partir d'une demande. | P2 | M |

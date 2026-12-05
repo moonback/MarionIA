@@ -8,6 +8,7 @@ import type { McpStatus } from '../../server/src/mcp.ts';
 import type { Variants } from '../../server/src/variants.ts';
 import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
 import type { Persona } from '../../server/src/personas.ts';
+import type { WorkspaceEntry } from '../../server/src/routes/files.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -84,3 +85,7 @@ export const listPersonas = () => fetch('/api/personas').then((r) => json<Person
 export const createPersona = (p: PersonaInput) => fetch('/api/personas', send('POST', p)).then((r) => json<Persona>(r));
 export const updatePersona = (id: number, p: PersonaInput) => fetch(`/api/personas/${id}`, send('PUT', p)).then((r) => json<Persona>(r));
 export const deletePersona = (id: number) => fetch(`/api/personas/${id}`, send('DELETE')).then((r) => json<void>(r));
+export const listFiles = (dir = '') => fetch('/api/files?dir=' + encodeURIComponent(dir)).then((r) => json<WorkspaceEntry[]>(r));
+export const fileUrl = (path: string, download = false) => `/api/files/raw?path=${encodeURIComponent(path)}${download ? '&download=1' : ''}`;
+export const renameFile = (from: string, to: string) => fetch('/api/files/rename', send('POST', { from, to })).then((r) => json<{ path: string }>(r));
+export const deleteFile = (path: string) => fetch('/api/files?path=' + encodeURIComponent(path), send('DELETE')).then((r) => json<void>(r));

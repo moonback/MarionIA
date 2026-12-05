@@ -334,3 +334,18 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .personas-page .memory-list li > div { min-width: 0; }
 .personas-page .memory-list li.editing { border-color: var(--accent); }
 .personas-page .hint { color: var(--muted); margin: 0; font-size: 13.5px; }
+.files-page { flex: 1; overflow: hidden; display: flex; gap: 16px; padding: 24px; min-height: 0; }
+.files-list { flex: 1 1 50%; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; color: var(--muted); font-size: 13.5px; }
+.crumbs button:not(.refresh) { background: none; border: 0; color: var(--accent-text); padding: 2px 4px; border-radius: 4px; }
+.crumbs button[aria-current=page] { color: var(--text); font-weight: 600; }
+.crumbs .refresh { margin-left: auto; }
+.file-open { flex: 1; min-width: 0; background: none; border: 0; text-align: left; color: var(--text); display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.file-open small { color: var(--muted); margin-left: auto; padding-left: 12px; flex-shrink: 0; }
+.file-preview { flex: 1 1 50%; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.file-preview header { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.file-preview header strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-preview a.copy-btn { text-decoration: none; }
+.file-preview pre { margin: 0; padding: 14px 16px; overflow: auto; flex: 1; font: 12.5px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code-bg); }
+.file-preview img { max-width: 100%; max-height: 100%; object-fit: contain; margin: auto; padding: 12px; }
+@media (max-width: 900px) { .files-page { flex-direction: column; overflow-y: auto; } .file-preview { min-height: 50vh; } }

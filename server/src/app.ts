@@ -16,6 +16,7 @@ import { register as usage } from './routes/usage.ts';
 import { register as backups } from './routes/backups.ts';
 import { register as prompts } from './routes/prompts.ts';
 import { register as personas } from './routes/personas.ts';
+import { register as files } from './routes/files.ts';
 
 export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager };
 
@@ -34,7 +35,7 @@ export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger
     if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
       return reply.code(403).send({ error: 'Forbidden' });
   });
-  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, events, backups, prompts, personas]) register(app, deps);
+  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, events, backups, prompts, personas, files]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?');

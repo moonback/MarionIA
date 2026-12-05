@@ -8,6 +8,7 @@ import { ChatView } from './components/ChatView.tsx';
 import { MemoryPage } from './pages/Memory.tsx';
 import { PromptsPage } from './pages/Prompts.tsx';
 import { PersonasPage } from './pages/Personas.tsx';
+import { FilesPage } from './pages/Files.tsx';
 import { TasksPage } from './pages/Tasks.tsx';
 import { JobsPage } from './pages/Jobs.tsx';
 import { UsagePage } from './pages/Usage.tsx';
@@ -121,6 +122,7 @@ export function App() {
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />
+          : page === 'files' ? <FilesPage />
           : page === 'tasks' ? <TasksPage />
           : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'usage' ? <UsagePage />
@@ -133,5 +135,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers du workspace', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
 };
