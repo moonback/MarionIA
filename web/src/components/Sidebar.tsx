@@ -8,9 +8,9 @@ import { useTheme, type Theme } from '../hooks/useTheme.ts';
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
 const NEXT_THEME: Record<Theme, Theme> = { auto: 'light', light: 'dark', dark: 'auto' };
 
-export type Page = 'chat' | 'memory' | 'prompts' | 'personas' | 'files' | 'tasks' | 'jobs' | 'usage' | 'settings';
+export type Page = 'chat' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'usage' | 'settings';
 
-const LINKS: [Page, string][] = [['memory', 'Mémoire'], ['prompts', 'Prompts'], ['personas', 'Personas'], ['files', 'Fichiers'], ['tasks', 'Tâches'], ['jobs', 'Planifiées'], ['usage', 'Consommation'], ['settings', 'Réglages']];
+const LINKS: [Page, string][] = [['memory', 'Mémoire'], ['prompts', 'Prompts'], ['personas', 'Personas'], ['files', 'Fichiers'], ['tools', 'Outils'], ['tasks', 'Tâches'], ['jobs', 'Planifiées'], ['usage', 'Consommation'], ['settings', 'Réglages']];
 
 type Props = {
   convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page;

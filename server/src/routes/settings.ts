@@ -4,6 +4,10 @@ import { getSettings, setSettings } from '../db.ts';
 import type { McpServerConfig, Settings } from '../types.ts';
 import { registry } from '../tools/index.ts';
 
+type ToolUse = { name: string; calls: number; lastUsedAt: string };
+export type ToolOverview = { name: string; description: string; mcp: boolean; autonomous: boolean; enabled: boolean; calls: number; lastUsedAt: string | null };
+export type ToolHistoryEntry = { name: string; conversationId: string; conversationTitle: string | null; at: string; args: string; result: string | null };
+
 const nonEmpty = (v: unknown) => typeof v === 'string' && v.trim() !== '';
 const num = (min: number, max: number) => (v: unknown) => typeof v === 'number' && v >= min && v <= max;
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
@@ -19,12 +23,38 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   temperature: [num(0, 2), 'temperature doit être entre 0 et 2'],
   dailyCostCap: [num(0, Infinity), 'dailyCostCap doit être ≥ 0'],
   confirmTools: [(v) => Array.isArray(v) && v.every((n) => registry.some((t) => t.name === n)), 'confirmTools : liste de noms d’outils connus'],
+  disabledTools: [(v) => isStrings(v) && v.every((n) => n.startsWith('mcp__') || registry.some((t) => t.name === n)), 'disabledTools : liste de noms d’outils connus'],
   mcpServers: [mcpServers, 'mcpServers : nom (lettres, chiffres, - ou _, unique), commande, arguments et variables NOM=valeur'],
 };
 
 export function register(app: FastifyInstance, { db, mcp }: AppDeps): void {
   app.get('/api/settings', async () => getSettings(db));
   app.get('/api/tools', async () => registry.map((t) => ({ name: t.name, description: t.description })));
+  app.get('/api/tools/overview', async () => {
+    const used = new Map((db.prepare(`SELECT json_extract(j.value, '$.function.name') AS name, count(*) AS calls, max(m.created_at) AS lastUsedAt
+      FROM messages m, json_each(m.tool_calls_json) j WHERE m.tool_calls_json IS NOT NULL GROUP BY name`).all() as ToolUse[]).map((u) => [u.name, u]));
+    const { disabledTools } = getSettings(db);
+    return [...registry, ...(mcp?.tools() ?? [])].map((t): ToolOverview => ({
+      name: t.name, description: t.description, mcp: t.name.startsWith('mcp__'), autonomous: !!t.autonomousSafe,
+      enabled: !disabledTools.includes(t.name), calls: used.get(t.name)?.calls ?? 0, lastUsedAt: used.get(t.name)?.lastUsedAt ?? null,
+    }));
+  });
+  app.get('/api/tools/history', async (req) => {
+    const name = (req.query as { name?: string }).name ?? null;
+    // Latest calls first; each result is looked up only for the calls kept.
+    const rows = db.prepare(`WITH calls AS (
+        SELECT m.conversation_id AS cid, m.created_at AS at, json_extract(j.value, '$.id') AS callId,
+          json_extract(j.value, '$.function.name') AS name, json_extract(j.value, '$.function.arguments') AS args
+        FROM messages m, json_each(m.tool_calls_json) j
+        WHERE m.tool_calls_json IS NOT NULL AND (?1 IS NULL OR json_extract(j.value, '$.function.name') = ?1)
+        ORDER BY m.created_at DESC, j.key DESC LIMIT 50)
+      SELECT calls.*, c.title, (SELECT r.content_json FROM messages r WHERE r.conversation_id = calls.cid AND r.tool_call_id = calls.callId) AS result
+      FROM calls JOIN conversations c ON c.id = calls.cid ORDER BY at DESC`).all(name) as { cid: string; at: string; name: string; args: string | null; title: string | null; result: string | null }[];
+    return rows.map((r): ToolHistoryEntry => ({
+      name: r.name, conversationId: r.cid, conversationTitle: r.title, at: r.at, args: (r.args ?? '').slice(0, 500),
+      result: r.result === null ? null : String(JSON.parse(r.result)).slice(0, 500),
+    }));
+  });
   app.get('/api/mcp', async () => mcp?.status() ?? []);
 
   app.put('/api/settings', async (req, reply) => {

@@ -56,12 +56,13 @@ export async function runAgent(o: {
   for (let step = 0; step < (o.maxSteps ?? MAX_STEPS); step++) {
     if (o.signal?.aborted) return 'aborted';
     const settings = getSettings(db);
+    const tools = o.tools.filter((t) => !settings.disabledTools.includes(t.name));
     const system = buildSystemPrompt({ settings: o.persona ? { ...settings, persona: o.persona } : settings, now: o.ctx.now(), extra: o.extra ?? [] });
     let turn;
     try { turn = await o.client.streamTurn({
       model: o.model,
       messages: [{ role: 'system', content: system }, ...buildHistory(getMessages(db, conversationId))],
-      ...(o.tools.length ? { tools: toOpenAITools(o.tools) } : {}),
+      ...(tools.length ? { tools: toOpenAITools(tools) } : {}),
       temperature: settings.temperature,
     }, (text) => onEvent({ type: 'delta', text }), o.signal); } catch (e) {
       const partial = (e as { partialUsage?: Usage } | null)?.partialUsage; // billed even when the stream aborts or fails
@@ -80,7 +81,7 @@ export async function runAgent(o: {
       let args: unknown, result: string, isError = true;
       try { args = JSON.parse(call.function.arguments || '{}'); } catch { args = undefined; }
       onEvent({ type: 'tool_call', id: call.id, name, args: args ?? call.function.arguments });
-      const tool = o.tools.find((t) => t.name === name);
+      const tool = tools.find((t) => t.name === name);
       let refused = false;
       if (tool && args !== undefined && o.approve && (tool.confirm || settings.confirmTools.includes(name))) {
         onEvent({ type: 'approval', id: call.id, name });

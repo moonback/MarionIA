@@ -11,6 +11,8 @@ export type Settings = {
   confirmTools: string[];
   /** MCP servers launched over stdio; their tools are offered in conversations only. */
   mcpServers: McpServerConfig[];
+  /** Tools never offered to the model (built-in names or mcp__server__tool). */
+  disabledTools: string[];
 };
 
 /** env lines are NAME=value. confirm: every tool of this server waits for the user's approval. */
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyCostCap: 1,
   confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
   mcpServers: [],
+  disabledTools: [],
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };

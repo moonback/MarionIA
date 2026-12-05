@@ -9,6 +9,7 @@ import type { Variants } from '../../server/src/variants.ts';
 import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
 import type { Persona } from '../../server/src/personas.ts';
 import type { WorkspaceEntry } from '../../server/src/routes/files.ts';
+import type { ToolHistoryEntry, ToolOverview } from '../../server/src/routes/settings.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -69,6 +70,8 @@ export const getUsage = (days = 30) => fetch(`/api/usage?days=${days}`).then((r)
 export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
 export const decideTool = (conversationId: string, callId: string, approved: boolean) =>
   fetch(`/api/conversations/${conversationId}/approvals/${encodeURIComponent(callId)}`, send('POST', { approved })).then((r) => json<{ approved: boolean }>(r));
+export const toolsOverview = () => fetch('/api/tools/overview').then((r) => json<ToolOverview[]>(r));
+export const toolHistory = (name?: string) => fetch('/api/tools/history' + (name ? '?name=' + encodeURIComponent(name) : '')).then((r) => json<ToolHistoryEntry[]>(r));
 export const listTools = () => fetch('/api/tools').then((r) => json<{ name: string; description: string }[]>(r));
 export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));
 export const listBackups = () => fetch('/api/backups').then((r) => json<Backup[]>(r));
