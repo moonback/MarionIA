@@ -9,7 +9,7 @@ export function UsagePage() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.getUsage(30).then(setU).catch((e: Error) => setError(e.message)); }, []);
   if (error) return <div className="banner" role="alert">{error}</div>;
-  if (!u) return <p className="empty">Chargement…</p>;
+  if (!u) return <p className="empty" role="status">Chargement de la consommation…</p>;
 
   const over = u.cap > 0 ? u.today >= u.cap : u.today > 0;
   const pct = u.cap > 0 ? Math.min(100, (u.today / u.cap) * 100) : 100;
@@ -46,14 +46,14 @@ export function UsagePage() {
         </svg>
         <details>
           <summary>Voir le tableau par jour</summary>
-          <table className="usage-table"><thead><tr><th>Jour</th><th>Coût</th></tr></thead>
+          <table className="usage-table"><caption className="sr-only">Coût par jour sur les 30 derniers jours</caption><thead><tr><th scope="col">Jour</th><th scope="col">Coût</th></tr></thead>
             <tbody>{u.byDay.map((d) => <tr key={d.day}><td>{d.day}</td><td>{usd(d.cost)}</td></tr>)}</tbody></table>
         </details>
       </section>
       <section>
         <h3>Par modèle</h3>
         {u.byModel.length === 0 ? <p className="empty">Aucune consommation.</p> : (
-          <table className="usage-table"><thead><tr><th>Modèle</th><th>Appels</th><th>Coût</th></tr></thead>
+          <table className="usage-table"><caption className="sr-only">Consommation par modèle</caption><thead><tr><th scope="col">Modèle</th><th scope="col">Appels</th><th scope="col">Coût</th></tr></thead>
             <tbody>{u.byModel.map((m) => <tr key={m.model}><td>{m.model}</td><td>{m.calls}</td><td>{usd(m.cost)}</td></tr>)}</tbody></table>
         )}
       </section>
