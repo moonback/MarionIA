@@ -712,3 +712,26 @@ body{font-size:14px;line-height:1.65}
   .picker-pop{position:fixed;left:16px;right:16px;top:50%;transform:translateY(-50%);width:auto;max-height:min(70dvh,560px);z-index:40}
 }
 @media(prefers-reduced-motion:reduce){.picker-pop{animation:none}}
+
+
+/* Tâches planifiées : formulaire et historique plus lisibles */
+.jobs-page{width:min(100%,1040px)}
+.jobs-page .routines{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.jobs-page .routines .hint{flex:0 0 auto;margin-right:3px}
+.jobs-create{display:flex;align-items:stretch;flex-wrap:wrap;gap:9px}
+.jobs-create input,.jobs-create select{flex:1 1 145px;min-width:0}
+.jobs-create input[aria-label="Instruction"]{flex:2 1 260px}
+.jobs-create button[type="submit"]{flex:0 0 auto;min-width:100px}
+.jobs-list li{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.jobs-list li>div{flex:1 1 260px;min-width:0}
+.jobs-list li>label{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--muted);font-size:13px}
+.jobs-list li>button:not(.icon-btn){min-height:34px;padding:6px 11px;background:var(--bg);border:1px solid var(--line);border-radius:9px;font-size:12.5px}
+.jobs-list li>button:not(.icon-btn):hover{background:var(--raised);border-color:var(--line-strong)}
+.jobs-history{min-width:0}
+.jobs-history .memory-list li{display:flex;align-items:center;justify-content:flex-start}
+.jobs-history .memory-list li>button{display:flex;align-items:center;gap:12px;flex-wrap:wrap;text-align:left}
+@media(max-width:767px){
+ .jobs-create>*{flex:1 1 100%!important;width:100%;min-width:0}
+ .jobs-list li>div{flex-basis:100%}
+ .jobs-list li>button:not(.icon-btn){flex:1 1 auto}
+}
