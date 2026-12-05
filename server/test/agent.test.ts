@@ -4,6 +4,7 @@ import { createConversation, addMessage, getMessages } from '../src/conversation
 import { runAgent, buildHistory, buildSystemPrompt, MAX_STEPS } from '../src/agent.ts';
 import { buildToolset, registry } from '../src/tools/index.ts';
 import { DEFAULT_SETTINGS, type AgentEvent, type StoredMessage, type ToolCall, type ToolDef } from '../src/types.ts';
+import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
 
 const call = (id: string, name: string, args: string): ToolCall => ({ id, type: 'function', function: { name, arguments: args } });
@@ -15,7 +16,7 @@ let db: ReturnType<typeof openDb>;
 let convId: string;
 const base = (client: ReturnType<typeof fakeClient>) => ({
   db, client, conversationId: convId, model: 'm', tools: [echo],
-  ctx: { db, client, mode: 'interactive' as const, conversationId: convId, bus: { emit() {} }, workspaceDir: '', now: () => new Date() },
+  ctx: { db, client, mode: 'interactive' as const, conversationId: convId, bus: new EventBus(), workspaceDir: '', now: () => new Date() },
 });
 beforeEach(() => {
   db = openDb(':memory:');

@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import type { EventBus } from './events.ts';
 
 export type Settings = {
   persona: string;
@@ -34,7 +35,6 @@ export interface LlmClient {
   listModels(): Promise<ModelInfo[]>;
 }
 
-export type EventBus = { emit(e: unknown): void }; // provisional, replaced in Task 10
 export type ToolCtx = {
   db: DatabaseSync; client: LlmClient; mode: 'interactive' | 'autonomous';
   conversationId: string; bus: EventBus; workspaceDir: string; now: () => Date;

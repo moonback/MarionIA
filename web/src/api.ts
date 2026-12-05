@@ -1,6 +1,7 @@
 import type { Conversation, ModelInfo, Settings, StoredMessage } from '../../server/src/types.ts';
 import type { Memory } from '../../server/src/tools/memory.ts';
 import type { Task } from '../../server/src/tools/tasks.ts';
+import type { AppNotification } from '../../server/src/events.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -40,3 +41,5 @@ export const listTasks = (includeDone: boolean) => fetch('/api/tasks' + (include
 export const addTask = (title: string, dueAt: string | null) => fetch('/api/tasks', send('POST', { title, dueAt })).then((r) => json<Task>(r));
 export const setTaskDone = (id: number, done: boolean) => fetch(`/api/tasks/${id}`, send('PATCH', { done })).then((r) => json<Task>(r));
 export const deleteTask = (id: number) => fetch(`/api/tasks/${id}`, send('DELETE')).then((r) => json<void>(r));
+export const listNotifications = () => fetch('/api/notifications').then((r) => json<AppNotification[]>(r));
+export const markAllNotificationsRead = () => fetch('/api/notifications/read-all', send('POST')).then((r) => json<void>(r));

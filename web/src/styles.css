@@ -100,3 +100,13 @@ button { cursor: pointer; }
 .memory-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .memory-list li { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-wrap: anywhere; }
 .memory-list small { color: var(--muted); }
+
+.bell { position: fixed; top: 10px; right: 14px; z-index: 15; }
+.bell-badge { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-size: 11px; line-height: 16px; text-align: center; }
+.bell > .icon-btn { position: relative; }
+.bell-panel { position: absolute; right: 0; top: calc(100% + 6px); width: min(340px, 90vw); max-height: 60vh; overflow-y: auto; list-style: none; margin: 0; padding: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px #0008; }
+.bell-panel button { width: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 6px; overflow-wrap: anywhere; }
+.bell-panel button:hover:not(:disabled) { background: var(--raised); }
+.bell-panel button.unread strong::before { content: '● '; color: var(--accent); }
+.bell-panel span, .bell-empty { color: var(--muted); font-size: 13px; }
+.bell-empty { padding: 8px 10px; }

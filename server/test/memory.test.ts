@@ -3,10 +3,11 @@ import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { addMemory, deleteMemory, listMemories, memoryContext, searchMemories } from '../src/tools/memory.ts';
 import { buildToolset } from '../src/tools/index.ts';
+import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
 
 let db: ReturnType<typeof openDb>;
-const bus = { emit() {} };
+const bus = new EventBus();
 beforeEach(() => { db = openDb(':memory:'); });
 afterEach(() => db.close());
 

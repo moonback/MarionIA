@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Conversation } from '../../server/src/types.ts';
+import type { AppNotification } from '../../server/src/events.ts';
+import { useEvents } from './hooks/useEvents.ts';
 import * as api from './api.ts';
 import { Sidebar, type Page } from './components/Sidebar.tsx';
 import { ChatView } from './components/ChatView.tsx';
@@ -35,6 +37,21 @@ export function App() {
     })().catch((e) => setError(e.message));
   }, [refresh, create]);
 
+  const [notifs, setNotifs] = useState<AppNotification[]>([]);
+  const [bellOpen, setBellOpen] = useState(false);
+  useEffect(() => { api.listNotifications().then(setNotifs).catch((e) => setError(e.message)); }, []);
+  useEvents((e) => {
+    if (e.type !== 'notification') return;
+    setNotifs((l) => [e.notification, ...l]);
+    if ('Notification' in window && Notification.permission === 'granted') new Notification(e.notification.title, { body: e.notification.body });
+  });
+  const unread = notifs.filter((n) => !n.read).length;
+  const toggleBell = () => {
+    if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
+    if (bellOpen && unread) { setNotifs((l) => l.map((n) => ({ ...n, read: true }))); api.markAllNotificationsRead().catch(() => {}); }
+    setBellOpen(!bellOpen);
+  };
+
   const guard = (p: Promise<unknown>) => p.catch((e: Error) => setError(e.message));
 
   return (
@@ -50,6 +67,24 @@ export function App() {
           if (id === activeId) { if (list.length) setActiveId(list[0].id); else await create(); }
         }))}
       />
+      <div className="bell">
+        <button className="icon-btn" aria-label="Notifications" onClick={toggleBell}>
+          🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
+        </button>
+        {bellOpen && (
+          <ul className="bell-panel">
+            {notifs.length === 0 && <li className="bell-empty">Aucune notification</li>}
+            {notifs.map((n) => (
+              <li key={n.id}>
+                <button className={n.read ? '' : 'unread'} disabled={!n.conversationId}
+                  onClick={() => { if (n.conversationId) { setActiveId(n.conversationId); setPage('chat'); setBellOpen(false); } }}>
+                  <strong>{n.title}</strong><span>{n.body}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
       <main className="main">
         <header className="topbar">

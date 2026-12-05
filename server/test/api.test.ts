@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
+import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
 
 let db: ReturnType<typeof openDb>;
-const bus = { emit() {} };
+const bus = new EventBus();
 const mk = (client = fakeClient([{ content: 'Salut' }], { complete: 'Premier échange' })) =>
   buildApp({ db, client, bus, workspaceDir: '' });
 const sse = (body: string) => body.split('\n\n').filter(Boolean).map((l) => JSON.parse(l.slice(6)));

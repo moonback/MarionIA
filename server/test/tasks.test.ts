@@ -3,6 +3,7 @@ import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { addTask, completeTask, deleteTask, listTasks } from '../src/tools/tasks.ts';
 import { buildToolset } from '../src/tools/index.ts';
+import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
 
 let db: ReturnType<typeof openDb>;
@@ -38,7 +39,7 @@ test('listTasks orders undone by due date (nulls last), done last, filters done'
 });
 
 test('tasks API: validation, patch, delete', async () => {
-  const app = buildApp({ db, client: fakeClient([]), bus: { emit() {} }, workspaceDir: '' });
+  const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: '' });
   expect((await app.inject({ method: 'POST', url: '/api/tasks', payload: { title: ' ' } })).statusCode).toBe(400);
   const t = (await app.inject({ method: 'POST', url: '/api/tasks', payload: { title: 'x', dueAt: '2026-12-10' } })).json();
   const p = await app.inject({ method: 'PATCH', url: `/api/tasks/${t.id}`, payload: { done: true } });
