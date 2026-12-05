@@ -45,6 +45,7 @@ export function MemorySuggestions({ conversationId }: { conversationId: string }
       {message && <span className="hint" role="status">{message}</span>}
       <Dialog open={!!facts} title="Faits à mémoriser" description="Vérifie les informations proposées par Marion. Tu peux les corriger ou décocher celles que tu ne souhaites pas conserver." onClose={() => { if (state !== 'saving') setFacts(null); }}
         actions={<><button type="button" className="secondary" disabled={state === 'saving'} onClick={() => setFacts(null)}>Ignorer</button><button type="button" className="primary" onClick={() => void save()} disabled={state === 'saving' || count === 0}>{state === 'saving' ? 'Enregistrement…' : `Enregistrer (${count})`}</button></>}>
+        {message && <div className="hint" role="status">{message}</div>}
         {facts && <div className="memory-suggest" role="group" aria-label="Faits à mémoriser">
           <div className="memory-suggest-summary"><strong>{count} / {facts.length}</strong><span>faits sélectionnés</span></div>
           {facts.map((f, i) => (
