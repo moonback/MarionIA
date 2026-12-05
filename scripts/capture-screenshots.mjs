@@ -79,7 +79,11 @@ try {
   // controls inside dialogs, menus, forms, and secondary panels as well.
   for (const pageName of pageNames) {
     try {
-      if (pageName !== 'Conversation') {
+      if (pageName === 'Conversation') {
+        const conversation = page.locator('.conv-title').first();
+        if (await conversation.count()) await conversation.click();
+        await page.waitForTimeout(350);
+      } else {
         const navItem = page.locator('.page-links button').filter({ hasText: pageName }).first();
         await navItem.click();
         await page.waitForTimeout(350);
