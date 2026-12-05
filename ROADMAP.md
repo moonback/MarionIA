@@ -14,7 +14,7 @@ Les principes restent ceux du projet : tout tourne en local, écoute sur `127.0.
 
 ## Déjà en place
 
-Conversations en streaming, choix du modèle, images jointes, dictée et lecture vocale, outils (fichiers, web, mémoire, tâches, tâches planifiées, notifications), objectifs autonomes, suivi de consommation avec plafond journalier, réglages, PWA, démarrage automatique sous Windows.
+Conversations en streaming, choix du modèle, coloration du code, copie et export, thème clair / sombre, images jointes, dictée et lecture vocale, outils (fichiers, web, mémoire, tâches, tâches planifiées, notifications), objectifs autonomes, suivi de consommation avec plafond journalier, réglages, PWA, démarrage automatique sous Windows.
 
 ---
 
@@ -28,8 +28,8 @@ Conversations en streaming, choix du modèle, images jointes, dictée et lecture
 | 4 | Modifier et relancer | Éditer un message envoyé et régénérer la réponse à partir de ce point. | P0 | M |
 | 5 | Régénérer une réponse | Bouton « Régénérer », avec navigation entre les variantes (1/3, 2/3…). | P1 | M |
 | 6 | Branches de conversation | Créer une branche depuis n'importe quel message pour explorer une autre piste. | P2 | L |
-| 7 | Copier et exporter | Copier un message en Markdown ; exporter une conversation en Markdown, PDF ou JSON. | P0 | S |
-| 8 | Coloration syntaxique | Coloration des blocs de code, bouton « Copier » et nom du langage. | P0 | S |
+| 7 | ✅ Copier et exporter | Copier un message en Markdown ; exporter une conversation en Markdown ou JSON (PDF : à venir). | P0 | S |
+| 8 | ✅ Coloration syntaxique | Coloration des blocs de code, bouton « Copier » et nom du langage. | P0 | S |
 | 9 | Rendu LaTeX et Mermaid | Formules mathématiques (KaTeX) et diagrammes Mermaid dans les réponses. | P2 | M |
 | 10 | Prompts favoris | Bibliothèque de prompts réutilisables, insérables via `/` dans le composer. | P1 | M |
 | 11 | Personas | Profils (ton, consignes système, modèle, outils autorisés) choisis par conversation. | P1 | M |
@@ -84,7 +84,7 @@ Conversations en streaming, choix du modèle, images jointes, dictée et lecture
 
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
-| 38 | Thème clair / sombre / auto | Bascule de thème qui suit le système par défaut. | P0 | S |
+| 38 | ✅ Thème clair / sombre / auto | Bascule de thème qui suit le système par défaut. | P0 | S |
 | 39 | Palette de commandes | `Ctrl+K` pour tout faire au clavier : naviguer, créer, chercher, changer de modèle. | P1 | M |
 | 40 | Raccourcis clavier | Nouvelle conversation, conversation suivante / précédente, arrêter la génération… | P1 | S |
 | 41 | Couleur d'accent personnalisable | Choisir sa couleur d'accent et la densité de l'interface. | P2 | S |

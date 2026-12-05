@@ -115,7 +115,7 @@ export function App() {
         </header>
         {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
         {page === 'chat'
-          ? activeId && <ChatView key={activeId} id={activeId} onTitle={refresh} />
+          ? activeId && <ChatView key={activeId} id={activeId} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh} />
           : page === 'memory' ? <MemoryPage />
           : page === 'tasks' ? <TasksPage />
           : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />

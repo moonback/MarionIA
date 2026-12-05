@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import type { Conversation } from '../../../server/src/types.ts';
+import { useTheme, type Theme } from '../hooks/useTheme.ts';
+
+const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
+const NEXT_THEME: Record<Theme, Theme> = { auto: 'light', light: 'dark', dark: 'auto' };
 
 export type Page = 'chat' | 'memory' | 'tasks' | 'jobs' | 'usage' | 'settings';
 
@@ -13,6 +17,7 @@ type Props = {
 
 export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSelect, onPage, onRename, onDelete }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [theme, setTheme] = useTheme();
 
   return (
     <aside className="sidebar">
@@ -52,6 +57,9 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
         {LINKS.map(([p, label]) => (
           <button key={p} className={p === page ? 'active' : ''} onClick={() => onPage(p)}>{label}</button>
         ))}
+        <button onClick={() => setTheme(NEXT_THEME[theme])} aria-label={`Thème : ${THEME_LABEL[theme]}. Cliquer pour changer`}>
+          {theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐'} Thème : {THEME_LABEL[theme]}
+        </button>
       </nav>
     </aside>
   );

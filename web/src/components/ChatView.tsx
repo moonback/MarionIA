@@ -7,9 +7,10 @@ import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
 import { useVoice } from '../hooks/useVoice.ts';
 import { toSpeechText } from '../speech.ts';
+import { download, fileName, toMarkdown } from '../exportChat.ts';
 import type { ContentPart, ModelInfo } from '../../../server/src/types.ts';
 
-export function ChatView({ id, onTitle }: { id: string; onTitle(): Promise<unknown> }) {
+export function ChatView({ id, title, onTitle }: { id: string; title: string; onTitle(): Promise<unknown> }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,6 +69,10 @@ export function ChatView({ id, onTitle }: { id: string; onTitle(): Promise<unkno
     <>
       {!readOnly && <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy} onModels={setModels} />
         {voice.canSpeak && <label className="speak-toggle"><input type="checkbox" checked={autoSpeak} onChange={(e) => toggleSpeak(e.target.checked)} /> Lecture vocale</label>}
+        {messages.length > 0 && <div className="export">
+          <button type="button" className="copy-btn" disabled={busy} onClick={() => download(fileName(title) + '.md', toMarkdown(title, messages), 'text/markdown')}>Exporter .md</button>
+          <button type="button" className="copy-btn" disabled={busy} onClick={() => download(fileName(title) + '.json', JSON.stringify({ title, model, messages }, null, 2), 'application/json')}>JSON</button>
+        </div>}
       </div>}
       <div className="messages" role="log" aria-live="polite">
         {messages.length === 0 && <div className="empty"><h2>Bonjour, je suis Marion.</h2><p>Dites-moi ce dont vous avez besoin.</p></div>}
