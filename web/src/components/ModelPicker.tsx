@@ -11,7 +11,6 @@ export function ModelPicker({ value, onChange, disabled, onModels }: { value: st
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
   useEffect(() => { listModels().then((m) => { setModels(m); onModels?.(m); }).catch(() => {}); }, []);
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -45,7 +44,7 @@ export function ModelPicker({ value, onChange, disabled, onModels }: { value: st
           else if (e.key === 'ArrowUp' && shown.length) { e.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
           else if (e.key === 'Enter' && shown[active]) { e.preventDefault(); choose(shown[active].id); }
         }}>
-          <input ref={searchRef} autoFocus aria-label="Rechercher un modèle" placeholder="Rechercher un modèle"
+          <input autoFocus aria-label="Rechercher un modèle" placeholder="Rechercher un modèle"
             value={q} onChange={(e) => { setQ(e.target.value); setActive(0); }}
             role="combobox" aria-expanded="true" aria-controls="model-picker-list" aria-activedescendant={shown[active] ? `model-option-${active}` : undefined} />
           <ul id="model-picker-list" role="listbox" aria-label="Modèles disponibles">
