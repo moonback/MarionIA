@@ -45,14 +45,39 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
   const inputTranscript = useRef('');
   const outputTranscript = useRef('');
   const stopping = useRef(false);
+  const messageHandler = useRef<((event: MessageEvent) => void) | null>(null);
 
   const stop = useCallback(() => {
+    if (stopping.current) return;
     stopping.current = true;
-    try { socket.current?.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); } catch {}
-    socket.current?.close(1000, 'Stopped');
-    socket.current = null;
-    processor.current?.disconnect(); processor.current = null;
+
+    // Stop producing audio before touching the transport. ScriptProcessor callbacks
+    // can still run briefly after disconnect(), so they also check the socket state.
+    if (processor.current) {
+      processor.current.onaudioprocess = null;
+      processor.current.disconnect();
+      processor.current = null;
+    }
     mic.current?.disconnect(); mic.current = null;
+
+    const ws = socket.current;
+    socket.current = null;
+    if (ws) {
+      if (messageHandler.current) ws.removeEventListener('message', messageHandler.current);
+      messageHandler.current = null;
+      ws.onopen = null;
+      ws.onmessage = null;
+      ws.onerror = null;
+      ws.onclose = null;
+      // send() is only legal while OPEN. In CLOSING/CLOSED, even a guarded
+      // audioStreamEnd can trigger browser console errors.
+      if (ws.readyState === WebSocket.OPEN) {
+        try { ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); } catch { /* socket raced with close */ }
+        ws.close(1000, 'Stopped');
+      } else if (ws.readyState === WebSocket.CONNECTING) {
+        ws.close(1000, 'Stopped');
+      }
+    }
     media.current?.getTracks().forEach((t) => t.stop()); media.current = null;
     for (const source of sources.current) { try { source.stop(); } catch {} }
     sources.current.clear();
@@ -78,14 +103,25 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       const ws = new WebSocket(url); socket.current = ws;
 
       const ready = new Promise<void>((resolve, reject) => {
-        const timeout = window.setTimeout(() => reject(new Error('Délai dépassé pendant la connexion à Gemini Live.')), 15_000);
-        ws.onopen = () => ws.send(JSON.stringify({ setup: session.setup }));
-        ws.onerror = () => { window.clearTimeout(timeout); reject(new Error('Connexion Gemini Live impossible.')); };
+        let settled = false;
+        const finish = (error?: Error) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timeout);
+          if (error) reject(error); else resolve();
+        };
+        const timeout = window.setTimeout(() => finish(new Error('Délai dépassé pendant la connexion à Gemini Live.')), 15_000);
+        ws.onopen = () => {
+          if (ws.readyState !== WebSocket.OPEN) return finish(new Error('La connexion Gemini Live a été fermée avant l’initialisation.'));
+          try { ws.send(JSON.stringify({ setup: session.setup })); }
+          catch { finish(new Error('Impossible d’initialiser la session Gemini Live.')); }
+        };
+        ws.onerror = () => finish(new Error('Connexion Gemini Live impossible.'));
         ws.onmessage = (event) => {
-          try { if (JSON.parse(String(event.data)).setupComplete) { window.clearTimeout(timeout); resolve(); } } catch {}
+          try { if (JSON.parse(String(event.data)).setupComplete) finish(); } catch {}
         };
         ws.onclose = (event) => {
-          window.clearTimeout(timeout);
+          finish(new Error(`Connexion Gemini Live fermée pendant l’initialisation (code ${event.code}).`));
           if (!stopping.current) {
             stop();
             setStatus('error');
@@ -94,7 +130,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
         };
       });
 
-      ws.addEventListener('message', (event) => {
+      const handleMessage = (event: MessageEvent) => {
         let msg: any;
         try { msg = JSON.parse(String(event.data)); } catch { return; }
         const content = msg.serverContent;
@@ -153,17 +189,26 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           setStatus('error');
           setError(msg.error.message ?? 'Erreur Gemini Live.');
         }
-      });
+      };
+      messageHandler.current = handleMessage;
+      ws.addEventListener('message', handleMessage);
 
       await ready;
       if (stopping.current) return;
       const input = ctx.createMediaStreamSource(stream), processorNode = ctx.createScriptProcessor(2048, 1, 1);
       mic.current = input; processor.current = processorNode;
       processorNode.onaudioprocess = (event) => {
-        if (ws.readyState !== WebSocket.OPEN || stopping.current) return;
-        const samples = resample(event.inputBuffer.getChannelData(0), ctx.sampleRate, 16_000);
-        ws.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: encodePcm(samples) } } }));
+        // Keep the output silent even after shutdown; never send on a closing socket.
         event.outputBuffer.getChannelData(0).fill(0);
+        if (stopping.current || socket.current !== ws || ws.readyState !== WebSocket.OPEN) return;
+        const samples = resample(event.inputBuffer.getChannelData(0), ctx.sampleRate, 16_000);
+        try {
+          if (ws.readyState === WebSocket.OPEN && !stopping.current) {
+            ws.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: encodePcm(samples) } } }));
+          }
+        } catch {
+          // A close can race with the readyState check; onclose performs cleanup.
+        }
       };
       input.connect(processorNode); processorNode.connect(ctx.destination);
       setStatus('listening');
