@@ -24,6 +24,8 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   dailyCostCap: [num(0, Infinity), 'dailyCostCap doit être ≥ 0'],
   confirmTools: [(v) => Array.isArray(v) && v.every((n) => registry.some((t) => t.name === n)), 'confirmTools : liste de noms d’outils connus'],
   embeddingModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'embeddingModel : identifiant de modèle (ou vide)'],
+  liveVoiceName: [(v) => ['Kore', 'Aoede', 'Charon', 'Fenrir', 'Puck'].includes(String(v)), 'liveVoiceName : voix Gemini Live inconnue'],
+  voiceSilenceDurationMs: [num(250, 2000), 'voiceSilenceDurationMs doit être entre 250 et 2000 ms'],
   disabledTools: [(v) => isStrings(v) && v.every((n) => n.startsWith('mcp__') || registry.some((t) => t.name === n)), 'disabledTools : liste de noms d’outils connus'],
   mcpServers: [mcpServers, 'mcpServers : nom (lettres, chiffres, - ou _, unique), commande, arguments et variables NOM=valeur'],
 };
