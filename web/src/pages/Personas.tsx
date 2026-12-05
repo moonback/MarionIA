@@ -68,7 +68,7 @@ export function PersonasPage() {
         </div>
       </form>
       {items.length === 0 && <p className="empty">Aucun persona pour l'instant.</p>}
-      <ul className="memory-list">
+      <ul className="memory-list personas-list">
         {items.map((p) => (
           <li key={p.id} className={editing === p.id ? 'editing' : undefined}>
             <div><strong>{p.name}</strong><small className="prompt-preview">{p.model ?? 'modèle de la conversation'} · {toolLabel(p)} · {p.instructions}</small></div>
