@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { getSettings, recordUsage } from './db.ts';
 import { addMessage, getMessages } from './conversations.ts';
-import type { AgentEvent, LlmClient, Settings, StoredMessage, ToolCtx, ToolDef } from './types.ts';
+import type { AgentEvent, LlmClient, Settings, StoredMessage, ToolCtx, Usage, ToolDef } from './types.ts';
 
 export const MAX_STEPS = 12;
 const HISTORY_LIMIT = 40;
@@ -53,12 +53,17 @@ export async function runAgent(o: {
     if (o.signal?.aborted) return 'aborted';
     const settings = getSettings(db);
     const system = buildSystemPrompt({ settings, now: o.ctx.now(), extra: o.extra ?? [] });
-    const turn = await o.client.streamTurn({
+    let turn;
+    try { turn = await o.client.streamTurn({
       model: o.model,
       messages: [{ role: 'system', content: system }, ...buildHistory(getMessages(db, conversationId))],
       ...(o.tools.length ? { tools: toOpenAITools(o.tools) } : {}),
       temperature: settings.temperature,
-    }, (text) => onEvent({ type: 'delta', text }), o.signal);
+    }, (text) => onEvent({ type: 'delta', text }), o.signal); } catch (e) {
+      const partial = (e as { partialUsage?: Usage } | null)?.partialUsage; // billed even when the stream aborts or fails
+      if (partial) recordUsage(db, { conversationId, model: o.model, ...partial });
+      throw e;
+    }
     for (const c of turn.toolCalls) c.id ||= `call_${crypto.randomUUID()}`;
     recordUsage(db, { conversationId, model: o.model, ...turn.usage });
     onEvent({ type: 'usage', model: o.model, ...turn.usage });

@@ -138,3 +138,11 @@ test('abort between tool calls stops before the next tool runs', async () => {
   expect(ran).toBe(1);
   expect(client.calls).toBe(1);
 });
+
+test('usage received before a stream failure is recorded exactly once', async () => {
+  const client = fakeClient([]);
+  client.streamTurn = async () => { throw Object.assign(new Error('boom'), { partialUsage: { promptTokens: 100, completionTokens: 4, cost: 0.05 } }); };
+  await expect(runAgent({ ...base(client), onEvent: () => {} })).rejects.toThrow('boom');
+  expect(getCostSince(db, '1970-01-01')).toBeCloseTo(0.05);
+  expect((db.prepare('SELECT COUNT(*) AS n FROM usage').get() as { n: number }).n).toBe(1);
+});

@@ -70,3 +70,12 @@ test('listModels keeps only tool-capable models with per-million prices', async 
   expect(await client.listModels()).toEqual(expected);
   expect(calls).toBe(1);
 });
+
+test('streamTurn error carries the usage already received', async () => {
+  const client = createOpenRouterClient({ apiKey: 'k', fetchImpl: fakeSSE([
+    { choices: [{ delta: { content: 'x' } }], usage: { prompt_tokens: 10, completion_tokens: 1, cost: 0.01 } },
+    { error: { code: 500, message: 'overloaded' } },
+  ]) });
+  const err: any = await client.streamTurn({ model: 'm', messages: [] }, () => {}).catch((e) => e);
+  expect(err.partialUsage).toEqual({ promptTokens: 10, completionTokens: 1, cost: 0.01 });
+});

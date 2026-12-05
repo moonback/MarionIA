@@ -46,11 +46,12 @@ export function createOpenRouterClient(opts: { apiKey: string; fetchImpl?: typeo
       let content = '';
       let finishReason: string | null = null;
       let usage = toUsage(undefined);
+      let seenUsage = false;
       const toolCalls: ToolCall[] = [];
       try {
         for await (const chunk of parseSSE(textChunks(res.body!)) as AsyncIterable<any>) {
           if (chunk.error) throw new Error(`OpenRouter ${chunk.error.code ?? ''}: ${chunk.error.message ?? 'erreur'}`.replace('OpenRouter :', 'OpenRouter:'));
-          if (chunk.usage) usage = toUsage(chunk.usage);
+          if (chunk.usage) { usage = toUsage(chunk.usage); seenUsage = true; }
           const choice = chunk.choices?.[0];
           if (!choice) continue;
           if (choice.finish_reason) finishReason = choice.finish_reason;
@@ -59,8 +60,10 @@ export function createOpenRouterClient(opts: { apiKey: string; fetchImpl?: typeo
           if (d.tool_calls) accumulateToolCalls(toolCalls, d.tool_calls as ToolCallDelta[]);
         }
       } catch (e) {
-        if (e instanceof SyntaxError) throw new Error('OpenRouter: réponse de stream invalide');
-        throw e;
+        // OpenRouter sends usage only in the last chunk: if the stream dies before it, nothing can be recorded.
+        const err = e instanceof SyntaxError ? new Error('OpenRouter: réponse de stream invalide') : e;
+        if (seenUsage && err && typeof err === 'object') Object.assign(err, { partialUsage: usage });
+        throw err;
       }
       return { content, toolCalls: toolCalls.filter(Boolean), finishReason, usage };
     },
