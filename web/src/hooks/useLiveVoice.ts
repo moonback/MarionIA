@@ -32,9 +32,9 @@ const decodePcm = (data: string) => {
 
 const redactDiagnosticText = (value: string) => value
   .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_API_KEY]')
-  .replace(/(Bearer\\s+)[^\\s"']+/gi, '$1[REDACTED]')
-  .replace(/([?&]access_token=)[^&\\s]+/gi, '$1[REDACTED]')
-  .replace(/("(?:access_token|token)"\\s*:\\s*")[^"]+/gi, '$1[REDACTED]')
+  .replace(/(Bearer\s+)[^\s"']+/gi, '$1[REDACTED]')
+  .replace(/([?&]access_token=)[^&\s]+/gi, '$1[REDACTED]')
+  .replace(/("(?:access_token|token)"\s*:\s*")[^"]+/gi, '$1[REDACTED]')
   .slice(0, 1000);
 
 export type LiveVoiceStatus = 'idle' | 'connecting' | 'listening' | 'speaking' | 'error';
