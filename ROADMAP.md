@@ -50,7 +50,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
-| 19 | Client MCP | Brancher des serveurs MCP (Model Context Protocol) pour ajouter des outils sans coder. | P0 | L |
+| 19 | ✅ Client MCP | Brancher des serveurs MCP (Model Context Protocol) pour ajouter des outils sans coder. | P0 | L |
 | 20 | Exécution de code en bac à sable | Exécuter du JavaScript ou Python isolé (sans réseau, limité au workspace). | P1 | L |
 | 21 | Agenda | Lire et créer des événements via un fichier ICS local ou CalDAV. | P2 | M |
 | 22 | E-mail (lecture seule) | Résumer la boîte de réception via IMAP ; tout envoi demande une confirmation. | P2 | L |

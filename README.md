@@ -71,6 +71,15 @@ Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » 
 - Tâches planifiées : `schedule_job`, `cancel_job`, `list_jobs`
 - Notifications : `notify`
 
+### Serveurs MCP
+
+Pour ajouter des outils sans coder, branchez des serveurs [MCP](https://modelcontextprotocol.io) dans **Réglages → Serveurs MCP** : un nom, une commande (`npx`, `uvx`, `node`…), les arguments (un par ligne) et, si besoin, des variables `NOM=valeur`. Exemple, l'accès à un dossier :
+
+- Commande : `npx`
+- Arguments : `-y`, `@modelcontextprotocol/server-filesystem`, `C:\Users\moi\Documents`
+
+Après « Enregistrer », Marion lance le serveur et affiche son état (connecté et nombre d'outils, ou l'erreur). Ses outils s'appellent `mcp__<serveur>__<outil>`. Seul le transport stdio est pris en charge (pas les serveurs HTTP distants), et seulement les outils (pas les ressources ni les prompts).
+
 ## Garde-fous
 
 - Plafond de coût journalier : 1 $ par défaut, modifiable dans les réglages.
@@ -78,6 +87,7 @@ Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » 
 - En mode autonome (tâches planifiées), `file_write`, `schedule_job` et `cancel_job` sont interdits.
 - Les outils fichiers n'accèdent qu'à `workspace/`.
 - En conversation, Marion demande votre accord (Approuver / Refuser) avant `file_write`, `schedule_job`, `cancel_job` et `forget` ; la liste se règle dans « Réglages ». Fermer l'onglet ou cliquer sur Stop vaut refus.
+- Outils MCP : ce sont des programmes tiers lancés sur votre machine, n'ajoutez que des serveurs de confiance. Ils demandent votre accord avant chaque appel (case « Demander avant chaque utilisation » cochée par défaut), ne sont jamais proposés aux tâches planifiées et ne reçoivent pas la clé OpenRouter. Stop n'interrompt pas un appel MCP déjà lancé ; sans réponse, il échoue au bout de 60 s.
 - Écoute locale uniquement (voir l'avertissement en haut).
 
 ## Sauvegarde
