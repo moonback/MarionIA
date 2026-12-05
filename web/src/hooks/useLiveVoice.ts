@@ -94,15 +94,43 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
     if (status !== 'idle' && status !== 'error') return;
     stopping.current = false; setError(null); setStatus('connecting');
     inputTranscript.current = ''; outputTranscript.current = '';
+    const diagnosticId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `voice-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+    const startedAt = performance.now();
+    const log = (event: string, details: Record<string, unknown> = {}) => {
+      // Never log credentials, audio payloads, transcripts, prompts or tool arguments.
+      console.info('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+    };
+    const warn = (event: string, details: Record<string, unknown> = {}) => {
+      console.warn('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+    };
+    const errorLog = (event: string, details: Record<string, unknown> = {}) => {
+      console.error('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+    };
+    log('session.start', { conversationId });
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone indisponible dans ce navigateur.');
       const ctx = new AudioContext(); audio.current = ctx;
+      log('audio_context.created', { sampleRate: ctx.sampleRate, state: ctx.state });
       await ctx.resume();
+      log('audio_context.resumed', { sampleRate: ctx.sampleRate, state: ctx.state });
+      log('token.request.start');
       const session = await api.createVoiceSession(conversationId) as SetupResponse;
+      log('token.request.success', { model: session.setup?.model ?? 'unknown', setupKeys: Object.keys(session.setup ?? {}) });
+      log('microphone.request.start');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      log('microphone.acquired', {
+        tracks: stream.getAudioTracks().map((track) => ({
+          state: track.readyState,
+          enabled: track.enabled,
+          settings: (() => { const s = track.getSettings(); return { sampleRate: s.sampleRate, channelCount: s.channelCount, echoCancellation: s.echoCancellation, noiseSuppression: s.noiseSuppression, autoGainControl: s.autoGainControl }; })(),
+        })),
+      });
       if (stopping.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       media.current = stream;
       const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?access_token=' + encodeURIComponent(session.token);
+      log('websocket.connect.start', { endpoint: 'generativelanguage.googleapis.com', apiVersion: 'v1beta', method: 'BidiGenerateContent' });
       const ws = new WebSocket(url); socket.current = ws;
 
       const ready = new Promise<void>((resolve, reject) => {
@@ -112,22 +140,61 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           settled = true;
           rejectPendingSetup.current = null;
           window.clearTimeout(timeout);
-          if (error) reject(error); else resolve();
+          if (error) {
+            errorLog('setup.failed', { message: error.message, readyState: ws.readyState });
+            reject(error);
+          } else {
+            log('setup.complete');
+            resolve();
+          }
         };
-        const timeout = window.setTimeout(() => finish(new Error('Délai dépassé pendant la connexion à Gemini Live.')), 15_000);
+        const timeout = window.setTimeout(() => {
+          warn('setup.timeout', { timeoutMs: 15_000, readyState: ws.readyState });
+          finish(new Error('Délai dépassé pendant la connexion à Gemini Live.'));
+        }, 15_000);
         rejectPendingSetup.current = (error) => finish(error);
         ws.onopen = () => {
+          log('websocket.open', { readyState: ws.readyState, protocol: ws.protocol || null, extensions: ws.extensions || null });
           if (ws.readyState !== WebSocket.OPEN) return finish(new Error('La connexion Gemini Live a été fermée avant l’initialisation.'));
-          try { ws.send(JSON.stringify({ setup: session.setup })); }
-          catch { finish(new Error('Impossible d’initialiser la session Gemini Live.')); }
+          try {
+            ws.send(JSON.stringify({ setup: session.setup }));
+            log('setup.sent', { model: session.setup?.model ?? 'unknown', setupKeys: Object.keys(session.setup ?? {}) });
+          } catch (e) {
+            errorLog('setup.send.failed', { message: e instanceof Error ? e.message : String(e) });
+            finish(new Error('Impossible d’initialiser la session Gemini Live.'));
+          }
         };
-        ws.onerror = () => finish(new Error('Connexion Gemini Live impossible.'));
+        ws.onerror = (event) => {
+          errorLog('websocket.error', { eventType: event.type, readyState: ws.readyState });
+          finish(new Error('Connexion Gemini Live impossible.'));
+        };
         ws.onmessage = (event) => {
-          try { if (JSON.parse(String(event.data)).setupComplete) finish(); } catch {}
+          try {
+            const message = JSON.parse(String(event.data));
+            log('websocket.message', {
+              topLevelKeys: Object.keys(message),
+              serverContentKeys: message.serverContent ? Object.keys(message.serverContent) : [],
+              setupComplete: Boolean(message.setupComplete),
+              hasError: Boolean(message.error),
+              hasToolCall: Boolean(message.toolCall),
+            });
+            if (message.error) {
+              const geminiError = message.error;
+              errorLog('gemini.error', {
+                code: geminiError.code ?? null,
+                status: geminiError.status ?? null,
+                message: typeof geminiError.message === 'string' ? geminiError.message.slice(0, 1000) : 'Gemini returned an error without a message',
+              });
+            }
+            if (message.setupComplete) finish();
+          } catch (e) {
+            warn('websocket.message.parse_failed', { message: e instanceof Error ? e.message : String(e) });
+          }
         };
         ws.onclose = (event) => {
           const detail = event.reason?.trim();
           const diagnostic = `code ${event.code}${detail ? ` — ${detail}` : ''}`;
+          errorLog('websocket.closed', { code: event.code, reason: detail || null, wasClean: event.wasClean, readyState: ws.readyState, bufferedAmount: ws.bufferedAmount });
           finish(new Error(`Connexion Gemini Live fermée pendant l’initialisation (${diagnostic}).`));
           if (!stopping.current) {
             stop();
@@ -139,7 +206,24 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
 
       const handleMessage = (event: MessageEvent) => {
         let msg: any;
-        try { msg = JSON.parse(String(event.data)); } catch { return; }
+        try { msg = JSON.parse(String(event.data)); } catch (e) {
+          warn('websocket.message.parse_failed.after_setup', { message: e instanceof Error ? e.message : String(e) });
+          return;
+        }
+        log('websocket.message.received', {
+          topLevelKeys: Object.keys(msg),
+          serverContentKeys: msg.serverContent ? Object.keys(msg.serverContent) : [],
+          hasToolCall: Boolean(msg.toolCall),
+          hasGoAway: Boolean(msg.goAway),
+          hasError: Boolean(msg.error),
+        });
+        if (msg.error) {
+          errorLog('gemini.error.after_setup', {
+            code: msg.error.code ?? null,
+            status: msg.error.status ?? null,
+            message: typeof msg.error.message === 'string' ? msg.error.message.slice(0, 1000) : 'Gemini returned an error without a message',
+          });
+        }
         const content = msg.serverContent;
         if (content?.interrupted) {
           for (const source of sources.current) { try { source.stop(); } catch {} }
@@ -190,7 +274,10 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
             if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
           })();
         }
-        if (msg.goAway) setError('Gemini va fermer cette session. Arrêtez puis relancez le mode vocal.');
+        if (msg.goAway) {
+          warn('gemini.go_away', { details: Object.keys(msg.goAway ?? {}) });
+          setError('Gemini va fermer cette session. Arrêtez puis relancez le mode vocal.');
+        }
         if (msg.error) {
           stop();
           setStatus('error');
@@ -201,7 +288,11 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       ws.addEventListener('message', handleMessage);
 
       await ready;
-      if (stopping.current) return;
+      if (stopping.current) {
+        warn('session.stopped.before_audio_start');
+        return;
+      }
+      log('audio_stream.start', { inputSampleRate: ctx.sampleRate, targetSampleRate: 16_000, processorBufferSize: 2048 });
       const input = ctx.createMediaStreamSource(stream), processorNode = ctx.createScriptProcessor(2048, 1, 1);
       mic.current = input; processor.current = processorNode;
       processorNode.onaudioprocess = (event) => {
@@ -219,7 +310,9 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       };
       input.connect(processorNode); processorNode.connect(ctx.destination);
       setStatus('listening');
+      log('session.ready');
     } catch (e) {
+      errorLog('session.failed', { message: e instanceof Error ? e.message : String(e) });
       stop(); setStatus('error'); setError(e instanceof Error ? e.message : String(e));
     }
   }, [conversationId, onTranscript, status, stop]);
