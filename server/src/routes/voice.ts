@@ -7,7 +7,6 @@ import { buildToolset } from '../tools/index.ts';
 import { allowedTools, getPersona } from '../personas.ts';
 import type { ToolCall, ToolDef } from '../types.ts';
 
-const MODEL = 'gemini-3.8-live';
 const MAX_TRANSCRIPT = 20_000;
 
 function redactGeminiDetail(value: string): string {
@@ -60,6 +59,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (!conversation || conversation.kind !== 'chat') return reply.code(404).send({ error: 'Conversation introuvable' });
 
     const settings = getSettings(db);
+    const MODEL = settings.liveVoiceModel;
     const persona = conversation.personaId === null ? null : getPersona(db, conversation.personaId);
     const messages = getMessages(db, conversationId);
     const recentUserText = messages.filter((m) => m.role === 'user')
