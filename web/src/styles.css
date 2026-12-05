@@ -1170,3 +1170,19 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
   .file-preview-text pre { font-size: 11px; padding: 10px; }
   .modal-actions a { flex: 1 1 100%; }
 }
+
+
+/* Memory workspace: compact toolbar and consistent editor dialog */
+.memory-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.memory-toolbar > span { color: var(--muted); font-size: 13px; }
+.memory-toolbar .primary { min-height: 38px; padding: 8px 13px; border-radius: 9px; }
+.memory-modal-form { display: flex; flex-direction: column; gap: 14px; }
+.memory-modal-form label { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.memory-modal-form input, .memory-modal-form textarea { width: 100%; min-height: 42px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: var(--text); font: inherit; font-weight: 400; }
+.memory-modal-form textarea { min-height: 105px; resize: vertical; line-height: 1.55; }
+.memories-list > li > div { min-width: 0; overflow-wrap: anywhere; }
+.memories-list > li > div > small { display: inline-block; margin-top: 6px; color: var(--muted); }
+@media (max-width: 600px) {
+  .memory-toolbar { align-items: stretch; flex-direction: column; }
+  .memory-toolbar .primary { width: 100%; }
+}
