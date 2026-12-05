@@ -492,3 +492,10 @@ body{font-size:14px;line-height:1.65}
 .sidebar.collapsed .new-btn::before{content:"＋";font-size:18px}
 .sidebar.collapsed .page-links button:last-child{font-size:0}
 .sidebar.collapsed .page-links button:last-child::before{content:"◐";font-size:16px}
+
+:root[data-theme=light]{
+ --bg:#f8f7f4;--panel:#f1f0ec;--raised:#ebe9e3;--hover:#e5e2db;--line:#e4e1da;--line-strong:#d3cfc6;
+ --text:#282722;--muted:#77746c;--faint:#918d84;--accent:#a45e43;--accent-2:#a45e43;--accent-ink:#fffaf6;--accent-soft:#a45e4314;
+ --grad:#a45e43;--danger:#bd514d;--danger-text:#9c3935;--success:#43856a;--accent-text:#965239;--prose:#393831;--soft-text:#57544d;--code-bg:#eeece7;--glass:#f8f7f4ed;
+ --shadow:0 2px 8px #332b1b0a;--shadow-pop:0 0 0 1px var(--line),0 16px 40px #332b1b18;color-scheme:light
+}
