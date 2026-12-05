@@ -457,3 +457,32 @@ body{font-size:14px;line-height:1.65}
  .bubble{max-width:94%}
  .bell{top:8px;right:8px}
 }
+
+.brand{display:flex;align-items:center}
+.brand-mark{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:700 19px/1 var(--sans)}
+.brand-name{font-size:17px;font-weight:650}
+.sidebar-collapse{margin-left:auto;width:30px;height:30px;padding:0;font-size:22px}
+.nav-glyph{display:inline-grid;place-items:center;width:20px;flex:none;font-size:16px;line-height:1}
+.page-links button{display:flex;align-items:center;gap:10px}
+.goal-btn{min-height:36px;border:0;color:var(--muted)}
+.sidebar.collapsed{padding-inline:10px;align-items:stretch}
+.sidebar.collapsed .brand{justify-content:center;padding-inline:0}
+.sidebar.collapsed .brand-name,.sidebar.collapsed .search,.sidebar.collapsed .conv-list,.sidebar.collapsed .archives-toggle,.sidebar.collapsed .goal-btn{display:none}
+.sidebar.collapsed .sidebar-collapse{position:absolute;top:54px;right:8px;background:var(--panel)}
+.sidebar.collapsed .new-btn{justify-content:center;padding-inline:0;font-size:18px}
+.sidebar.collapsed .page-links button{justify-content:center;padding-inline:0}
+.sidebar.collapsed .page-links button span:not(.nav-glyph){display:none}
+.sidebar.collapsed .page-links .nav-glyph{width:100%}
+.app:has(.sidebar.collapsed){grid-template-columns:76px minmax(0,1fr)}
+@media(max-width:767px){
+ .app:has(.sidebar.collapsed){grid-template-columns:1fr}
+ .sidebar.collapsed{width:min(310px,88vw);align-items:stretch}
+ .sidebar.collapsed .brand{justify-content:flex-start;padding-inline:7px}
+ .sidebar.collapsed .brand-name{display:inline}
+ .sidebar.collapsed .sidebar-collapse{position:static;margin-left:auto}
+ .sidebar.collapsed .search,.sidebar.collapsed .conv-list,.sidebar.collapsed .goal-btn{display:flex}
+ .sidebar.collapsed .new-btn{justify-content:flex-start;padding-inline:11px;font-size:14px}
+ .sidebar.collapsed .page-links button{justify-content:flex-start;padding-inline:10px}
+ .sidebar.collapsed .page-links button span:not(.nav-glyph){display:inline}
+ .sidebar.collapsed .page-links .nav-glyph{width:20px}
+}
