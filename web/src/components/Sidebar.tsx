@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Conversation } from '../../../server/src/types.ts';
 import type { SearchHit } from '../../../server/src/conversations.ts';
 import * as api from '../api.ts';
@@ -13,13 +13,14 @@ export type Page = 'chat' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools
 const LINKS: [Page, string][] = [['memory', 'Mémoire'], ['prompts', 'Prompts'], ['personas', 'Personas'], ['files', 'Fichiers'], ['tools', 'Outils'], ['tasks', 'Tâches'], ['jobs', 'Planifiées'], ['usage', 'Consommation'], ['settings', 'Réglages']];
 
 type Props = {
-  convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page;
+  convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page; navOpen: boolean;
   onNew(): void; onGoal(prompt: string): void; onSelect(id: string): void; onPage(p: Page): void;
   /** Resolves once the main list is refreshed (errors are reported by the caller). */
   onUpdate(id: string, patch: api.ConversationPatch): Promise<void>; onDelete(id: string): void;
 };
 
-export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
+export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
+  const asideRef = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useTheme();
@@ -37,6 +38,29 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
   };
   const update = (id: string, patch: api.ConversationPatch) => onUpdate(id, patch).then(() => { if (archives) void loadArchives(); });
   useEffect(() => {
+    if (!navOpen) return;
+    const aside = asideRef.current;
+    if (!aside) return;
+    const focusable = () => Array.from(aside.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => el.getAttribute('aria-hidden') !== 'true');
+    focusable()[0]?.focus();
+    const trapFocus = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      if (!items.length) { event.preventDefault(); return; }
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !aside.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !aside.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener('keydown', trapFocus);
+    return () => document.removeEventListener('keydown', trapFocus);
+  }, [navOpen]);
+
+  useEffect(() => {
     if (!q.trim()) { setHits(null); return; }
     const ac = new AbortController();
     const t = setTimeout(() => api.search(q, ac.signal).then(setHits).catch(() => {}), 200); // debounce typing
@@ -44,7 +68,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
   }, [q]);
 
   return (
-    <aside id="app-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "")}>
+    <aside ref={asideRef} id="app-sidebar" className={"sidebar" + (collapsed ? " collapsed" : "")}>
       <div className="brand"><span className="brand-mark" aria-hidden="true">m</span>{!collapsed && <span className="brand-name">MarionIA</span>}<button type="button" className="sidebar-collapse icon-btn" aria-label="Réduire ou développer la barre latérale" onClick={() => setCollapsed(!collapsed)}>{collapsed ? "›" : "‹"}</button></div>
       <button className="new-btn" onClick={onNew}>+ Nouvelle conversation</button>
       {!collapsed && <input className="search" type="search" value={q} placeholder="Rechercher…" aria-label="Rechercher dans les conversations"
