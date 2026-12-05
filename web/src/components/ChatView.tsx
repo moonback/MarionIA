@@ -108,11 +108,6 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
           aria-pressed={liveActive}>
           {live.status === 'connecting' ? 'Connexion vocale…' : live.status === 'listening' ? 'Arrêter la voix' : live.status === 'speaking' ? 'Marion parle · Arrêter' : 'Conversation vocale'}
         </button>
-        <button type="button" className="live-voice-btn"
-          disabled={busy || liveActive} onClick={() => void live.start('minimal')}
-          title="Teste Gemini Live avec un setup minimal, sans outils ni instructions personnalisées">
-          Test vocal minimal
-        </button>
         {live.error && <span className="live-voice-error" role="alert">{live.error}</span>}
         {personas.length > 0 && (
           <label className="persona-pick">Persona
