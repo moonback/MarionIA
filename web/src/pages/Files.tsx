@@ -43,7 +43,7 @@ export function FilesPage() {
   const crumbs = dir ? dir.split('/') : [];
   return (
     <div className="files-page">
-      <section className="files-list" aria-label="Fichiers">
+      <section className="files-list" aria-label="Fichiers" aria-busy={items === null}>
         <nav className="crumbs" aria-label="Dossier courant">
           <button type="button" onClick={() => { setDir(''); setSelected(null); }} aria-current={dir === '' ? 'page' : undefined}>workspace</button>
           {crumbs.map((c, i) => (
@@ -53,6 +53,7 @@ export function FilesPage() {
           <button type="button" className="copy-btn refresh" onClick={() => load()} aria-label="Actualiser">↻</button>
         </nav>
         {error && <div className="banner" role="alert">{error}</div>}
+        {items === null && <p className="empty" role="status">Chargement des fichiers…</p>}
         {items?.length === 0 && <p className="empty">{dir ? 'Dossier vide.' : "L'espace de travail est vide : les fichiers que Marion écrit apparaîtront ici."}</p>}
         <ul className="memory-list">
           {dir && <li><button type="button" className="file-open" onClick={() => { setDir(parent(dir)); setSelected(null); }}>↩ ..</button></li>}
