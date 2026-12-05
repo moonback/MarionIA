@@ -13,6 +13,10 @@ export type Settings = {
   mcpServers: McpServerConfig[];
   /** Tools never offered to the model (built-in names or mcp__server__tool). */
   disabledTools: string[];
+  /** Gemini Live voice used for spoken replies. */
+  liveVoiceName: string;
+  /** Silence duration before Gemini considers the user's turn complete. */
+  voiceSilenceDurationMs: number;
   /** OpenRouter embeddings model for searching the memory by meaning; empty = word search only. */
   embeddingModel: string;
 };
@@ -32,6 +36,8 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
   mcpServers: [],
   disabledTools: [],
+  liveVoiceName: 'Kore',
+  voiceSilenceDurationMs: 600,
   embeddingModel: 'openai/text-embedding-3-small',
 };
 
