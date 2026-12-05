@@ -24,6 +24,7 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   dailyCostCap: [num(0, Infinity), 'dailyCostCap doit être ≥ 0'],
   confirmTools: [(v) => Array.isArray(v) && v.every((n) => registry.some((t) => t.name === n)), 'confirmTools : liste de noms d’outils connus'],
   embeddingModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'embeddingModel : identifiant de modèle (ou vide)'],
+  liveVoiceModel: [(v) => v === 'gemini-3.8-live' || v === 'gemini-4-live', 'liveVoiceModel : gemini-3.8-live ou gemini-4-live attendu'],
   liveVoiceName: [(v) => ["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"].includes(String(v)), 'liveVoiceName : voix Gemini Live inconnue'],
   voiceSilenceDurationMs: [num(250, 2000), 'voiceSilenceDurationMs doit être entre 250 et 2000 ms'],
   voiceStartSensitivity: [(v) => v === 'LOW' || v === 'HIGH', 'voiceStartSensitivity : LOW ou HIGH attendu'],
