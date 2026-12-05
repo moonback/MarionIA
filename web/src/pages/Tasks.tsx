@@ -10,6 +10,7 @@ export function TasksPage() {
   const [dueAt, setDueAt] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const load = useCallback(() => api.listTasks(showDone).then(setItems).catch((e: Error) => setError(e.message)), [showDone]);
   useEffect(() => { load(); }, [load]);
@@ -17,7 +18,7 @@ export function TasksPage() {
 
   const add = () => {
     if (!title.trim()) return;
-    run(api.addTask(title.trim(), dueAt || null).then(() => { setTitle(''); setDueAt(''); }));
+    run(api.addTask(title.trim(), dueAt || null).then(() => { setTitle(''); setDueAt(''); setCreateOpen(false); }));
   };
   // Date-only values ("YYYY-MM-DD") are overdue once the day is over; compare as local end of day.
   const overdue = (t: Task) => !t.done && !!t.dueAt && new Date(t.dueAt.length === 10 ? t.dueAt + 'T23:59:59' : t.dueAt).getTime() < Date.now();
@@ -25,11 +26,7 @@ export function TasksPage() {
   return (
     <div className="tasks-page task-manager-page">
       {error && <div className="banner" role="alert">{error}</div>}
-      <form className="memory-add task-create" aria-label="Ajouter une tâche" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nouvelle tâche…" aria-label="Nouvelle tâche" />
-        <input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Échéance" />
-        <button type="submit" disabled={!title.trim()}>Ajouter</button>
-      </form>
+      <div className="task-toolbar"><div><strong>{items.length}</strong><span> tâche{items.length === 1 ? '' : 's'} {showDone ? 'affichée(s)' : 'à traiter'}</span></div><button type="button" className="primary" onClick={() => setCreateOpen(true)}>＋ Nouvelle tâche</button></div>
       <label className="task-show-done"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Afficher les tâches faites</label>
       {items.length === 0 && <p className="empty">Aucune tâche.</p>}
       <ul className="memory-list task-list">
@@ -44,6 +41,9 @@ export function TasksPage() {
           </li>
         ))}
       </ul>
+      <Dialog open={createOpen} title="Nouvelle tâche" description="Ajoute une tâche à ta liste et définis une échéance si nécessaire." onClose={() => setCreateOpen(false)} actions={<><button type="button" className="secondary" onClick={() => setCreateOpen(false)}>Annuler</button><button type="button" className="primary" disabled={!title.trim()} onClick={add}>Créer la tâche</button></>}>
+        <div className="task-create-fields"><label className="dialog-field">Intitulé<input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && title.trim()) add(); }} placeholder="Ex. Préparer le compte rendu" /></label><label className="dialog-field">Échéance <input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} /></label></div>
+      </Dialog>
       <Dialog open={!!deleteTarget} title="Supprimer la tâche" description="Cette tâche sera définitivement supprimée." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) run(api.deleteTask(deleteTarget.id)); setDeleteTarget(null); }}>Supprimer</button></>}>
         <p>Supprimer « {deleteTarget?.title} » ?</p>
       </Dialog>
