@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
 type Props = {
   open: boolean;
   title: string;
   description?: string;
   onClose(): void;
-  children: React.ReactNode;
-  actions?: React.ReactNode;
+  children: ReactNode;
+  actions?: ReactNode;
 };
 
 export function Dialog({ open, title, description, onClose, children, actions }: Props) {
@@ -16,7 +17,7 @@ export function Dialog({ open, title, description, onClose, children, actions }:
     const previous = document.activeElement as HTMLElement | null;
     const close = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', close);
-    panel.current?.querySelector<HTMLElement>('input, textarea, button')?.focus();
+    panel.current?.querySelector<HTMLElement>('textarea, input, button')?.focus();
     return () => { document.removeEventListener('keydown', close); previous?.focus(); };
   }, [open, onClose]);
   if (!open) return null;
