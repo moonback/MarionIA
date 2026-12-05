@@ -68,7 +68,7 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
       <Dialog open={modalOpen} title="Créer une tâche planifiée" description="Choisis une routine ou décris ce que Marion doit exécuter automatiquement." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!name.trim() || !prompt.trim() || (type === "once" && !at) || ((type === "daily" || type === "weekly") && !time)} onClick={add}>Créer la tâche</button></>}>
       <form className="jobs-create-modal" aria-label="Créer une tâche planifiée" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom" aria-label="Nom du job" />
-        <input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ce que Marion doit faire…" aria-label="Instruction" />
+        <textarea rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ce que Marion doit faire…" aria-label="Instruction" />
         <select value={type} onChange={(e) => setType(e.target.value as Schedule['type'])} aria-label="Type de planning">
           <option value="once">Une fois</option><option value="interval">Intervalle</option><option value="daily">Chaque jour</option><option value="weekly">Chaque semaine</option>
         </select>
