@@ -33,7 +33,22 @@ export const MIGRATIONS: string[] = [
   `CREATE TABLE jobs (id INTEGER PRIMARY KEY, name TEXT NOT NULL, prompt TEXT NOT NULL, schedule_json TEXT NOT NULL, enabled INTEGER DEFAULT 1,
     next_run_at TEXT, last_run_at TEXT, last_status TEXT, last_conversation_id TEXT, running INTEGER DEFAULT 0, created_at TEXT);
   ALTER TABLE conversations ADD COLUMN job_id INTEGER;`,
+  // Full-text index of user/assistant text. Keyed by message id (UNINDEXED), not rowid: VACUUM may renumber rowids.
+  `CREATE VIRTUAL TABLE messages_fts USING fts5(text, message_id UNINDEXED, tokenize='unicode61 remove_diacritics 2');
+  CREATE TRIGGER messages_fts_ai AFTER INSERT ON messages WHEN new.role IN ('user','assistant') BEGIN
+    INSERT INTO messages_fts(text, message_id) VALUES (${msgText('new.content_json')}, new.id);
+  END;
+  CREATE TRIGGER messages_fts_ad AFTER DELETE ON messages BEGIN
+    DELETE FROM messages_fts WHERE message_id = old.id;
+  END;
+  INSERT INTO messages_fts(text, message_id) SELECT ${msgText('content_json')}, id FROM messages WHERE role IN ('user','assistant');`,
 ];
+
+/** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
+function msgText(col: string): string {
+  return `CASE json_type(${col}) WHEN 'text' THEN json_extract(${col}, '$')
+    ELSE (SELECT group_concat(json_extract(value, '$.text'), ' ') FROM json_each(${col}) WHERE json_extract(value, '$.type') = 'text') END`;
+}
 
 export function migrate(db: DatabaseSync): void {
   const { user_version } = db.prepare('PRAGMA user_version').get() as { user_version: number };

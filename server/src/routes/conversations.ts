@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation } from '../conversations.ts';
+import { createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations } from '../conversations.ts';
 import { getSettings } from '../db.ts';
 
 export function register(app: FastifyInstance, { db }: AppDeps): void {
@@ -8,6 +8,11 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     const { kind } = req.query as { kind?: string };
     if (kind !== undefined && kind !== 'chat' && kind !== 'job') return reply.code(400).send({ error: 'kind doit être chat ou job' });
     return listConversations(db, kind);
+  });
+
+  app.get('/api/search', async (req) => {
+    const { q } = req.query as { q?: string };
+    return typeof q === 'string' ? searchConversations(db, q.slice(0, 200)) : [];
   });
 
   app.post('/api/conversations', async (req, reply) => {

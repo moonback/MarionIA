@@ -2,6 +2,7 @@ import type { ContentPart, Conversation, Job, ModelInfo, Schedule, Settings, Sto
 import type { Memory } from '../../server/src/tools/memory.ts';
 import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
+import type { SearchHit } from '../../server/src/conversations.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -55,3 +56,4 @@ export type UsageSummary = {
 };
 export const getUsage = (days = 30) => fetch(`/api/usage?days=${days}`).then((r) => json<UsageSummary>(r));
 export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
+export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));

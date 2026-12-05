@@ -29,6 +29,36 @@ export function renameConversation(db: DatabaseSync, id: string, title: string):
   db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(title, id);
 }
 
+export type SearchHit = { conversation: Conversation; snippet: string };
+
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/**
+ * Conversations whose title or messages contain every term (prefix match, accents ignored).
+ * Snippets mark matches with \u0002…\u0003 so the client can highlight without rendering HTML.
+ */
+export function searchConversations(db: DatabaseSync, query: string, limit = 20): SearchHit[] {
+  const terms = query.match(/[\p{L}\p{N}]+/gu);
+  if (!terms) return [];
+  const hits = new Map<string, SearchHit>();
+  const folded = terms.map(fold);
+  for (const c of listConversations(db)) {
+    const title = fold(c.title ?? '');
+    if (folded.every((t) => title.includes(t))) hits.set(c.id, { conversation: c, snippet: '' });
+  }
+  const rows = db.prepare(
+    `SELECT c.*, snippet(messages_fts, 0, char(2), char(3), '…', 14) AS snip
+     FROM messages_fts JOIN messages m ON m.id = messages_fts.message_id JOIN conversations c ON c.id = m.conversation_id
+     WHERE messages_fts MATCH ? ORDER BY bm25(messages_fts) LIMIT 200`,
+  ).all(terms.map((t) => `"${t}"*`).join(' ')) as any[];
+  for (const r of rows) {
+    const hit = hits.get(r.id);
+    if (!hit) hits.set(r.id, { conversation: toConv(r), snippet: r.snip });
+    else if (!hit.snippet) hit.snippet = r.snip;
+  }
+  return [...hits.values()].slice(0, limit);
+}
+
 export function deleteConversation(db: DatabaseSync, id: string): void {
   db.prepare('DELETE FROM conversations WHERE id = ?').run(id); // messages cascade
 }
