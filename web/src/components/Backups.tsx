@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Backup } from '../../../server/src/backup.ts';
 import * as api from '../api.ts';
+import { Dialog } from './Dialog.tsx';
 
 const KIND = { auto: 'automatique', manuel: 'manuelle', 'avant-restauration': 'avant restauration' } as const;
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / 1024 / 1024).toFixed(1)} Mo`);
@@ -10,6 +11,8 @@ export function Backups() {
   const [list, setList] = useState<Backup[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<Backup | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Backup | null>(null);
   const load = () => api.listBackups().then(setList).catch((e: Error) => setError(e.message));
   useEffect(() => { load(); }, []);
 
@@ -17,13 +20,9 @@ export function Backups() {
     setBusy(true); setError(null);
     p.then(after).catch((e: Error) => setError(e.message)).finally(() => setBusy(false));
   };
-  const restore = (b: Backup) => {
-    if (!confirm(`Restaurer la sauvegarde du ${date(b.createdAt)} ?\n\nConversations, souvenirs, tâches, réglages et fichiers de l'espace de travail seront remplacés. L'état actuel est d'abord sauvegardé, vous pourrez donc revenir en arrière.`)) return;
-    run(api.restoreBackup(b.name), () => window.location.reload());
-  };
-  const remove = (b: Backup) => {
-    if (confirm(`Supprimer définitivement la sauvegarde du ${date(b.createdAt)} ?`)) run(api.deleteBackup(b.name));
-  };
+  const restore = (b: Backup) => setRestoreTarget(b);
+  const remove = (b: Backup) => setDeleteTarget(b);
+
 
   return (
     <section className="backups" aria-labelledby="backups-title" aria-busy={list === null || busy}>
@@ -46,6 +45,8 @@ export function Backups() {
           ))}
         </ul>
       )}
+      <Dialog open={!!restoreTarget} title="Restaurer une sauvegarde" description="Les données actuelles seront remplacées. Une sauvegarde de l’état actuel sera créée avant la restauration." onClose={() => setRestoreTarget(null)} actions={<><button type="button" className="secondary" disabled={busy} onClick={() => setRestoreTarget(null)}>Annuler</button><button type="button" className="danger-btn" disabled={busy} onClick={() => { if (restoreTarget) run(api.restoreBackup(restoreTarget.name), () => window.location.reload()); setRestoreTarget(null); }}>Restaurer</button></>}><p>Restaurer la sauvegarde du {restoreTarget ? date(restoreTarget.createdAt) : ""} ?</p><p>Conversations, souvenirs, tâches, réglages et fichiers de l’espace de travail seront remplacés.</p></Dialog>
+      <Dialog open={!!deleteTarget} title="Supprimer la sauvegarde" description="Cette sauvegarde sera définitivement supprimée." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" disabled={busy} onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" disabled={busy} onClick={() => { if (deleteTarget) run(api.deleteBackup(deleteTarget.name)); setDeleteTarget(null); }}>Supprimer</button></>}><p>Supprimer la sauvegarde du {deleteTarget ? date(deleteTarget.createdAt) : ""} ?</p></Dialog>
     </section>
   );
 }
