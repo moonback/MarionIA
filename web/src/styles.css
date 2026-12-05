@@ -947,3 +947,7 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
 .settings-save .primary { min-height: 40px; padding: 9px 16px; border-radius: 10px; }
 .settings-save [role=status] { color: var(--success); font-size: 13px; font-weight: 600; }
 .settings-backups { margin-top: 2px; }
+
+
+.menu-btn { display: none; }
+@media (max-width: 767px) { .menu-btn { display: inline-flex; } }
