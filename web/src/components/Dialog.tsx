@@ -28,7 +28,7 @@ export function Dialog({ open, title, description, onClose, children, actions }:
       }
     };
     document.addEventListener('keydown', close);
-    panel.current?.querySelector<HTMLElement>('textarea, input, button')?.focus();
+    (panel.current?.querySelector<HTMLElement>('[autofocus]') ?? panel.current?.querySelector<HTMLElement>('input, textarea, select, button'))?.focus();
     return () => { document.removeEventListener('keydown', close); previous?.focus(); };
   }, [open]);
   if (!open) return null;
