@@ -10,11 +10,12 @@ export function ChatView({ id, onTitle }: { id: string; onTitle(): Promise<unkno
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
+  const [readOnly, setReadOnly] = useState(false); // job runs are not chats: no composer
   const abort = useRef<AbortController | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.getConversation(id).then(({ conversation, messages }) => { setModel(conversation.model); setMessages(fromStored(messages)); })
+    api.getConversation(id).then(({ conversation, messages }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); })
       .catch((e: Error) => setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]));
     return () => abort.current?.abort();
   }, [id]);
@@ -54,13 +55,13 @@ export function ChatView({ id, onTitle }: { id: string; onTitle(): Promise<unkno
 
   return (
     <>
-      <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy} /></div>
+      {!readOnly && <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy} /></div>}
       <div className="messages" role="log" aria-live="polite">
         {messages.length === 0 && <div className="empty"><h2>Bonjour, je suis Marion.</h2><p>Dites-moi ce dont vous avez besoin.</p></div>}
         {messages.map((m) => <MessageItem key={m.id} m={m} />)}
         <div ref={bottom} />
       </div>
-      <Composer busy={busy} onSend={send} onStop={() => abort.current?.abort()} />
+      {!readOnly && <Composer busy={busy} onSend={send} onStop={() => abort.current?.abort()} />}
     </>
   );
 }

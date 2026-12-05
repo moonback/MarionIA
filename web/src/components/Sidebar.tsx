@@ -6,12 +6,12 @@ export type Page = 'chat' | 'memory' | 'tasks' | 'jobs' | 'usage' | 'settings';
 const LINKS: [Page, string][] = [['memory', 'Mémoire'], ['tasks', 'Tâches'], ['jobs', 'Planifiées'], ['usage', 'Consommation'], ['settings', 'Réglages']];
 
 type Props = {
-  convs: Conversation[]; activeId: string | null; page: Page;
-  onNew(): void; onSelect(id: string): void; onPage(p: Page): void;
+  convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page;
+  onNew(): void; onGoal(prompt: string): void; onSelect(id: string): void; onPage(p: Page): void;
   onRename(id: string, title: string): void; onDelete(id: string): void;
 };
 
-export function Sidebar({ convs, activeId, page, onNew, onSelect, onPage, onRename, onDelete }: Props) {
+export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSelect, onPage, onRename, onDelete }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
@@ -37,6 +37,17 @@ export function Sidebar({ convs, activeId, page, onNew, onSelect, onPage, onRena
           </div>
         ))}
       </nav>
+      <button className="new-btn" onClick={() => { const g = prompt('Objectif pour Marion :')?.trim(); if (g) onGoal(g); }}>🎯 Objectif</button>
+      {jobConvs.length > 0 && (
+        <nav className="conv-list" aria-label="Exécutions autonomes">
+          <small className="muted">Exécutions autonomes</small>
+          {jobConvs.map((c) => (
+            <div key={c.id} className={'conv' + (c.id === activeId && page === 'chat' ? ' active' : '')}>
+              <button className="conv-title" onClick={() => onSelect(c.id)}>{c.title ?? 'Exécution'}</button>
+            </div>
+          ))}
+        </nav>
+      )}
       <nav className="page-links" aria-label="Pages">
         {LINKS.map(([p, label]) => (
           <button key={p} className={p === page ? 'active' : ''} onClick={() => onPage(p)}>{label}</button>

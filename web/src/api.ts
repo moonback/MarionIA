@@ -1,4 +1,4 @@
-import type { Conversation, ModelInfo, Settings, StoredMessage } from '../../server/src/types.ts';
+import type { Conversation, Job, ModelInfo, Schedule, Settings, StoredMessage } from '../../server/src/types.ts';
 import type { Memory } from '../../server/src/tools/memory.ts';
 import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
@@ -43,3 +43,9 @@ export const setTaskDone = (id: number, done: boolean) => fetch(`/api/tasks/${id
 export const deleteTask = (id: number) => fetch(`/api/tasks/${id}`, send('DELETE')).then((r) => json<void>(r));
 export const listNotifications = () => fetch('/api/notifications').then((r) => json<AppNotification[]>(r));
 export const markAllNotificationsRead = () => fetch('/api/notifications/read-all', send('POST')).then((r) => json<void>(r));
+export const listJobs = () => fetch('/api/jobs').then((r) => json<Job[]>(r));
+export const createJob = (job: { name: string; prompt: string; schedule: Schedule }) => fetch('/api/jobs', send('POST', job)).then((r) => json<Job>(r));
+export const setJobEnabled = (id: number, enabled: boolean) => fetch(`/api/jobs/${id}`, send('PATCH', { enabled })).then((r) => json<Job>(r));
+export const deleteJob = (id: number) => fetch(`/api/jobs/${id}`, send('DELETE')).then((r) => json<void>(r));
+export const runJob = (id: number) => fetch(`/api/jobs/${id}/run`, send('POST')).then((r) => json<{ started: true }>(r));
+export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));

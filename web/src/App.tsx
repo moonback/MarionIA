@@ -7,10 +7,14 @@ import { Sidebar, type Page } from './components/Sidebar.tsx';
 import { ChatView } from './components/ChatView.tsx';
 import { MemoryPage } from './pages/Memory.tsx';
 import { TasksPage } from './pages/Tasks.tsx';
+import { JobsPage } from './pages/Jobs.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('chat');
   const [convs, setConvs] = useState<Conversation[]>([]);
+  const [jobConvs, setJobConvs] = useState<Conversation[]>([]);
+  const [jobsTick, setJobsTick] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -20,6 +24,10 @@ export function App() {
     setConvs(list);
     return list;
   }, []);
+
+  const refreshJobs = useCallback(() => api.listConversations('job').then(setJobConvs).catch(() => {}), []);
+  useEffect(() => { void refreshJobs(); }, [refreshJobs]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
 
   const create = useCallback(async () => {
     const c = await api.createConversation();
@@ -40,6 +48,7 @@ export function App() {
   const [notifs, setNotifs] = useState<AppNotification[]>([]);
   const [bellOpen, setBellOpen] = useState(false);
   useEvents((e) => {
+    if (e.type === 'job_finished') { void refreshJobs(); setJobsTick((n) => n + 1); return; }
     if (e.type !== 'notification') return;
     setNotifs((l) => [e.notification, ...l]);
     if ('Notification' in window && Notification.permission === 'granted') {
@@ -49,6 +58,7 @@ export function App() {
     }
   }, () => {
     // (re)connect: reload the list and merge by id, so nothing emitted while disconnected is lost or duplicated
+    void refreshJobs(); setJobsTick((n) => n + 1);
     api.listNotifications().then((list) => setNotifs((cur) => {
       const ids = new Set(list.map((n) => n.id));
       return [...cur.filter((n) => !ids.has(n.id)), ...list].sort((a, b) => b.id - a.id);
@@ -66,8 +76,9 @@ export function App() {
   return (
     <div className={'app' + (navOpen ? ' nav-open' : '')}>
       <Sidebar
-        convs={convs} activeId={activeId} page={page}
+        convs={convs} jobConvs={jobConvs} activeId={activeId} page={page}
         onNew={() => guard(create())}
+        onGoal={(g) => guard(api.createJob({ name: g.slice(0, 60), prompt: g, schedule: { type: 'once', at: new Date().toISOString() } }).then(() => setToast('Objectif lancé : le résultat arrivera par notification.')))}
         onSelect={(id) => { setActiveId(id); setPage('chat'); setNavOpen(false); }}
         onPage={(p) => { setPage(p); setNavOpen(false); }}
         onRename={(id, t) => guard(api.renameConversation(id, t).then(refresh))}
@@ -105,8 +116,10 @@ export function App() {
           ? activeId && <ChatView key={activeId} id={activeId} onTitle={refresh} />
           : page === 'memory' ? <MemoryPage />
           : page === 'tasks' ? <TasksPage />
+          : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
           : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
       </main>
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }
