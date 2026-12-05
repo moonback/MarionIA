@@ -30,6 +30,16 @@ const decodePcm = (data: string) => {
   return out;
 };
 
+const parseWebSocketMessage = async (data: unknown): Promise<any> => {
+  let payload: string;
+  if (typeof data === 'string') payload = data;
+  else if (data instanceof Blob) payload = await data.text();
+  else if (data instanceof ArrayBuffer) payload = new TextDecoder().decode(data);
+  else if (ArrayBuffer.isView(data)) payload = new TextDecoder().decode(data as ArrayBufferView);
+  else throw new Error(`Format de message WebSocket non pris en charge : ${Object.prototype.toString.call(data)}`);
+  return JSON.parse(payload);
+};
+
 const redactDiagnosticText = (value: string) => value
   .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_API_KEY]')
   .replace(/(Bearer\s+)[^\s"']+/gi, '$1[REDACTED]')
@@ -137,8 +147,8 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       if (stopping.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       media.current = stream;
       const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(session.token);
-      log('websocket.connect.start', { endpoint: 'generativelanguage.googleapis.com', apiVersion: 'v1beta', method: 'BidiGenerateContent' });
-      const ws = new WebSocket(url); socket.current = ws;
+      log('websocket.connect.start', { endpoint: 'generativelanguage.googleapis.com', apiVersion: 'v1beta', method: 'BidiGenerateContentConstrained' });
+      const ws = new WebSocket(url); ws.binaryType = 'arraybuffer'; socket.current = ws;
 
       const ready = new Promise<void>((resolve, reject) => {
         let settled = false;
@@ -178,9 +188,9 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           errorLog('websocket.error', { eventType: event.type, readyState: ws.readyState });
           finish(new Error('Connexion Gemini Live impossible.'));
         };
-        ws.onmessage = (event) => {
+        ws.onmessage = async (event) => {
           try {
-            const message = JSON.parse(String(event.data));
+            const message = await parseWebSocketMessage(event.data);
             log('websocket.message', {
               topLevelKeys: Object.keys(message),
               serverContentKeys: message.serverContent ? Object.keys(message.serverContent) : [],
@@ -216,9 +226,9 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
         };
       });
 
-      const handleMessage = (event: MessageEvent) => {
+      const handleMessage = async (event: MessageEvent) => {
         let msg: any;
-        try { msg = JSON.parse(String(event.data)); } catch (e) {
+        try { msg = await parseWebSocketMessage(event.data); } catch (e) {
           warn('websocket.message.parse_failed.after_setup', { message: e instanceof Error ? e.message : String(e) });
           return;
         }
