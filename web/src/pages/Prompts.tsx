@@ -26,7 +26,7 @@ export function PromptsPage() {
   };
 
   return (
-    <div className="memory-page prompts-page">
+    <div className="memory-page prompts-page saved-prompts-page">
       <p className="hint">Tapez <kbd>/</kbd> au début d'un message pour insérer un de ces prompts, puis complétez-le avant d'envoyer.</p>
       {error && <div className="banner" role="alert">{error}</div>}
       <form className="memory-add prompt-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -38,7 +38,7 @@ export function PromptsPage() {
         </div>
       </form>
       {items.length === 0 && <p className="empty">Aucun prompt pour l'instant.</p>}
-      <ul className="memory-list">
+      <ul className="memory-list prompts-list">
         {items.map((p) => (
           <li key={p.id} className={editing === p.id ? 'editing' : undefined}>
             <div><strong>{p.name}</strong><small className="prompt-preview">{p.content}</small></div>
