@@ -96,15 +96,13 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
           </li>
         ))}
       </ul>
-      {runs && (
-        <section className="jobs-history">
-          <h3>Historique : {runs.job.name} <button className="icon-btn" aria-label="Fermer l'historique" onClick={() => setRuns(null)}>×</button></h3>
-          {runs.items.length === 0 && <p className="empty">Aucune exécution.</p>}
-          <ul className="memory-list">
-            {runs.items.map((c) => <li key={c.id}><button onClick={() => onOpenRun(c.id)}>{c.title ?? 'Exécution'} <small>{new Date(c.updatedAt).toLocaleString('fr-FR')}</small></button></li>)}
+      <Dialog open={!!runs} title={runs ? `Historique : ${runs.job.name}` : "Historique des exécutions"} description="Consulte les exécutions précédentes et ouvre une conversation pour voir son résultat." onClose={() => setRuns(null)}>
+        {!runs ? <p className="empty">Chargement…</p> : runs.items.length === 0 ? <p className="empty">Aucune exécution pour cette tâche.</p> : (
+          <ul className="memory-list jobs-history-list">
+            {runs.items.map((c) => <li key={c.id}><button type="button" onClick={() => { setRuns(null); onOpenRun(c.id); }}><span>{c.title ?? 'Exécution'}</span><small>{new Date(c.updatedAt).toLocaleString('fr-FR')}</small><span aria-hidden>→</span></button></li>)}
           </ul>
-        </section>
-      )}
+        )}
+      </Dialog>
     </div>
   );
 }
