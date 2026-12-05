@@ -84,19 +84,12 @@ export function FilesPage() {
       <Dialog open={!!deleteTarget} title={deleteTarget?.isDir ? "Supprimer le dossier" : "Supprimer le fichier"} description="Cette action est définitive." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={submitDelete}>Supprimer</button></>}>
         <p>{deleteTarget?.isDir ? "Supprimer « " + deleteTarget.name + " » et tout son contenu ?" : "Supprimer « " + (deleteTarget?.name ?? "") + " » ?"}</p>
       </Dialog>
-      {selected && (
-        <section className="file-preview" aria-label={`Aperçu de ${selected.name}`}>
-          <header>
-            <strong>{selected.name}</strong>
-            <a className="copy-btn" href={api.fileUrl(selected.path)} target="_blank" rel="noreferrer">Ouvrir</a>
-            <a className="copy-btn" href={api.fileUrl(selected.path, true)}>Télécharger</a>
-            <button type="button" className="icon-btn" aria-label="Fermer l'aperçu" onClick={() => setSelected(null)}>×</button>
-          </header>
-          {IMAGE.test(selected.name) ? <img src={api.fileUrl(selected.path)} alt={selected.name} />
-            : TEXT.test(selected.name) ? <pre>{text ?? 'Chargement…'}</pre>
-            : <p className="empty">Pas d'aperçu pour ce type de fichier : utilisez « Ouvrir » ou « Télécharger ».</p>}
-        </section>
-      )}
+      <Dialog open={!!selected} title={selected?.name ?? "Aperçu du fichier"} description={selected ? `${size(selected.size)} · ${selected.path}` : undefined} onClose={() => setSelected(null)}
+        actions={selected && <><a className="secondary" href={api.fileUrl(selected.path)} target="_blank" rel="noreferrer">Ouvrir dans un nouvel onglet</a><a className="primary" href={api.fileUrl(selected.path, true)}>Télécharger</a></>}>
+        {selected && (IMAGE.test(selected.name) ? <div className="file-preview-image"><img src={api.fileUrl(selected.path)} alt={selected.name} /></div>
+          : TEXT.test(selected.name) ? <div className="file-preview-text"><pre>{text ?? 'Chargement de l’aperçu…'}</pre>{text?.endsWith('\\n…') && <small>Aperçu limité aux {PREVIEW_LIMIT.toLocaleString('fr-FR')} premiers caractères.</small>}</div>
+          : <p className="empty">Aucun aperçu disponible pour ce type de fichier. Tu peux ouvrir ou télécharger le fichier.</p>)}
+      </Dialog>
     </div>
   );
 }
