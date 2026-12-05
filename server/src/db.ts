@@ -48,6 +48,8 @@ export const MIGRATIONS: string[] = [
     anchor_id TEXT NOT NULL, n INTEGER NOT NULL, messages_json TEXT NOT NULL, created_at TEXT);
   CREATE INDEX answer_variants_anchor ON answer_variants(anchor_id);`,
   `CREATE TABLE prompts (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, content TEXT NOT NULL, created_at TEXT);`,
+  `CREATE TABLE personas (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, instructions TEXT NOT NULL, model TEXT, tools_json TEXT, created_at TEXT);
+  ALTER TABLE conversations ADD COLUMN persona_id INTEGER REFERENCES personas(id) ON DELETE SET NULL;`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

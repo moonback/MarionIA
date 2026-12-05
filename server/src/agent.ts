@@ -47,6 +47,8 @@ export function buildSystemPrompt(o: { settings: Settings; now: Date; extra: str
 export async function runAgent(o: {
   db: DatabaseSync; client: LlmClient; conversationId: string; model: string; tools: ToolDef[]; ctx: ToolCtx;
   extra?: string[]; onEvent: (e: AgentEvent) => void; signal?: AbortSignal; maxSteps?: number;
+  /** A persona's instructions, in place of settings.persona. */
+  persona?: string;
   /** Asks the user before a tool listed in settings.confirmTools runs; without it, tools run unasked. */
   approve?: (call: { id: string; name: string; args: unknown }) => Promise<boolean>;
 }): Promise<'stop' | 'max_steps' | 'aborted'> {
@@ -54,7 +56,7 @@ export async function runAgent(o: {
   for (let step = 0; step < (o.maxSteps ?? MAX_STEPS); step++) {
     if (o.signal?.aborted) return 'aborted';
     const settings = getSettings(db);
-    const system = buildSystemPrompt({ settings, now: o.ctx.now(), extra: o.extra ?? [] });
+    const system = buildSystemPrompt({ settings: o.persona ? { ...settings, persona: o.persona } : settings, now: o.ctx.now(), extra: o.extra ?? [] });
     let turn;
     try { turn = await o.client.streamTurn({
       model: o.model,

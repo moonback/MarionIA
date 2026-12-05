@@ -3,7 +3,7 @@ import type { Conversation, StoredMessage } from './types.ts';
 
 const toConv = (r: any): Conversation => ({
   id: r.id, title: r.title, kind: r.kind, model: r.model, createdAt: r.created_at, updatedAt: r.updated_at,
-  pinned: !!r.pinned, archived: !!r.archived,
+  pinned: !!r.pinned, archived: !!r.archived, personaId: r.persona_id ?? null,
 });
 
 export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; model: string; title?: string; jobId?: number }): Conversation {
@@ -11,7 +11,7 @@ export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; 
   const now = new Date().toISOString();
   db.prepare('INSERT INTO conversations (id, title, kind, model, created_at, updated_at, job_id) VALUES (?,?,?,?,?,?,?)')
     .run(id, o.title ?? null, o.kind, o.model, now, now, o.jobId ?? null);
-  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now, pinned: false, archived: false };
+  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now, pinned: false, archived: false, personaId: null };
 }
 
 /** Pinned first, then most recent; archived conversations only when asked for. */

@@ -6,6 +6,7 @@ import { getSettings, recordUsage } from '../db.ts';
 import { memoryContext } from '../tools/memory.ts';
 import { buildToolset } from '../tools/index.ts';
 import { clearVariants, stashAnswer } from '../variants.ts';
+import { allowedTools, getPersona } from '../personas.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
 
 const validContent = (c: unknown): c is string | ContentPart[] =>
@@ -54,6 +55,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (model && model !== conv.model) db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(model, id);
     if (!regenerate) { clearVariants(db, id); addMessage(db, { conversationId: id, role: 'user', content: content as string | ContentPart[] }); }
 
+    const persona = conv.personaId === null ? null : getPersona(db, conv.personaId);
     const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
     const userText = typeof asked === 'string' ? asked : asked.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
 
@@ -66,7 +68,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
     try {
       const reason = await runAgent({
-        db, client, conversationId: id, model: model ?? conv.model, tools: [...buildToolset('interactive'), ...(mcp?.tools() ?? [])],
+        db, client, conversationId: id, model: model ?? conv.model, tools: allowedTools([...buildToolset('interactive'), ...(mcp?.tools() ?? [])], persona), persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now },
         extra: [memoryContext(db, userText)],
         onEvent: send, signal: ac.signal,

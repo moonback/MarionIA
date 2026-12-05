@@ -7,6 +7,7 @@ import type { Backup } from '../../server/src/backup.ts';
 import type { McpStatus } from '../../server/src/mcp.ts';
 import type { Variants } from '../../server/src/variants.ts';
 import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
+import type { Persona } from '../../server/src/personas.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -29,7 +30,7 @@ export const getConversation = (id: string) =>
   fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[]; variants: Variants }>(r));
 export const showVariant = (id: string, n: number) =>
   fetch(`/api/conversations/${id}/variants/${n}`, send('POST')).then((r) => json<{ messages: StoredMessage[]; variants: Variants }>(r));
-export type ConversationPatch = { title?: string; pinned?: boolean; archived?: boolean };
+export type ConversationPatch = { title?: string; pinned?: boolean; archived?: boolean; personaId?: number | null };
 export const updateConversation = (id: string, patch: ConversationPatch) =>
   fetch(`/api/conversations/${id}`, send('PATCH', patch)).then((r) => json<Conversation>(r));
 export const deleteConversation = (id: string) =>
@@ -78,3 +79,8 @@ export const listPrompts = () => fetch('/api/prompts').then((r) => json<SavedPro
 export const createPrompt = (name: string, content: string) => fetch('/api/prompts', send('POST', { name, content })).then((r) => json<SavedPrompt>(r));
 export const updatePrompt = (id: number, name: string, content: string) => fetch(`/api/prompts/${id}`, send('PUT', { name, content })).then((r) => json<SavedPrompt>(r));
 export const deletePrompt = (id: number) => fetch(`/api/prompts/${id}`, send('DELETE')).then((r) => json<void>(r));
+export type PersonaInput = Omit<Persona, 'id' | 'createdAt'>;
+export const listPersonas = () => fetch('/api/personas').then((r) => json<Persona[]>(r));
+export const createPersona = (p: PersonaInput) => fetch('/api/personas', send('POST', p)).then((r) => json<Persona>(r));
+export const updatePersona = (id: number, p: PersonaInput) => fetch(`/api/personas/${id}`, send('PUT', p)).then((r) => json<Persona>(r));
+export const deletePersona = (id: number) => fetch(`/api/personas/${id}`, send('DELETE')).then((r) => json<void>(r));

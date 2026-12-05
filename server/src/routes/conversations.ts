@@ -3,6 +3,7 @@ import type { AppDeps } from '../app.ts';
 import { createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations, setConversationFlags } from '../conversations.ts';
 import { getSettings } from '../db.ts';
 import { showVariant, variantInfo } from '../variants.ts';
+import { getPersona } from '../personas.ts';
 
 export function register(app: FastifyInstance, { db }: AppDeps): void {
   app.get('/api/conversations', async (req, reply) => {
@@ -37,11 +38,13 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
 
   app.patch('/api/conversations/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const body = (req.body ?? {}) as { title?: unknown; pinned?: unknown; archived?: unknown };
+    const body = (req.body ?? {}) as { title?: unknown; pinned?: unknown; archived?: unknown; personaId?: unknown };
     if (!getConversation(db, id)) return reply.code(404).send({ error: 'Conversation introuvable' });
-    const { title, pinned, archived } = body;
-    if (Object.keys(body).some((k) => !['title', 'pinned', 'archived'].includes(k)) || Object.keys(body).length === 0)
-      return reply.code(400).send({ error: 'title, pinned ou archived attendu' });
+    const { title, pinned, archived, personaId } = body;
+    if (Object.keys(body).some((k) => !['title', 'pinned', 'archived', 'personaId'].includes(k)) || Object.keys(body).length === 0)
+      return reply.code(400).send({ error: 'title, pinned, archived ou personaId attendu' });
+    const persona = typeof personaId === 'number' ? getPersona(db, personaId) : null;
+    if (personaId !== undefined && personaId !== null && !persona) return reply.code(400).send({ error: 'personaId : persona introuvable' });
     if (title !== undefined && (typeof title !== 'string' || !title.trim())) return reply.code(400).send({ error: 'title ne doit pas être vide' });
     for (const [k, v] of [['pinned', pinned], ['archived', archived]] as const)
       if (v !== undefined && typeof v !== 'boolean') return reply.code(400).send({ error: `${k} doit être un booléen` });
@@ -49,6 +52,8 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     try {
       if (typeof title === 'string') renameConversation(db, id, title.trim());
       setConversationFlags(db, id, { pinned: pinned as boolean | undefined, archived: archived as boolean | undefined });
+      // Choosing a persona also switches to its model, if it has one.
+      if (personaId !== undefined) db.prepare('UPDATE conversations SET persona_id = ?, model = COALESCE(?, model) WHERE id = ?').run(persona?.id ?? null, persona?.model ?? null, id);
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     return getConversation(db, id);

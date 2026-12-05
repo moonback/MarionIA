@@ -10,6 +10,7 @@ import { toSpeechText } from '../speech.ts';
 import { download, fileName, toMarkdown } from '../exportChat.ts';
 import type { ContentPart, ModelInfo } from '../../../server/src/types.ts';
 import type { Variants } from '../../../server/src/variants.ts';
+import type { Persona } from '../../../server/src/personas.ts';
 
 export function ChatView({ id, title, onTitle }: { id: string; title: string; onTitle(): Promise<unknown> }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -18,6 +19,9 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   const [readOnly, setReadOnly] = useState(false); // job runs are not chats: no composer
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [variants, setVariants] = useState<Variants>({ index: 1, count: 1 });
+  const [personaId, setPersonaId] = useState<number | null>(null);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  useEffect(() => { api.listPersonas().then(setPersonas).catch(() => {}); }, [id]);
   const voice = useVoice();
   const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('marion.speak') === '1'; } catch { return false; } });
   const toggleSpeak = (on: boolean) => { setAutoSpeak(on); if (!on) voice.cancelSpeak(); try { localStorage.setItem('marion.speak', on ? '1' : '0'); } catch { /* storage unavailable */ } };
@@ -27,7 +31,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   latest.current = messages;
 
   useEffect(() => {
-    api.getConversation(id).then(({ conversation, messages, variants }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); })
+    api.getConversation(id).then(({ conversation, messages, variants }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); setPersonaId(conversation.personaId); })
       .catch((e: Error) => setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]));
     return () => { abort.current?.abort(); voice.cancelSpeak(); };
   }, [id, voice.cancelSpeak]);
@@ -76,6 +80,11 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
     return true;
   }
 
+  const choosePersona = (pid: number | null) => {
+    api.updateConversation(id, { personaId: pid }).then((c) => { setPersonaId(c.personaId); setModel(c.model); })
+      .catch((e: Error) => setMessages((m) => applyEvent(m, { type: 'error', message: e.message })));
+  };
+
   const switchVariant = (n: number) => {
     voice.cancelSpeak();
     api.showVariant(id, n).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); })
@@ -86,6 +95,14 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   return (
     <>
       {!readOnly && <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy} onModels={setModels} />
+        {personas.length > 0 && (
+          <label className="persona-pick">Persona
+            <select value={personaId ?? ''} disabled={busy} onChange={(e) => choosePersona(e.target.value ? Number(e.target.value) : null)}>
+              <option value="">Marion (par défaut)</option>
+              {personas.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+        )}
         {voice.canSpeak && <label className="speak-toggle"><input type="checkbox" checked={autoSpeak} onChange={(e) => toggleSpeak(e.target.checked)} /> Lecture vocale</label>}
         {messages.length > 0 && <div className="export">
           <button type="button" className="copy-btn" disabled={busy} onClick={() => download(fileName(title) + '.md', toMarkdown(title, messages), 'text/markdown')}>Exporter .md</button>
