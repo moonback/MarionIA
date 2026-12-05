@@ -17,6 +17,10 @@ export type Settings = {
   liveVoiceName: string;
   /** Silence duration before Gemini considers the user's turn complete. */
   voiceSilenceDurationMs: number;
+  /** Sensitivity used to detect the beginning of user speech. */
+  voiceStartSensitivity: 'LOW' | 'HIGH';
+  /** Sensitivity used to detect the end of user speech. */
+  voiceEndSensitivity: 'LOW' | 'HIGH';
   /** OpenRouter embeddings model for searching the memory by meaning; empty = word search only. */
   embeddingModel: string;
 };
@@ -38,6 +42,8 @@ export const DEFAULT_SETTINGS: Settings = {
   disabledTools: [],
   liveVoiceName: 'Kore',
   voiceSilenceDurationMs: 600,
+  voiceStartSensitivity: 'LOW',
+  voiceEndSensitivity: 'LOW',
   embeddingModel: 'openai/text-embedding-3-small',
 };
 
