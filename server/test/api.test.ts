@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus } from '../src/events.ts';
@@ -123,4 +126,18 @@ test('rejects malformed content parts', async () => {
 test('accepts a body larger than the Fastify default (25 MB limit)', async () => {
   const big = 'data:image/jpeg;base64,' + 'A'.repeat(2 * 1024 * 1024);
   expect((await postParts(mk(), [{ type: 'text', text: 'x' }, img(big)])).statusCode).toBe(200);
+});
+
+test('serves the SPA for non-API routes, JSON 404 for unknown API routes, no path escape', async () => {
+  const dist = mkdtempSync(join(tmpdir(), 'marion-dist-'));
+  writeFileSync(join(dist, 'index.html'), '<html><div id="root"></div></html>');
+  const app = buildApp({ db, client: fakeClient([]), bus, workspaceDir: '', webDist: dist });
+  expect((await app.inject('/jobs')).body).toContain('<div id="root">');
+  const r = await app.inject('/api/nope');
+  expect(r.statusCode).toBe(404);
+  expect(r.json()).toHaveProperty('error');
+  for (const url of ['/../package.json', '/%2e%2e/package.json', '/..%2fpackage.json']) {
+    expect((await app.inject(url)).body).not.toContain('"workspaces"');
+  }
+  rmSync(dist, { recursive: true });
 });

@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { buildApp } from './app.ts';
 import { EventBus } from './events.ts';
@@ -18,7 +19,11 @@ async function main() {
   const db = openDb(join(cfg.dataDir, 'marion.db'));
   const bus = new EventBus();
   const client = createOpenRouterClient({ apiKey: cfg.apiKey });
-  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir });
+  const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
+  // La tâche planifiée n'a pas de console: journal aussi dans marion.log.
+  const file = createWriteStream(join(cfg.dataDir, 'marion.log'), { flags: 'a' });
+  const logger = { stream: { write: (m: string) => { process.stdout.write(m); file.write(m); } } };
+  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir, webDist: existsSync(webDist) ? webDist : undefined }, logger);
   await app.listen({ host: '127.0.0.1', port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   console.log(`Marion écoute sur http://127.0.0.1:${cfg.port}`);
