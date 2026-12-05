@@ -10,7 +10,8 @@
     "dev": "concurrently -n server,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "build": "npm run build -w web",
     "start": "node server/src/index.ts",
-    "test": "npm test --workspaces"
+    "test": "npm test --workspaces",
+    "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
