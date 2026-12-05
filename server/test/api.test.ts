@@ -98,3 +98,23 @@ test('title failure is ignored: no title event, still ends with done', async () 
   expect(events.at(-1).type).toBe('done');
   expect((await app.inject(`/api/conversations/${id}`)).json().conversation.title).toBeNull();
 });
+
+const img = (url: string) => ({ type: 'image_url', image_url: { url } });
+const postParts = async (app: ReturnType<typeof mk>, content: unknown) => {
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  return app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content } });
+};
+
+test('rejects remote image urls and more than 4 images', async () => {
+  const app = mk();
+  const ok = 'data:image/jpeg;base64,AA';
+  expect((await postParts(app, [{ type: 'text', text: 'x' }, img('http://evil/x.png')])).statusCode).toBe(400);
+  expect((await postParts(app, [img('data:text/html;base64,AA')])).statusCode).toBe(400);
+  expect((await postParts(app, [img(ok), img(ok), img(ok), img(ok), img(ok)])).statusCode).toBe(400);
+  expect((await postParts(app, [{ type: 'text', text: 'x' }, img(ok), img(ok), img(ok), img(ok)])).statusCode).toBe(200);
+});
+
+test('accepts a body larger than the Fastify default (25 MB limit)', async () => {
+  const big = 'data:image/jpeg;base64,' + 'A'.repeat(2 * 1024 * 1024);
+  expect((await postParts(mk(), [{ type: 'text', text: 'x' }, img(big)])).statusCode).toBe(200);
+});

@@ -16,7 +16,7 @@ import { register as usage } from './routes/usage.ts';
 export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string };
 
 export function buildApp(deps: AppDeps): FastifyInstance {
-  const app = fastify();
+  const app = fastify({ bodyLimit: 25 * 1024 * 1024 }) // base64 images;
   for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, events]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   return app;

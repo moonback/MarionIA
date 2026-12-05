@@ -1,4 +1,4 @@
-import type { Conversation, Job, ModelInfo, Schedule, Settings, StoredMessage } from '../../server/src/types.ts';
+import type { ContentPart, Conversation, Job, ModelInfo, Schedule, Settings, StoredMessage } from '../../server/src/types.ts';
 import type { Memory } from '../../server/src/tools/memory.ts';
 import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
@@ -26,7 +26,7 @@ export const renameConversation = (id: string, title: string) =>
 export const deleteConversation = (id: string) =>
   fetch(`/api/conversations/${id}`, send('DELETE')).then((r) => json<void>(r));
 // The caller reads the stream with readSSE; a non-ok response is turned into an Error here.
-export async function sendMessage(id: string, content: string, model: string, signal: AbortSignal): Promise<Response> {
+export async function sendMessage(id: string, content: string | ContentPart[], model: string, signal: AbortSignal): Promise<Response> {
   const res = await fetch(`/api/conversations/${id}/messages`, { ...send('POST', { content, model }), signal });
   if (!res.ok) await json(res);
   return res;

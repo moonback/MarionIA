@@ -10,12 +10,15 @@ const MD: Components = {
 };
 
 export function MessageItem({ m }: { m: UiMessage }) {
-  const text = typeof m.content === 'string' ? m.content : m.content.map((p) => (p.type === 'text' ? p.text : '[image]')).join('\n');
+  const parts = typeof m.content === 'string' ? [] : m.content;
+  const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' ? p.text : '')).filter(Boolean).join('\n');
+  // Only the user's own inline images are rendered; never remote URLs.
+  const images = m.role === 'user' ? parts.flatMap((p) => (p.type === 'image_url' && p.image_url.url.startsWith('data:image/') ? [p.image_url.url] : [])) : [];
   return (
     <article className={'msg ' + m.role}>
       {m.toolRuns?.map((t) => <ToolCard key={t.id} run={t} />)}
       {m.role === 'user'
-        ? <div className="bubble">{text}</div>
+        ? <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>
         : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '')}><Markdown remarkPlugins={[remarkGfm]} components={MD}>{text}</Markdown></div>}
     </article>
   );

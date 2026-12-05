@@ -4,11 +4,11 @@ import { listModels } from '../api.ts';
 
 const price = (n: number) => `$${n < 1 ? n.toFixed(2) : n.toFixed(1)}`;
 
-export function ModelPicker({ value, onChange, disabled }: { value: string; onChange(id: string): void; disabled?: boolean }) {
+export function ModelPicker({ value, onChange, disabled, onModels }: { value: string; onChange(id: string): void; disabled?: boolean; onModels?(m: ModelInfo[]): void }) {
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  useEffect(() => { listModels().then(setModels).catch(() => {}); }, []);
+  useEffect(() => { listModels().then((m) => { setModels(m); onModels?.(m); }).catch(() => {}); }, []);
   const shown = useMemo(() => {
     const s = q.toLowerCase();
     return models.filter((m) => m.id.toLowerCase().includes(s) || m.name.toLowerCase().includes(s)).slice(0, 80);
