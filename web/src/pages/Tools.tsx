@@ -57,12 +57,14 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
         {shown !== null && (
           <ul className="memory-list">
             {history?.map((h, i) => (
-              <li key={i}>
-                <div>
-                  <strong>{h.name}</strong> <small>{when(h.at)} · </small>
-                  <button type="button" className="link-btn" onClick={() => onOpenConversation(h.conversationId)}>{h.conversationTitle || 'Conversation sans titre'}</button>
-                  <pre>{h.args}</pre>
-                  <pre className={h.result?.startsWith('Erreur') || h.result?.startsWith('Refusé') ? 'tool-error' : undefined}>{h.result ?? '(pas de résultat)'}</pre>
+              <li key={i} className="tool-history-entry">
+                <div className="tool-history-main">
+                  <div className="tool-history-title"><strong>{h.name}</strong><small>{when(h.at)}</small></div>
+                  <button type="button" className="link-btn" onClick={() => onOpenConversation(h.conversationId)}>{h.conversationTitle || 'Conversation sans titre'} <span aria-hidden>→</span></button>
+                  <details className="tool-history-details">
+                    <summary>Voir les arguments et le résultat</summary>
+                    <div className="tool-history-payload"><span>Arguments</span><pre>{h.args}</pre><span>Résultat</span><pre className={h.result?.startsWith('Erreur') || h.result?.startsWith('Refusé') ? 'tool-error' : undefined}>{h.result ?? '(pas de résultat)'}</pre></div>
+                  </details>
                 </div>
               </li>
             ))}
