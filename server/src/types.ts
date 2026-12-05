@@ -63,7 +63,7 @@ export type AgentEvent =
   | { type: 'title'; title: string }
   | { type: 'done'; reason: 'stop' | 'max_steps' | 'aborted' }
   | { type: 'error'; message: string };
-export type Conversation = { id: string; title: string | null; kind: 'chat' | 'job'; model: string; createdAt: string; updatedAt: string };
+export type Conversation = { id: string; title: string | null; kind: 'chat' | 'job'; model: string; createdAt: string; updatedAt: string; pinned: boolean; archived: boolean };
 export type StoredMessage = {
   id: string; conversationId: string; role: 'user' | 'assistant' | 'tool';
   content: string | ContentPart[]; toolCalls?: ToolCall[]; toolCallId?: string; createdAt: string;

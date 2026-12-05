@@ -42,6 +42,8 @@ export const MIGRATIONS: string[] = [
     DELETE FROM messages_fts WHERE message_id = old.id;
   END;
   INSERT INTO messages_fts(text, message_id) SELECT ${msgText('content_json')}, id FROM messages WHERE role IN ('user','assistant');`,
+  `ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE conversations ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

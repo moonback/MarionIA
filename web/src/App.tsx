@@ -83,7 +83,7 @@ export function App() {
         onGoal={(g) => guard(api.createJob({ name: g.slice(0, 60), prompt: g, schedule: { type: 'once', at: new Date().toISOString() } }).then(() => setToast('Objectif lancé : le résultat arrivera par notification.')))}
         onSelect={(id) => { setActiveId(id); setPage('chat'); setNavOpen(false); }}
         onPage={(p) => { setPage(p); setNavOpen(false); }}
-        onRename={(id, t) => guard(api.renameConversation(id, t).then(refresh))}
+        onUpdate={(id, patch) => api.updateConversation(id, patch).then(refresh).then(() => {}, (e: Error) => setError(e.message))}
         onDelete={(id) => guard(api.deleteConversation(id).then(async () => {
           const list = await refresh();
           if (id === activeId) { if (list.length) setActiveId(list[0].id); else await create(); }

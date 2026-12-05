@@ -64,8 +64,8 @@ test('a backup from an older version is migrated; one from a newer version is re
   const name = '2026-01-01_00-00-00-000_manuel';
   mkdirSync(join(o.dir, name, 'workspace'), { recursive: true });
   const old = new DatabaseSync(join(o.dir, name, 'marion.db'));
-  MIGRATIONS.slice(0, -1).forEach((m) => old.exec(m));
-  old.exec(`PRAGMA user_version = ${MIGRATIONS.length - 1}`);
+  MIGRATIONS.slice(0, -2).forEach((m) => old.exec(m)); // before the search index and pinning
+  old.exec(`PRAGMA user_version = ${MIGRATIONS.length - 2}`);
   old.exec(`INSERT INTO conversations (id, title, kind, model) VALUES ('c', 'Ancienne', 'chat', 'm');
     INSERT INTO messages (id, conversation_id, role, content_json) VALUES ('1', 'c', 'user', '"souvenir ancien"');`);
   old.close();

@@ -15,14 +15,18 @@ const LINKS: [Page, string][] = [['memory', 'Mémoire'], ['tasks', 'Tâches'], [
 type Props = {
   convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page;
   onNew(): void; onGoal(prompt: string): void; onSelect(id: string): void; onPage(p: Page): void;
-  onRename(id: string, title: string): void; onDelete(id: string): void;
+  /** Resolves once the main list is refreshed (errors are reported by the caller). */
+  onUpdate(id: string, patch: api.ConversationPatch): Promise<void>; onDelete(id: string): void;
 };
 
-export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSelect, onPage, onRename, onDelete }: Props) {
+export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [theme, setTheme] = useTheme();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
+  const [archives, setArchives] = useState<Conversation[] | null>(null); // null: archive view closed
+  const loadArchives = () => api.listConversations('chat', true).then(setArchives).catch(() => {});
+  const update = (id: string, patch: api.ConversationPatch) => onUpdate(id, patch).then(() => { if (archives) void loadArchives(); });
   useEffect(() => {
     if (!q.trim()) { setHits(null); return; }
     const ac = new AbortController();
@@ -46,13 +50,14 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
             </button>
           ))}
         </nav>
-      ) : <nav className="conv-list" aria-label="Conversations">
-        {convs.map((c) => (
-          <div key={c.id} className={'conv' + (c.id === activeId && page === 'chat' ? ' active' : '')}>
+      ) : <nav className="conv-list" aria-label={archives ? 'Conversations archivées' : 'Conversations'}>
+        {archives && <p className="search-empty">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
+        {(archives ?? convs).map((c) => (
+          <div key={c.id} className={'conv' + (c.id === activeId && page === 'chat' ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')}>
             {editing === c.id ? (
               <input
                 className="conv-edit" autoFocus defaultValue={c.title ?? ''} aria-label="Renommer la conversation"
-                onBlur={(e) => { const t = e.target.value.trim(); setEditing(null); if (t && t !== c.title) onRename(c.id, t); }}
+                onBlur={(e) => { const t = e.target.value.trim(); setEditing(null); if (t && t !== c.title) void update(c.id, { title: t }); }}
                 onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditing(null); }}
               />
             ) : (
@@ -60,11 +65,22 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
                 {c.title ?? 'Nouvelle conversation'}
               </button>
             )}
+            {!archives && (
+              <button className="icon-btn conv-pin" aria-pressed={c.pinned} aria-label={c.pinned ? 'Désépingler' : 'Épingler'} title={c.pinned ? 'Désépingler' : 'Épingler'}
+                onClick={() => void update(c.id, { pinned: !c.pinned })}>📌</button>
+            )}
+            <button className="icon-btn conv-archive" aria-label={archives ? 'Désarchiver' : 'Archiver'} title={archives ? 'Désarchiver' : 'Archiver'}
+              onClick={() => void update(c.id, { archived: !archives })}>{archives ? '↩' : '📦'}</button>
             <button className="icon-btn conv-del" aria-label="Supprimer la conversation"
-              onClick={() => { if (confirm(`Supprimer « ${c.title ?? 'Nouvelle conversation'} » ?`)) onDelete(c.id); }}>×</button>
+              onClick={() => { if (confirm(`Supprimer « ${c.title ?? 'Nouvelle conversation'} » ?`)) { onDelete(c.id); if (archives) setArchives(archives.filter((x) => x.id !== c.id)); } }}>×</button>
           </div>
         ))}
       </nav>}
+      {!q.trim() && (
+        <button className="archives-toggle" aria-pressed={!!archives} onClick={() => (archives ? setArchives(null) : void loadArchives())}>
+          {archives ? '← Conversations' : '📦 Archives'}
+        </button>
+      )}
       <button className="new-btn" onClick={() => { const g = prompt('Objectif pour Marion :')?.trim(); if (g) onGoal(g); }}>🎯 Objectif</button>
       {jobConvs.length > 0 && (
         <nav className="conv-list" aria-label="Exécutions autonomes">

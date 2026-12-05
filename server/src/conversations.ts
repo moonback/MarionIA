@@ -3,6 +3,7 @@ import type { Conversation, StoredMessage } from './types.ts';
 
 const toConv = (r: any): Conversation => ({
   id: r.id, title: r.title, kind: r.kind, model: r.model, createdAt: r.created_at, updatedAt: r.updated_at,
+  pinned: !!r.pinned, archived: !!r.archived,
 });
 
 export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; model: string; title?: string; jobId?: number }): Conversation {
@@ -10,14 +11,13 @@ export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; 
   const now = new Date().toISOString();
   db.prepare('INSERT INTO conversations (id, title, kind, model, created_at, updated_at, job_id) VALUES (?,?,?,?,?,?,?)')
     .run(id, o.title ?? null, o.kind, o.model, now, now, o.jobId ?? null);
-  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now };
+  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now, pinned: false, archived: false };
 }
 
-export function listConversations(db: DatabaseSync, kind?: 'chat' | 'job'): Conversation[] {
-  const rows = kind
-    ? db.prepare('SELECT * FROM conversations WHERE kind = ? ORDER BY updated_at DESC').all(kind)
-    : db.prepare('SELECT * FROM conversations ORDER BY updated_at DESC').all();
-  return rows.map(toConv);
+/** Pinned first, then most recent; archived conversations only when asked for. */
+export function listConversations(db: DatabaseSync, kind?: 'chat' | 'job', archived = false): Conversation[] {
+  return db.prepare(`SELECT * FROM conversations WHERE archived = ? ${kind ? 'AND kind = ?' : ''} ORDER BY pinned DESC, updated_at DESC`)
+    .all(...(kind ? [Number(archived), kind] : [Number(archived)])).map(toConv);
 }
 
 export function getConversation(db: DatabaseSync, id: string): Conversation | null {
@@ -27,6 +27,11 @@ export function getConversation(db: DatabaseSync, id: string): Conversation | nu
 
 export function renameConversation(db: DatabaseSync, id: string, title: string): void {
   db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(title, id);
+}
+
+export function setConversationFlags(db: DatabaseSync, id: string, f: { pinned?: boolean; archived?: boolean }): void {
+  if (f.pinned !== undefined) db.prepare('UPDATE conversations SET pinned = ? WHERE id = ?').run(Number(f.pinned), id);
+  if (f.archived !== undefined) db.prepare('UPDATE conversations SET archived = ? WHERE id = ?').run(Number(f.archived), id);
 }
 
 export type SearchHit = { conversation: Conversation; snippet: string };
@@ -42,7 +47,7 @@ export function searchConversations(db: DatabaseSync, query: string, limit = 20)
   if (!terms) return [];
   const hits = new Map<string, SearchHit>();
   const folded = terms.map(fold);
-  for (const c of listConversations(db)) {
+  for (const c of [...listConversations(db), ...listConversations(db, undefined, true)]) { // archives are searchable too
     const title = fold(c.title ?? '');
     if (folded.every((t) => title.includes(t))) hits.set(c.id, { conversation: c, snippet: '' });
   }

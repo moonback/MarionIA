@@ -1,13 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations } from '../conversations.ts';
+import { createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations, setConversationFlags } from '../conversations.ts';
 import { getSettings } from '../db.ts';
 
 export function register(app: FastifyInstance, { db }: AppDeps): void {
   app.get('/api/conversations', async (req, reply) => {
-    const { kind } = req.query as { kind?: string };
+    const { kind, archived } = req.query as { kind?: string; archived?: string };
     if (kind !== undefined && kind !== 'chat' && kind !== 'job') return reply.code(400).send({ error: 'kind doit être chat ou job' });
-    return listConversations(db, kind);
+    return listConversations(db, kind, archived === '1');
   });
 
   app.get('/api/search', async (req) => {
@@ -29,10 +29,20 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
 
   app.patch('/api/conversations/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const { title } = (req.body ?? {}) as { title?: unknown };
+    const body = (req.body ?? {}) as { title?: unknown; pinned?: unknown; archived?: unknown };
     if (!getConversation(db, id)) return reply.code(404).send({ error: 'Conversation introuvable' });
-    if (typeof title !== 'string' || !title.trim()) return reply.code(400).send({ error: 'title requis' });
-    renameConversation(db, id, title.trim());
+    const { title, pinned, archived } = body;
+    if (Object.keys(body).some((k) => !['title', 'pinned', 'archived'].includes(k)) || Object.keys(body).length === 0)
+      return reply.code(400).send({ error: 'title, pinned ou archived attendu' });
+    if (title !== undefined && (typeof title !== 'string' || !title.trim())) return reply.code(400).send({ error: 'title ne doit pas être vide' });
+    for (const [k, v] of [['pinned', pinned], ['archived', archived]] as const)
+      if (v !== undefined && typeof v !== 'boolean') return reply.code(400).send({ error: `${k} doit être un booléen` });
+    db.exec('BEGIN');
+    try {
+      if (typeof title === 'string') renameConversation(db, id, title.trim());
+      setConversationFlags(db, id, { pinned: pinned as boolean | undefined, archived: archived as boolean | undefined });
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
     return getConversation(db, id);
   });
 

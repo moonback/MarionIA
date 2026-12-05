@@ -19,14 +19,15 @@ export const send = (method: string, body?: unknown) => ({
   method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
 });
 
-export const listConversations = (kind?: 'chat' | 'job') =>
-  fetch('/api/conversations' + (kind ? `?kind=${kind}` : '')).then((r) => json<Conversation[]>(r));
+export const listConversations = (kind?: 'chat' | 'job', archived = false) =>
+  fetch('/api/conversations?' + new URLSearchParams({ ...(kind ? { kind } : {}), ...(archived ? { archived: '1' } : {}) })).then((r) => json<Conversation[]>(r));
 export const createConversation = (model?: string) =>
   fetch('/api/conversations', send('POST', model ? { model } : {})).then((r) => json<Conversation>(r));
 export const getConversation = (id: string) =>
   fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[] }>(r));
-export const renameConversation = (id: string, title: string) =>
-  fetch(`/api/conversations/${id}`, send('PATCH', { title })).then((r) => json<Conversation>(r));
+export type ConversationPatch = { title?: string; pinned?: boolean; archived?: boolean };
+export const updateConversation = (id: string, patch: ConversationPatch) =>
+  fetch(`/api/conversations/${id}`, send('PATCH', patch)).then((r) => json<Conversation>(r));
 export const deleteConversation = (id: string) =>
   fetch(`/api/conversations/${id}`, send('DELETE')).then((r) => json<void>(r));
 // The caller reads the stream with readSSE; a non-ok response is turned into an Error here.

@@ -150,3 +150,30 @@ test('title generation usage is recorded', async () => {
   await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Hi' } });
   expect(db.prepare('SELECT prompt_tokens, cost FROM usage WHERE conversation_id = ? AND prompt_tokens = 7').all(id)).toEqual([{ prompt_tokens: 7, cost: 0.002 }]);
 });
+
+test('pin and archive: pinned first, archived hidden but listed apart and still searchable', async () => {
+  const app = mk();
+  const make = async (title: string) => {
+    const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+    await app.inject({ method: 'PATCH', url: `/api/conversations/${id}`, payload: { title } });
+    return id as string;
+  };
+  const a = await make('Alpha'), b = await make('Bêta'), c = await make('Gamma');
+  db.prepare("UPDATE conversations SET updated_at = CASE id WHEN ? THEN '1' WHEN ? THEN '2' ELSE '3' END").run(a, b); // c is the most recent
+  const titles = async (q = '') => (await app.inject(`/api/conversations?kind=chat${q}`)).json().map((x: { title: string }) => x.title);
+  expect(await titles()).toEqual(['Gamma', 'Bêta', 'Alpha']);
+
+  const pin = await app.inject({ method: 'PATCH', url: `/api/conversations/${a}`, payload: { pinned: true } });
+  expect(pin.json()).toMatchObject({ title: 'Alpha', pinned: true, archived: false });
+  await app.inject({ method: 'PATCH', url: `/api/conversations/${b}`, payload: { archived: true } });
+  expect(await titles()).toEqual(['Alpha', 'Gamma']);
+  expect(await titles('&archived=1')).toEqual(['Bêta']);
+  expect((await app.inject('/api/search?q=beta')).json().map((h: { conversation: { title: string } }) => h.conversation.title)).toEqual(['Bêta']);
+
+  await app.inject({ method: 'PATCH', url: `/api/conversations/${b}`, payload: { archived: false, title: 'Bêta 2' } });
+  expect(await titles()).toEqual(['Alpha', 'Gamma', 'Bêta 2']);
+
+  for (const payload of [{}, { pinned: 'oui' }, { archived: 1 }, { title: ' ' }, { color: 'red' }, { title: 'X', pinned: 'oui' }])
+    expect((await app.inject({ method: 'PATCH', url: `/api/conversations/${c}`, payload })).statusCode, JSON.stringify(payload)).toBe(400);
+  expect((await app.inject(`/api/conversations/${c}`)).json().conversation.title).toBe('Gamma'); // rejected patch changed nothing
+});
