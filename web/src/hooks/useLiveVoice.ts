@@ -136,7 +136,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       });
       if (stopping.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       media.current = stream;
-      const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?access_token=' + encodeURIComponent(session.token);
+      const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(session.token);
       log('websocket.connect.start', { endpoint: 'generativelanguage.googleapis.com', apiVersion: 'v1beta', method: 'BidiGenerateContent' });
       const ws = new WebSocket(url); socket.current = ws;
 
