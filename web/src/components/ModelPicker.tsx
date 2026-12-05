@@ -28,7 +28,7 @@ export function ModelPicker({ value, onChange, disabled, onModels }: { value: st
 
   const close = (restoreFocus = true) => {
     setOpen(false); setQ(''); setActive(0);
-    if (restoreFocus) requestAnimationFrame(() => triggerRef.current?.focus());
+    if (restoreFocus) triggerRef.current?.focus();
   };
   const choose = (id: string) => { onChange(id); close(); };
 
