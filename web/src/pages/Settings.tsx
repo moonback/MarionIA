@@ -42,6 +42,14 @@ export function SettingsPage() {
       <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
       <fieldset className="confirm-tools voice-settings">
         <legend>Conversation vocale (Gemini Live)</legend>
+        <label>Modèle vocal
+          <select value={s.liveVoiceModel} onChange={(e) => set('liveVoiceModel', e.target.value as Settings['liveVoiceModel'])}>
+            <option value="gemini-3.8-live">Gemini 3.8 Live</option>
+            <option value="gemini-4-live">Gemini 4 Live</option>
+          </select>
+          <small>Gemini 4 Live utilise le mode rapide par défaut. Les paramètres de réflexion avancée ne sont pas activés.</small>
+          {err('liveVoiceModel')}
+        </label>
         <label>Voix de Marion
           <select value={s.liveVoiceName} onChange={(e) => set('liveVoiceName', e.target.value)}>
             <option value="Zephyr">Zephyr</option>
