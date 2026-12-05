@@ -28,8 +28,8 @@ export const renameConversation = (id: string, title: string) =>
 export const deleteConversation = (id: string) =>
   fetch(`/api/conversations/${id}`, send('DELETE')).then((r) => json<void>(r));
 // The caller reads the stream with readSSE; a non-ok response is turned into an Error here.
-export async function sendMessage(id: string, content: string | ContentPart[], model: string, signal: AbortSignal): Promise<Response> {
-  const res = await fetch(`/api/conversations/${id}/messages`, { ...send('POST', { content, model }), signal });
+export async function sendMessage(id: string, content: string | ContentPart[], model: string, signal: AbortSignal, editIndex?: number): Promise<Response> {
+  const res = await fetch(`/api/conversations/${id}/messages`, { ...send('POST', { content, model, editIndex }), signal });
   if (!res.ok) await json(res);
   return res;
 }

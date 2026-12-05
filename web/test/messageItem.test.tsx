@@ -14,3 +14,9 @@ test('code blocks get a language label, copy button and highlighting', () => {
 test('unknown languages render as plain code without throwing', () => {
   expect(render('```zzz\nfoo\n```')).toContain('<span>zzz</span>');
 });
+
+test('user messages offer Modifier only when editing is allowed', () => {
+  const user = { id: 'u', conversationId: 'c', role: 'user' as const, content: 'salut', createdAt: '' };
+  expect(renderToStaticMarkup(<MessageItem m={user} onEdit={() => {}} />)).toContain('>Modifier<');
+  expect(renderToStaticMarkup(<MessageItem m={user} />)).not.toContain('Modifier');
+});

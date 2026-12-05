@@ -58,3 +58,17 @@ export function fromStored(messages: StoredMessage[]): UiMessage[] {
   }
   return out;
 }
+
+/** Messages before the index-th user message (0-based): what stays when that message is edited. */
+export function truncateAtUser(messages: UiMessage[], index: number): UiMessage[] {
+  let seen = -1;
+  const cut = messages.findIndex((m) => m.role === 'user' && ++seen === index);
+  return cut === -1 ? messages : messages.slice(0, cut);
+}
+
+/** Content with its text replaced; attached images are kept. */
+export function withText(content: StoredMessage['content'], text: string): StoredMessage['content'] {
+  if (typeof content === 'string') return text;
+  const images = content.filter((p) => p.type === 'image_url');
+  return images.length ? [{ type: 'text', text }, ...images] : text;
+}

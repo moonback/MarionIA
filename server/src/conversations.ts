@@ -59,6 +59,15 @@ export function searchConversations(db: DatabaseSync, query: string, limit = 20)
   return [...hits.values()].slice(0, limit);
 }
 
+/** Deletes the index-th user message (0-based) and every message after it. False if there is no such message. */
+export function truncateAtUserMessage(db: DatabaseSync, conversationId: string, index: number): boolean {
+  const target = db.prepare("SELECT rowid FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY rowid LIMIT 1 OFFSET ?")
+    .get(conversationId, index) as { rowid: number } | undefined;
+  if (!target) return false;
+  db.prepare('DELETE FROM messages WHERE conversation_id = ? AND rowid >= ?').run(conversationId, target.rowid);
+  return true;
+}
+
 export function deleteConversation(db: DatabaseSync, id: string): void {
   db.prepare('DELETE FROM conversations WHERE id = ?').run(id); // messages cascade
 }

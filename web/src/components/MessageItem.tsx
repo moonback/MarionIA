@@ -30,16 +30,43 @@ const MD: Components = {
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
 };
 
-export function MessageItem({ m }: { m: UiMessage }) {
+function EditBox({ initial, onSave, onCancel }: { initial: string; onSave(text: string): void; onCancel(): void }) {
+  const [draft, setDraft] = useState(initial);
+  const save = () => { if (draft.trim()) onSave(draft.trim()); };
+  return (
+    <form className="edit-box" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <textarea autoFocus value={draft} aria-label="Modifier le message" onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => e.currentTarget.setSelectionRange(draft.length, draft.length)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onCancel();
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); save(); }
+        }} />
+      <p className="edit-hint">Les messages suivants seront remplacés par la nouvelle réponse.</p>
+      <div className="edit-actions">
+        <button type="button" className="copy-btn" onClick={onCancel}>Annuler</button>
+        <button type="submit" className="primary" disabled={!draft.trim()}>Envoyer</button>
+      </div>
+    </form>
+  );
+}
+
+export function MessageItem({ m, onEdit }: { m: UiMessage; onEdit?(text: string): void }) {
+  const [editing, setEditing] = useState(false);
   const parts = typeof m.content === 'string' ? [] : m.content;
   const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' ? p.text : '')).filter(Boolean).join('\n');
   // Only the user's own inline images are rendered; never remote URLs.
   const images = m.role === 'user' ? parts.flatMap((p) => (p.type === 'image_url' && p.image_url?.url?.startsWith?.('data:image/') ? [p.image_url.url] : [])) : [];
+  if (editing && onEdit) {
+    return <article className="msg user editing"><EditBox initial={text} onCancel={() => setEditing(false)} onSave={(t) => { setEditing(false); onEdit(t); }} /></article>;
+  }
   return (
     <article className={'msg ' + m.role}>
       {m.toolRuns?.map((t) => <ToolCard key={t.id} run={t} />)}
       {m.role === 'user'
-        ? <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>
+        ? <div className="bubble-wrap">
+            <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>
+            {onEdit && <div className="msg-actions"><CopyButton get={() => text} /><button type="button" className="copy-btn" onClick={() => setEditing(true)}>Modifier</button></div>}
+          </div>
         : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '')}><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
       {m.role === 'assistant' && text && !m.pending && <div className="msg-actions"><CopyButton get={() => text} /></div>}
     </article>

@@ -25,7 +25,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 1 | ✅ Recherche plein texte | Chercher dans toutes les conversations (SQLite FTS5), avec surlignage des résultats. | P0 | M |
 | 2 | Épingler et archiver | Épingler les conversations importantes en haut, archiver les anciennes sans les supprimer. | P1 | S |
 | 3 | Dossiers et étiquettes | Ranger les conversations par projet ou par étiquette colorée. | P2 | M |
-| 4 | Modifier et relancer | Éditer un message envoyé et régénérer la réponse à partir de ce point. | P0 | M |
+| 4 | ✅ Modifier et relancer | Éditer un message envoyé et régénérer la réponse à partir de ce point. | P0 | M |
 | 5 | Régénérer une réponse | Bouton « Régénérer », avec navigation entre les variantes (1/3, 2/3…). | P1 | M |
 | 6 | Branches de conversation | Créer une branche depuis n'importe quel message pour explorer une autre piste. | P2 | L |
 | 7 | ✅ Copier et exporter | Copier un message en Markdown ; exporter une conversation en Markdown ou JSON (PDF : à venir). | P0 | S |

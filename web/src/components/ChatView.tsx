@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as api from '../api.ts';
 import { readSSE } from '../sse.ts';
-import { applyEvent, fromStored, type UiMessage } from '../chatState.ts';
+import { applyEvent, fromStored, truncateAtUser, withText, type UiMessage } from '../chatState.ts';
 import { MessageItem } from './MessageItem.tsx';
 import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
@@ -21,6 +21,8 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   const toggleSpeak = (on: boolean) => { setAutoSpeak(on); if (!on) voice.cancelSpeak(); try { localStorage.setItem('marion.speak', on ? '1' : '0'); } catch { /* storage unavailable */ } };
   const abort = useRef<AbortController | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
+  const latest = useRef(messages); // read synchronously in send(), to restore on failure
+  latest.current = messages;
 
   useEffect(() => {
     api.getConversation(id).then(({ conversation, messages }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); })
@@ -32,19 +34,21 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
 
   const refresh = () => { onTitle().catch(() => {}); };
 
-  async function send(content: string | ContentPart[]): Promise<boolean> {
+  async function send(content: string | ContentPart[], editIndex?: number): Promise<boolean> {
     voice.cancelSpeak();
     let spoken = '';
     const ac = new AbortController();
     abort.current = ac;
     setBusy(true);
-    setMessages((m) => [...m, { id: `local-${crypto.randomUUID()}`, conversationId: id, role: 'user', content, createdAt: new Date().toISOString() }]);
+    const before = latest.current;
+    const user: UiMessage = { id: `local-${crypto.randomUUID()}`, conversationId: id, role: 'user', content, createdAt: new Date().toISOString() };
+    setMessages([...(editIndex === undefined ? before : truncateAtUser(before, editIndex)), user]);
     let res: Response;
     try {
-      res = await api.sendMessage(id, content, model, ac.signal);
+      res = await api.sendMessage(id, content, model, ac.signal, editIndex);
     } catch (e) {
-      // failed before streaming: drop the optimistic message, show the error, give the text back to the composer
-      setMessages((m) => applyEvent(m.slice(0, -1), { type: 'error', message: (e as Error).message }));
+      // failed before streaming (the server changed nothing): restore the previous messages, show the error, give the text back
+      setMessages(applyEvent(before, { type: 'error', message: (e as Error).message }));
       setBusy(false);
       return false;
     }
@@ -65,6 +69,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
     return true;
   }
 
+  let userIndex = -1;
   return (
     <>
       {!readOnly && <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy} onModels={setModels} />
@@ -76,7 +81,10 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
       </div>}
       <div className="messages" role="log" aria-live="polite">
         {messages.length === 0 && <div className="empty"><h2>Bonjour, je suis Marion.</h2><p>Dites-moi ce dont vous avez besoin.</p></div>}
-        {messages.map((m) => <MessageItem key={m.id} m={m} />)}
+        {messages.map((m) => {
+          const index = m.role === 'user' ? ++userIndex : -1;
+          return <MessageItem key={m.id} m={m} onEdit={index >= 0 && !busy && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
+        })}
         <div ref={bottom} />
       </div>
       {!readOnly && <Composer busy={busy} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send} onStop={() => abort.current?.abort()} />}

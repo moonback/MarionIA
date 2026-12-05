@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { applyEvent, fromStored, type UiMessage } from '../src/chatState.ts';
+import { applyEvent, fromStored, truncateAtUser, withText, type UiMessage } from '../src/chatState.ts';
 import type { AgentEvent, StoredMessage } from '../../server/src/types.ts';
 
 const userMsg = (content: string): UiMessage => ({ id: 'u', conversationId: 'c', role: 'user', content, createdAt: '' });
@@ -50,4 +50,19 @@ test('done marks tool runs still running as interrupted', () => {
   let m: UiMessage[] = [];
   for (const e of [toolCall('t1', 'recall'), { type: 'done', reason: 'aborted' } as AgentEvent]) m = applyEvent(m, e);
   expect(m[0].toolRuns![0]).toMatchObject({ status: 'error', result: 'interrompu' });
+});
+
+test('truncateAtUser keeps everything before the n-th user message', () => {
+  const a = (c: string): UiMessage => ({ ...userMsg(c), role: 'assistant' });
+  const m = [userMsg('q0'), a('r0'), userMsg('q1'), a('r1')];
+  expect(truncateAtUser(m, 1).map((x) => x.content)).toEqual(['q0', 'r0']);
+  expect(truncateAtUser(m, 0)).toEqual([]);
+  expect(truncateAtUser(m, 5)).toBe(m);
+});
+
+test('withText replaces text and keeps images', () => {
+  const img = { type: 'image_url' as const, image_url: { url: 'data:image/png;base64,x' } };
+  expect(withText('old', 'new')).toBe('new');
+  expect(withText([{ type: 'text', text: 'old' }, img], 'new')).toEqual([{ type: 'text', text: 'new' }, img]);
+  expect(withText([{ type: 'text', text: 'old' }], 'new')).toBe('new');
 });
