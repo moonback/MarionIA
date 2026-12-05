@@ -97,7 +97,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
     setError(null);
   }, []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (diagnosticMode?: 'minimal') => {
     if (status !== 'idle' && status !== 'error') return;
     stopping.current = false; setError(null); setStatus('connecting');
     inputTranscript.current = ''; outputTranscript.current = '';
@@ -123,8 +123,8 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       await ctx.resume();
       log('audio_context.resumed', { sampleRate: ctx.sampleRate, state: ctx.state });
       log('token.request.start');
-      const session = await api.createVoiceSession(conversationId) as SetupResponse;
-      log('token.request.success', { model: session.setup?.model ?? 'unknown', setupKeys: Object.keys(session.setup ?? {}), serverDiagnosticId: session.diagnosticId ?? null });
+      const session = await api.createVoiceSession(conversationId, diagnosticMode) as SetupResponse;
+      log('token.request.success', { model: session.setup?.model ?? 'unknown', setupKeys: Object.keys(session.setup ?? {}), diagnosticMode: diagnosticMode ?? 'normal', serverDiagnosticId: session.diagnosticId ?? null });
       log('microphone.request.start');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       log('microphone.acquired', {
