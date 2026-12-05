@@ -21,16 +21,16 @@ export function TasksPage() {
   const overdue = (t: Task) => !t.done && !!t.dueAt && new Date(t.dueAt.length === 10 ? t.dueAt + 'T23:59:59' : t.dueAt).getTime() < Date.now();
 
   return (
-    <div className="tasks-page">
+    <div className="tasks-page task-manager-page">
       {error && <div className="banner" role="alert">{error}</div>}
-      <form className="memory-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+      <form className="memory-add task-create" aria-label="Ajouter une tâche" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nouvelle tâche…" aria-label="Nouvelle tâche" />
         <input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Échéance" />
         <button type="submit" disabled={!title.trim()}>Ajouter</button>
       </form>
-      <label><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Afficher les tâches faites</label>
+      <label className="task-show-done"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Afficher les tâches faites</label>
       {items.length === 0 && <p className="empty">Aucune tâche.</p>}
-      <ul className="memory-list">
+      <ul className="memory-list task-list">
         {items.map((t) => (
           <li key={t.id}>
             <label>
