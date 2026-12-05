@@ -21,6 +21,7 @@ type Props = {
 
 export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useTheme();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
