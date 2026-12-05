@@ -87,7 +87,7 @@ export function FilesPage() {
       <Dialog open={!!selected} title={selected?.name ?? "Aperçu du fichier"} description={selected ? `${size(selected.size)} · ${selected.path}` : undefined} onClose={() => setSelected(null)}
         actions={selected && <><a className="secondary" href={api.fileUrl(selected.path)} target="_blank" rel="noreferrer">Ouvrir dans un nouvel onglet</a><a className="primary" href={api.fileUrl(selected.path, true)}>Télécharger</a></>}>
         {selected && (IMAGE.test(selected.name) ? <div className="file-preview-image"><img src={api.fileUrl(selected.path)} alt={selected.name} /></div>
-          : TEXT.test(selected.name) ? <div className="file-preview-text"><pre>{text ?? 'Chargement de l’aperçu…'}</pre>{text?.endsWith('\\n…') && <small>Aperçu limité aux {PREVIEW_LIMIT.toLocaleString('fr-FR')} premiers caractères.</small>}</div>
+          : TEXT.test(selected.name) ? <div className="file-preview-text"><pre>{text ?? 'Chargement de l’aperçu…'}</pre>{text?.endsWith('\n…') && <small>Aperçu limité aux {PREVIEW_LIMIT.toLocaleString('fr-FR')} premiers caractères.</small>}</div>
           : <p className="empty">Aucun aperçu disponible pour ce type de fichier. Tu peux ouvrir ou télécharger le fichier.</p>)}
       </Dialog>
     </div>
