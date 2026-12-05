@@ -1,6 +1,6 @@
 # Marion
 
-Agent IA personnel local (React + Fastify, Node 24). Tout tourne sur ta machine ; seules les requêtes au modèle partent vers OpenRouter.
+Agent IA personnel local (React + Fastify, Node 24). Tout tourne sur ta machine ; les requêtes de chat passent par OpenRouter et les sessions vocales par Gemini Live.
 
 Fonctionnalités prévues : voir [ROADMAP.md](ROADMAP.md).
 
@@ -12,12 +12,14 @@ Fonctionnalités prévues : voir [ROADMAP.md](ROADMAP.md).
 
 - Node.js 24 (le serveur exécute le TypeScript directement).
 - Un compte OpenRouter.
+- Une clé Google AI Studio pour le mode conversation vocale (facultative).
 
 ## Obtenir une clé OpenRouter
 
 1. Crée un compte sur <https://openrouter.ai> et ajoute un peu de crédit.
 2. Crée une clé dans « Keys ».
 3. Copie `.env.example` en `.env` et renseigne `OPENROUTER_API_KEY=...`. La clé reste côté serveur et n'est jamais envoyée au navigateur.
+4. Pour la conversation vocale, renseigne aussi `GEMINI_API_KEY=...` avec une clé Google AI Studio. Cette clé reste côté serveur ; Marion ne l'exige pas au démarrage.
 
 Variables optionnelles : `MARION_PORT` (défaut 3737), `MARION_DATA_DIR` (défaut `./data`).
 
@@ -61,6 +63,14 @@ powershell -ExecutionPolicy Bypass -File C:\chemin\vers\MarionIA\scripts\uninsta
 ## Installer l'application (PWA)
 
 Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » > « Installer Marion » (Edge) ou l'icône d'installation dans la barre d'adresse (Chrome).
+
+## Conversation vocale
+
+Dans une conversation, clique sur **Conversation vocale** pour parler à Marion en continu. Le microphone est converti en PCM mono 16 kHz ; Gemini Live renvoie de l'audio PCM 24 kHz. La détection automatique des tours permet les interruptions (barge-in), et les transcriptions des deux côtés sont enregistrées dans l'historique.
+
+Le backend demande à Google un jeton Live éphémère à usage unique, limité à `gemini-3.8-live` et à la configuration de la session. Le navigateur reçoit ce jeton temporaire, jamais `GEMINI_API_KEY`, puis se connecte directement à Google pour réduire la latence. Le jeton permet de démarrer une session pendant une minute et reste valable au maximum 30 minutes. Une nouvelle session nécessite de relancer le mode vocal.
+
+Les outils intégrés autorisés par la persona sont disponibles, à l'exception de ceux qui demandent une approbation. Les serveurs MCP et les outils soumis à confirmation sont exclus du mode vocal tant qu'une validation explicite n'est pas disponible dans cette interface. La facturation Gemini est indépendante du plafond OpenRouter et apparaît sur le compte Google.
 
 ## Outils
 

@@ -383,3 +383,10 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 
 /* Ready-made routines above the job form */
 .routines { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+
+/* Live voice conversation */
+.live-voice-btn { border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 12px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.live-voice-btn.active { border-color: var(--accent); background: var(--accent); color: white; }
+.live-voice-btn:disabled { opacity: .6; cursor: wait; }
+.live-voice-error { flex-basis: 100%; color: var(--danger, #c33); font-size: 12px; }
+@media (max-width: 760px) { .live-voice-btn { order: 2; } .live-voice-error { order: 3; } }

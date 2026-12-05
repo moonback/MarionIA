@@ -93,3 +93,10 @@ export const listFiles = (dir = '') => fetch('/api/files?dir=' + encodeURICompon
 export const fileUrl = (path: string, download = false) => `/api/files/raw?path=${encodeURIComponent(path)}${download ? '&download=1' : ''}`;
 export const renameFile = (from: string, to: string) => fetch('/api/files/rename', send('POST', { from, to })).then((r) => json<{ path: string }>(r));
 export const deleteFile = (path: string) => fetch('/api/files?path=' + encodeURIComponent(path), send('DELETE')).then((r) => json<void>(r));
+
+export const createVoiceSession = (conversationId: string) =>
+  fetch('/api/voice/session', send('POST', { conversationId })).then((r) => json<{ token: string; model: string; setup: Record<string, unknown>; expiresInSeconds: number; diagnosticId?: string }>(r));
+export const saveVoiceTranscript = (conversationId: string, role: 'user' | 'assistant', text: string) =>
+  fetch('/api/voice/transcript', send('POST', { conversationId, role, text })).then((r) => json<{ id: string; createdAt: string }>(r));
+export const executeVoiceTool = (conversationId: string, id: string, name: string, args: Record<string, unknown>) =>
+  fetch('/api/voice/tool', send('POST', { conversationId, id, name, args })).then((r) => json<{ result: string; isError: boolean }>(r));

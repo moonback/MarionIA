@@ -22,15 +22,17 @@ async function main() {
   const bus = new EventBus();
   const client = createOpenRouterClient({ apiKey: cfg.apiKey });
   const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
-  // La tâche planifiée n'a pas de console: journal aussi dans marion.log.
   const file = createWriteStream(join(cfg.dataDir, 'marion.log'), { flags: 'a' });
   const logger = { stream: { write: (m: string) => { process.stdout.write(m); file.write(m); } } };
   const backupDir = join(cfg.dataDir, 'backups');
   const mcp = new McpManager();
   void mcp.sync(getSettings(db).mcpServers);
   process.on('exit', () => mcp.stopAll());
-  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(0)); // so 'exit' runs and the MCP servers stop
-  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, webDist: existsSync(webDist) ? webDist : undefined }, logger);
+  for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(0));
+  const app = buildApp({
+    db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey,
+    webDist: existsSync(webDist) ? webDist : undefined,
+  }, logger);
   await app.listen({ host: '127.0.0.1', port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });

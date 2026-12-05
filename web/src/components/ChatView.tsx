@@ -8,6 +8,7 @@ import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
 import { MemorySuggestions } from './MemorySuggestions.tsx';
 import { useVoice } from '../hooks/useVoice.ts';
+import { useLiveVoice } from '../hooks/useLiveVoice.ts';
 import { toSpeechText } from '../speech.ts';
 import { download, fileName, toMarkdown } from '../exportChat.ts';
 import type { ContentPart, ModelInfo } from '../../../server/src/types.ts';
@@ -25,6 +26,10 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   const [personas, setPersonas] = useState<Persona[]>([]);
   useEffect(() => { api.listPersonas().then(setPersonas).catch(() => {}); }, [id]);
   const voice = useVoice();
+  const live = useLiveVoice({ conversationId: id, onTranscript: (role, text) => setMessages((current) => [...current, {
+    id: `live-${crypto.randomUUID()}`, conversationId: id, role, content: text, createdAt: new Date().toISOString(),
+  }]) });
+  const liveActive = live.status === 'connecting' || live.status === 'listening' || live.status === 'speaking';
   const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('marion.speak') === '1'; } catch { return false; } });
   const toggleSpeak = (on: boolean) => { setAutoSpeak(on); if (!on) voice.cancelSpeak(); try { localStorage.setItem('marion.speak', on ? '1' : '0'); } catch { /* storage unavailable */ } };
   const abort = useRef<AbortController | null>(null);
@@ -35,8 +40,8 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   useEffect(() => {
     api.getConversation(id).then(({ conversation, messages, variants }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); setPersonaId(conversation.personaId); })
       .catch((e: Error) => setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]));
-    return () => { abort.current?.abort(); voice.cancelSpeak(); };
-  }, [id, voice.cancelSpeak]);
+    return () => { abort.current?.abort(); voice.cancelSpeak(); live.stop(); };
+  }, [id, voice.cancelSpeak, live.stop]);
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [messages]);
 
@@ -44,6 +49,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
 
   /** content null regenerates the last answer. */
   async function send(content: string | ContentPart[] | null, editIndex?: number): Promise<boolean> {
+    if (liveActive) return false;
     voice.cancelSpeak();
     let spoken = '';
     const ac = new AbortController();
@@ -96,10 +102,16 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   let userIndex = -1;
   return (
     <>
-      {!readOnly && <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy} onModels={setModels} />
+      {!readOnly && <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy || liveActive} onModels={setModels} />
+        <button type="button" className={'live-voice-btn' + (liveActive ? ' active' : '')}
+          disabled={busy || live.status === 'connecting'} onClick={() => liveActive ? (live.stop(), window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250)) : void live.start()}
+          aria-pressed={liveActive}>
+          {live.status === 'connecting' ? 'Connexion vocale…' : live.status === 'listening' ? 'Arrêter la voix' : live.status === 'speaking' ? 'Marion parle · Arrêter' : 'Conversation vocale'}
+        </button>
+        {live.error && <span className="live-voice-error" role="alert">{live.error}</span>}
         {personas.length > 0 && (
           <label className="persona-pick">Persona
-            <select value={personaId ?? ''} disabled={busy} onChange={(e) => choosePersona(e.target.value ? Number(e.target.value) : null)}>
+            <select value={personaId ?? ''} disabled={busy || liveActive} onChange={(e) => choosePersona(e.target.value ? Number(e.target.value) : null)}>
               <option value="">Marion (par défaut)</option>
               {personas.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
@@ -107,8 +119,8 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
         )}
         {voice.canSpeak && <label className="speak-toggle"><input type="checkbox" checked={autoSpeak} onChange={(e) => toggleSpeak(e.target.checked)} /> Lecture vocale</label>}
         {messages.length > 0 && <div className="export">
-          <button type="button" className="copy-btn" disabled={busy} onClick={() => download(fileName(title) + '.md', toMarkdown(title, messages), 'text/markdown')}>Exporter .md</button>
-          <button type="button" className="copy-btn" disabled={busy} onClick={() => download(fileName(title) + '.json', JSON.stringify({ title, model, messages }, null, 2), 'application/json')}>JSON</button>
+          <button type="button" className="copy-btn" disabled={busy || liveActive} onClick={() => download(fileName(title) + '.md', toMarkdown(title, messages), 'text/markdown')}>Exporter .md</button>
+          <button type="button" className="copy-btn" disabled={busy || liveActive} onClick={() => download(fileName(title) + '.json', JSON.stringify({ title, model, messages }, null, 2), 'application/json')}>JSON</button>
         </div>}
       </div>}
       <div className="messages" role="log" aria-live="polite">
@@ -116,9 +128,9 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
         {messages.map((m) => {
           const index = m.role === 'user' ? ++userIndex : -1;
           return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)}
-            onEdit={index >= 0 && !busy && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
+            onEdit={index >= 0 && !busy && !liveActive && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
         })}
-        {!readOnly && !busy && messages.at(-1)?.role === 'assistant' && messages.some((m) => m.role === 'user') && (
+        {!readOnly && !busy && !liveActive && messages.at(-1)?.role === 'assistant' && messages.some((m) => m.role === 'user') && (
           <div className="variant-bar">
             {variants.count > 1 && (
               <span className="variant-nav" role="group" aria-label="Variantes de la réponse">
@@ -134,7 +146,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
         <div ref={bottom} />
       </div>
       <PlanPanel steps={latestPlan(messages)} />
-      {!readOnly && <Composer busy={busy} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send} onStop={() => abort.current?.abort()} />}
+      {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else abort.current?.abort(); }} />}
     </>
   );
 }

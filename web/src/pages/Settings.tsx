@@ -40,6 +40,73 @@ export function SettingsPage() {
       </label>
       <div>Modèle par défaut <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}</div>
       <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
+      <fieldset className="confirm-tools voice-settings">
+        <legend>Conversation vocale (Gemini Live)</legend>
+        <label>Modèle vocal
+          <select value={s.liveVoiceModel} onChange={(e) => set('liveVoiceModel', e.target.value as Settings['liveVoiceModel'])}>
+            <option value="gemini-3.8-live">Gemini 3.8 Live</option>
+            <option value="gemini-4-live">Gemini 4 Live</option>
+          </select>
+          <small>Gemini 4 Live utilise le mode rapide par défaut. Les paramètres de réflexion avancée ne sont pas activés.</small>
+          {err('liveVoiceModel')}
+        </label>
+        <label>Voix de Marion
+          <select value={s.liveVoiceName} onChange={(e) => set('liveVoiceName', e.target.value)}>
+            <option value="Zephyr">Zephyr</option>
+            <option value="Puck">Puck</option>
+            <option value="Charon">Charon</option>
+            <option value="Kore">Kore</option>
+            <option value="Fenrir">Fenrir</option>
+            <option value="Leda">Leda</option>
+            <option value="Orus">Orus</option>
+            <option value="Aoede">Aoede</option>
+            <option value="Callirrhoe">Callirrhoe</option>
+            <option value="Autonoe">Autonoe</option>
+            <option value="Enceladus">Enceladus</option>
+            <option value="Iapetus">Iapetus</option>
+            <option value="Umbriel">Umbriel</option>
+            <option value="Algieba">Algieba</option>
+            <option value="Despina">Despina</option>
+            <option value="Erinome">Erinome</option>
+            <option value="Algenib">Algenib</option>
+            <option value="Rasalgethi">Rasalgethi</option>
+            <option value="Laomedeia">Laomedeia</option>
+            <option value="Achernar">Achernar</option>
+            <option value="Alnilam">Alnilam</option>
+            <option value="Schedar">Schedar</option>
+            <option value="Gacrux">Gacrux</option>
+            <option value="Pulcherrima">Pulcherrima</option>
+            <option value="Achird">Achird</option>
+            <option value="Zubenelgenubi">Zubenelgenubi</option>
+            <option value="Vindemiatrix">Vindemiatrix</option>
+            <option value="Sadachbia">Sadachbia</option>
+            <option value="Sadaltager">Sadaltager</option>
+            <option value="Sulafat">Sulafat</option>
+          </select>
+          <small>Choisit la voix utilisée pour les réponses audio.</small>
+          {err('liveVoiceName')}
+        </label>
+        <label>Temps de silence avant la réponse : {s.voiceSilenceDurationMs} ms
+          <input type="range" min={250} max={2000} step={50} value={s.voiceSilenceDurationMs}
+            onChange={(e) => set('voiceSilenceDurationMs', Number(e.target.value))} />
+          <small>Une valeur courte rend Marion plus réactive ; une valeur longue lui laisse davantage de temps pour détecter la fin de ta phrase.</small>
+          {err('voiceSilenceDurationMs')}
+        </label>
+        <label>Sensibilité au début de la parole
+          <select value={s.voiceStartSensitivity} onChange={(e) => set('voiceStartSensitivity', e.target.value as Settings['voiceStartSensitivity'])}>
+            <option value="LOW">Faible — ignore davantage les bruits faibles</option>
+            <option value="HIGH">Élevée — détecte les voix plus discrètes</option>
+          </select>
+          {err('voiceStartSensitivity')}
+        </label>
+        <label>Sensibilité à la fin de la parole
+          <select value={s.voiceEndSensitivity} onChange={(e) => set('voiceEndSensitivity', e.target.value as Settings['voiceEndSensitivity'])}>
+            <option value="LOW">Faible — tolère les pauses</option>
+            <option value="HIGH">Élevée — termine plus vite le tour de parole</option>
+          </select>
+          {err('voiceEndSensitivity')}
+        </label>
+      </fieldset>
       <label>Modèle d'embeddings (recherche par le sens dans la mémoire)
         <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
           placeholder="vide = recherche par mots seulement" aria-invalid={!!errors.embeddingModel} />
