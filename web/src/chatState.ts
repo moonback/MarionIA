@@ -1,4 +1,5 @@
 import type { AgentEvent, StoredMessage } from '../../server/src/types.ts';
+import type { PlanStep } from '../../server/src/tools/plan.ts';
 import { parseFileBlock } from './files.ts';
 
 export type ToolRun = { id: string; name: string; args: unknown; status: 'running' | 'done' | 'error'; result?: string; awaiting?: boolean };
@@ -74,4 +75,25 @@ export function withText(content: StoredMessage['content'], text: string): Store
   if (typeof content === 'string') return text;
   const kept = content.filter((p) => p.type === 'image_url' || parseFileBlock(p.text));
   return kept.length ? [...(text ? [{ type: 'text' as const, text }] : []), ...kept] : text;
+}
+
+const isStep = (s: unknown): s is PlanStep =>
+  typeof (s as PlanStep)?.text === 'string' && ['todo', 'doing', 'done'].includes((s as PlanStep)?.status);
+
+/** Steps of an update_plan run, or null when it is not a plan or was rejected. */
+export function planOf(run: ToolRun): PlanStep[] | null {
+  if (run.name !== 'update_plan' || run.status === 'error' || run.result?.startsWith('Erreur')) return null;
+  const steps = (run.args as { steps?: unknown } | null)?.steps;
+  return Array.isArray(steps) && steps.length > 0 && steps.every(isStep) ? steps : null;
+}
+
+/** The latest plan Marion showed since the user's last message: a new request starts without one. */
+export function latestPlan(messages: UiMessage[]): PlanStep[] | null {
+  for (let i = messages.length - 1; i >= 0 && messages[i].role !== 'user'; i--) {
+    for (const run of [...(messages[i].toolRuns ?? [])].reverse()) {
+      const steps = planOf(run);
+      if (steps) return steps;
+    }
+  }
+  return null;
 }

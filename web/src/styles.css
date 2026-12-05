@@ -368,3 +368,15 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .memory-suggest p { margin: 0; color: var(--muted); font-size: 13px; }
 .memory-suggest label { display: flex; align-items: center; gap: 8px; }
 .memory-suggest input:not([type]) { flex: 1; }
+
+/* Agent plan */
+.plan-line { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.plan-panel { margin: 0 24px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 13px; max-height: 40vh; overflow: auto; }
+.plan-panel summary { display: flex; gap: 8px; padding: 8px 12px; cursor: pointer; font-weight: 600; }
+.plan-panel ol { list-style: none; margin: 0; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+.plan-panel li.done { color: var(--muted); text-decoration: line-through; }
+.plan-panel li.doing { font-weight: 600; }
+.plan-mark { display: inline-block; width: 1.2em; color: var(--accent-text); }
+.plan-panel li.done .plan-mark { color: var(--success); }
+@media (max-width: 760px) { .plan-panel { margin-inline: 14px; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

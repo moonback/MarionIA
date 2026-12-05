@@ -70,6 +70,7 @@ Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » 
 - Tâches : `task_add`, `task_list`, `task_complete`
 - Tâches planifiées : `schedule_job`, `cancel_job`, `list_jobs`
 - Notifications : `notify`
+- Plan : `update_plan` (le plan des tâches en plusieurs étapes, coché au fil de l'exécution au-dessus du champ de saisie)
 
 ### Serveurs MCP
 

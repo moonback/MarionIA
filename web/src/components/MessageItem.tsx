@@ -2,7 +2,7 @@ import { isValidElement, useRef, useState, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
-import type { UiMessage } from '../chatState.ts';
+import { planOf, type UiMessage } from '../chatState.ts';
 import { ToolCard } from './ToolCard.tsx';
 import { parseFileBlock } from '../files.ts';
 
@@ -63,7 +63,11 @@ export function MessageItem({ m, onEdit, onDecide }: { m: UiMessage; onEdit?(tex
   }
   return (
     <article className={'msg ' + m.role}>
-      {m.toolRuns?.map((t) => <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} />)}
+      {m.toolRuns?.map((t) => {
+        const steps = planOf(t); // the plan itself is shown above the composer: here, one line per update
+        return steps ? <div key={t.id} className="plan-line">📋 Plan mis à jour · {steps.filter((s) => s.status === 'done').length}/{steps.length}</div>
+          : <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} />;
+      })}
       {m.role === 'user'
         ? <div className="bubble-wrap">
             {docs.length > 0 && <div className="bubble-files">{docs.map((d, i) => <span key={i} className="file-chip"><span aria-hidden>📄</span><span className="file-name">{d}</span></span>)}</div>}

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import * as api from '../api.ts';
 import { readSSE } from '../sse.ts';
-import { applyEvent, fromStored, truncateAtUser, withText, type UiMessage } from '../chatState.ts';
+import { applyEvent, fromStored, latestPlan, truncateAtUser, withText, type UiMessage } from '../chatState.ts';
+import type { PlanStep } from '../../../server/src/tools/plan.ts';
 import { MessageItem } from './MessageItem.tsx';
 import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
@@ -132,7 +133,27 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
         )}
         <div ref={bottom} />
       </div>
+      <PlanPanel steps={latestPlan(messages)} />
       {!readOnly && <Composer busy={busy} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send} onStop={() => abort.current?.abort()} />}
     </>
+  );
+}
+
+const MARK = { done: '✓', doing: '◐', todo: '○' } as const;
+
+/** Marion's current plan, ticked as she goes. */
+function PlanPanel({ steps }: { steps: PlanStep[] | null }) {
+  if (!steps) return null;
+  const done = steps.filter((s) => s.status === 'done').length;
+  return (
+    <details className="plan-panel" open={done < steps.length || undefined}>
+      <summary>Plan de Marion <span className="tool-status">{done === steps.length ? 'terminé' : `${done}/${steps.length}`}</span></summary>
+      <ol>
+        {steps.map((s, i) => (
+          <li key={i} className={s.status}><span className="plan-mark" aria-hidden>{MARK[s.status]}</span> {s.text}
+            <span className="sr-only">{s.status === 'done' ? ' (fait)' : s.status === 'doing' ? ' (en cours)' : ' (à faire)'}</span></li>
+        ))}
+      </ol>
+    </details>
   );
 }

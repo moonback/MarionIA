@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { applyEvent, fromStored, truncateAtUser, withText, type UiMessage } from '../src/chatState.ts';
+import { applyEvent, fromStored, latestPlan, truncateAtUser, withText, type UiMessage } from '../src/chatState.ts';
 import type { AgentEvent, StoredMessage } from '../../server/src/types.ts';
 
 const userMsg = (content: string): UiMessage => ({ id: 'u', conversationId: 'c', role: 'user', content, createdAt: '' });
@@ -79,4 +79,22 @@ test('approval marks the run as awaiting until its result or the end of the run'
   expect(applyEvent(m, toolResult('t1', 'Refusé', true))[1].toolRuns?.[0]).toMatchObject({ status: 'error', awaiting: false });
   m = applyEvent(m, { type: 'done', reason: 'aborted' });
   expect(m[1].toolRuns?.[0]).toMatchObject({ result: 'interrompu', awaiting: false });
+});
+
+test('latestPlan: the last valid plan of the current turn', () => {
+  const plan = (id: string, steps: unknown, result?: string) => ({ id, name: 'update_plan', args: { steps }, status: 'done' as const, result });
+  const a = [{ text: 'Chercher', status: 'done' }, { text: 'Résumer', status: 'doing' }];
+  const b = [{ text: 'Chercher', status: 'done' }, { text: 'Résumer', status: 'done' }];
+  const assistant = (toolRuns: UiMessage['toolRuns']): UiMessage => ({ id: 'a', conversationId: 'c', role: 'assistant', content: '', createdAt: '', toolRuns });
+  expect(latestPlan([userMsg('q')])).toBeNull();
+  expect(latestPlan([userMsg('q'), assistant([plan('1', a)]), assistant([plan('2', b), plan('3', [{ text: 'x', status: 'fini' }])])])).toEqual(b);
+  expect(latestPlan([userMsg('q'), assistant([plan('1', a), plan('2', b, 'Erreur : étape 1')])])).toEqual(a);
+  expect(latestPlan([userMsg('q'), assistant([plan('1', a)]), userMsg('autre chose')])).toBeNull();
+  // reloaded from the database
+  const stored: StoredMessage[] = [
+    { id: 'u', conversationId: 'c', role: 'user', content: 'q', createdAt: '' },
+    { id: 'a', conversationId: 'c', role: 'assistant', content: '', createdAt: '', toolCalls: [{ id: 't', type: 'function', function: { name: 'update_plan', arguments: JSON.stringify({ steps: a }) } }] },
+    { id: 'r', conversationId: 'c', role: 'tool', content: 'Plan affiché : 1/2 étapes faites.', toolCallId: 't', createdAt: '' },
+  ];
+  expect(latestPlan(fromStored(stored))).toEqual(a);
 });
