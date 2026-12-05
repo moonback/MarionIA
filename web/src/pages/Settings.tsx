@@ -125,6 +125,12 @@ export function SettingsPage() {
         <small>Par défaut : le modèle par défaut.</small>
         {err('telegramModel')}
       </div>
+      <label>Modèle de transcription des messages vocaux
+        <input value={s.telegramTranscriptionModel} onChange={(e) => set('telegramTranscriptionModel', e.target.value.trim())}
+          placeholder="vide = messages vocaux désactivés" aria-invalid={!!errors.telegramTranscriptionModel} />
+        {err('telegramTranscriptionModel')}
+        <small>Identifiant OpenRouter d'un modèle qui accepte l'audio (format OGG). La transcription est facturée et comptée dans le plafond journalier.</small>
+      </label>
       <TelegramSettings version={version} />
       </section>
       <section id="settings-advanced" className="settings-section"><h2>Modèles et coûts</h2>

@@ -3,7 +3,8 @@ import type { InlineKeyboard, TelegramApi, TgUpdate } from '../src/telegram/api.
 export type Sent = { method: string; chatId?: number; messageId?: number; text?: string; html?: boolean; keyboard?: InlineKeyboard | null; id?: string };
 
 /** Records every Telegram call; message ids count from 100. */
-export function fakeTelegram(o: { failHtml?: boolean } = {}) {
+/** files: file_id -> content, served by getFile / downloadFile. */
+export function fakeTelegram(o: { failHtml?: boolean; files?: Record<string, Uint8Array> } = {}) {
   const sent: Sent[] = [];
   let next = 100;
   const api: TelegramApi = {
@@ -21,8 +22,17 @@ export function fakeTelegram(o: { failHtml?: boolean } = {}) {
     },
     async sendChatAction(chatId) { sent.push({ method: 'sendChatAction', chatId }); },
     async answerCallbackQuery(id, text) { sent.push({ method: 'answerCallbackQuery', id, text }); },
-    async getFile() { return { file_path: 'x' }; },
-    async downloadFile() { return new Uint8Array(); },
+    async getFile(fileId) {
+      const f = o.files?.[fileId];
+      if (!f) throw new Error(`fichier inconnu ${fileId}`);
+      return { file_path: `files/${fileId}`, file_size: f.byteLength };
+    },
+    async downloadFile(path, max) {
+      const f = o.files?.[path.slice('files/'.length)];
+      if (!f) throw new Error('introuvable');
+      if (f.byteLength > max) throw new Error('Fichier trop volumineux');
+      return f;
+    },
   };
   /** Messages as the user sees them now: last text of each message id. */
   const screen = () => {

@@ -161,10 +161,9 @@ test('falls back to plain text when Telegram refuses the HTML', async () => {
   expect(tg.screen()).toEqual(['Bonjour **Marie**']);
 });
 
-test('photos without text get a polite answer for now; unknown commands too', async () => {
+test('unknown commands get a hint', async () => {
   paired();
   const { bridge, tg } = setup();
-  await bridge.handle(textUpdate(ME, '', { text: undefined, photo: [{ file_id: 'p', width: 1, height: 1 }] }));
   await bridge.handle(textUpdate(ME, '/xyz'));
-  expect(tg.screen()).toEqual(['Pour l’instant, je ne lis que les messages texte.', 'Commande inconnue. /aide pour la liste.']);
+  expect(tg.screen()).toEqual(['Commande inconnue. /aide pour la liste.']);
 });

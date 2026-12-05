@@ -31,6 +31,8 @@ export type Settings = {
   telegramChats: TelegramChat[];
   /** Model for new Telegram conversations; empty = defaultModel. */
   telegramModel: string;
+  /** OpenRouter model that transcribes Telegram voice messages (must accept audio); empty = voice messages off. */
+  telegramTranscriptionModel: string;
 };
 
 /** Added only by pairing (a one-time code); the settings page may only remove entries or toggle notify. */
@@ -60,6 +62,7 @@ export const DEFAULT_SETTINGS: Settings = {
   telegramEnabled: true,
   telegramChats: [],
   telegramModel: '',
+  telegramTranscriptionModel: '',
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -87,6 +90,8 @@ export type ToolDef = {
   name: string; description: string; parameters: object; autonomousSafe: boolean;
   /** Always waits for approval in a conversation, whatever settings.confirmTools says. */
   confirm?: boolean;
+  /** False hides the tool from the model (e.g. telegram_send without a configured bot). */
+  available?(): boolean;
   run(args: any, ctx: ToolCtx): Promise<unknown>;
 };
 export type AgentEvent =

@@ -6,10 +6,12 @@ import { webTools } from './web.ts';
 import { notifyTools } from './notify.ts';
 import { jobTools } from './jobs.ts';
 import { planTools } from './plan.ts';
+import { telegramTools } from './telegram.ts';
 
 // Later tasks push their tools here.
-export const registry: ToolDef[] = [...memoryTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools];
+export const registry: ToolDef[] = [...memoryTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools, ...telegramTools];
 
 export function buildToolset(mode: 'interactive' | 'autonomous'): ToolDef[] {
-  return mode === 'autonomous' ? registry.filter((t) => t.autonomousSafe) : [...registry];
+  const ready = registry.filter((t) => t.available?.() ?? true);
+  return mode === 'autonomous' ? ready.filter((t) => t.autonomousSafe) : ready;
 }

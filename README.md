@@ -86,7 +86,11 @@ Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse
 
 - Les outils sensibles (`file_write`, `schedule_job`, `cancel_job`, `forget`, et la liste des Réglages) demandent ton accord par des boutons **Approuver / Refuser**. Sans réponse en 10 minutes, ou après `/stop`, l'action est refusée.
 - Le plafond de coût journalier est vérifié avant chaque message Telegram : une fois atteint, Marion répond sans appeler le modèle.
-- Un seul message traité à la fois par discussion. Pour l'instant, Marion ne lit que le texte (photos, documents et messages vocaux : à venir).
+- Un seul message traité à la fois par discussion.
+- **Photos** : jusqu'à 4 par message (albums regroupés), 5 Mo chacune, si le modèle de la conversation lit les images.
+- **Documents** : PDF, DOCX et fichiers texte (CSV, Markdown, code…) jusqu'à 10 Mo ; le texte est extrait sur ton PC et joint au message, comme dans l'interface.
+- **Messages vocaux** (2 minutes maximum) : choisis dans **Réglages → Telegram** un modèle OpenRouter qui accepte l'audio au format OGG. Marion affiche la transcription puis répond. La transcription est facturée et comptée dans le plafond. Champ vide = messages vocaux désactivés.
+- **Notifications** : les notifications de Marion (résultats des tâches planifiées, outil `notify`, plafond atteint) sont envoyées aux discussions dont la case « Recevoir les notifications » est cochée, 20 par minute au plus. Sous le résultat d'une tâche planifiée, **Continuer ici** reprend cette conversation depuis Telegram.
 - Les messages transitent par les serveurs de Telegram, sans chiffrement de bout en bout.
 - Erreur « Conflit (409) » dans Réglages : une autre instance de Marion utilise le même bot, ou un webhook est configuré sur ce bot.
 
@@ -97,7 +101,7 @@ Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse
 - Mémoire : `remember`, `recall`, `forget` (`recall` cherche par mots-clés et par le sens, avec le modèle d'embeddings choisi dans Réglages ; vide = mots-clés seulement)
 - Tâches : `task_add`, `task_list`, `task_complete`
 - Tâches planifiées : `schedule_job`, `cancel_job`, `list_jobs` (une fois, intervalle, chaque jour ou chaque semaine ; la page « Planifiées » propose des routines prêtes : briefing du matin, revue de la semaine, rappel de tâches)
-- Notifications : `notify`
+- Notifications : `notify`, `telegram_send` (message sur Telegram, disponible quand le bot est actif ; utile dans les routines : « envoie-moi le briefing sur Telegram »)
 - Plan : `update_plan` (le plan des tâches en plusieurs étapes, coché au fil de l'exécution au-dessus du champ de saisie)
 
 ### Serveurs MCP

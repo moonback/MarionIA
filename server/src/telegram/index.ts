@@ -7,6 +7,8 @@ import { createTelegramApi, type TelegramApi } from './api.ts';
 import { createBridge, type Bridge } from './bridge.ts';
 import { Pairing } from './pairing.ts';
 import { startPolling, type PollerStatus } from './poller.ts';
+import { forwardNotifications } from './notifications.ts';
+import { setTelegramSender } from '../tools/telegram.ts';
 
 export type TelegramStatus = {
   configured: boolean; enabled: boolean; bot: { username: string } | null;
@@ -34,6 +36,7 @@ export function createTelegramService(d: TelegramDeps): TelegramService {
   let botError: string | null = null;
   let meTimer: ReturnType<typeof setTimeout> | null = null;
   let generation = 0;
+  let stopForwarding: (() => void) | null = null;
 
   // The username is only for display: keep trying quietly while offline.
   const fetchMe = async (gen: number) => {
@@ -48,6 +51,9 @@ export function createTelegramService(d: TelegramDeps): TelegramService {
     generation++;
     if (meTimer) { clearTimeout(meTimer); meTimer = null; }
     bridge?.abortAll();
+    stopForwarding?.();
+    stopForwarding = null;
+    setTelegramSender(null);
     const p = poller;
     poller = null;
     await p?.stop();
@@ -73,6 +79,12 @@ export function createTelegramService(d: TelegramDeps): TelegramService {
       const gen = generation;
       void fetchMe(gen);
       poller = startPolling({ api, db: d.db, onUpdate: (u) => bridge.handle(u), log: d.log, timeoutSec: d.pollTimeoutSec, now: d.now });
+      stopForwarding = forwardNotifications({ db: d.db, bus: d.bus, api, bridge, log: d.log });
+      setTelegramSender(async (text) => {
+        const chats = getSettings(d.db).telegramChats.filter((c) => c.notify);
+        for (const c of chats) await bridge.sendMarkdown(c.chatId, text);
+        return chats.length;
+      });
       d.log('Telegram : en écoute (long polling).');
     },
     stop,
