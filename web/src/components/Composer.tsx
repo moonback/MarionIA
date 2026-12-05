@@ -129,7 +129,7 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
         </ul>
       )}
       <textarea
-        ref={area} rows={1} value={text} placeholder="Écrire à Marion… (/ pour un prompt favori, glissez un PDF, DOCX ou fichier texte ici)" aria-label="Message"
+        ref={area} rows={1} value={text} placeholder="Écris à Marion… (/ pour un prompt favori, glisse un fichier ici)" aria-label="Message"
         role="combobox" aria-autocomplete="list" aria-expanded={menuOpen} aria-controls={menuOpen ? 'slash-menu' : undefined}
         aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : undefined}
         onChange={(e) => { setText(e.target.value); setDismissed(false); setActive(0); }}
