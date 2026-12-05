@@ -14,17 +14,16 @@ export function UsagePage() {
   const over = u.cap > 0 ? u.today >= u.cap : u.today > 0;
   const pct = u.cap > 0 ? Math.min(100, (u.today / u.cap) * 100) : 100;
   const max = Math.max(...u.byDay.map((d) => d.cost), 1e-9);
-  const slot = (W - 2 * PAD) / u.byDay.length;
+  const slot = u.byDay.length ? (W - 2 * PAD) / u.byDay.length : 0;
+  const firstDay = u.byDay[0]?.day ?? '—';
+  const lastDay = u.byDay[u.byDay.length - 1]?.day ?? '—';
 
   return (
     <div className="memory-page usage-page">
-      <section>
-        <h3>Aujourd'hui</h3>
-        <div className={'gauge' + (over ? ' over' : '')} role="meter" aria-valuemin={0} aria-valuemax={u.cap} aria-valuenow={u.today}
-          aria-label={`Dépense du jour : ${usd(u.today)} sur un plafond de ${usd(u.cap)}`}>
-          <div className="gauge-fill" style={{ width: `${pct}%` }} />
-        </div>
-        <p className="gauge-text">{over ? '⚠ Plafond atteint : ' : ''}{usd(u.today)} / {usd(u.cap)} <small>· total sur 30 jours : {usd(u.total)}</small></p>
+      <section className="usage-overview" aria-label="Résumé de la consommation">
+        <article className="usage-stat"><span className="usage-stat-label">Dépense aujourd'hui</span><strong>{usd(u.today)}</strong><small>{over ? 'Plafond atteint' : 'Dépense de la journée'}</small><div className={'gauge' + (over ? ' over' : '')} role="meter" aria-valuemin={0} aria-valuemax={Math.max(u.cap, u.today, 0.01)} aria-valuenow={u.today} aria-label={`Dépense du jour : ${usd(u.today)} sur un plafond de ${usd(u.cap)}`}><div className="gauge-fill" style={{ width: `${pct}%` }} /></div><span className="usage-limit">{usd(u.today)} / {usd(u.cap)} <small>plafond journalier</small></span></article>
+        <article className="usage-stat"><span className="usage-stat-label">Total sur 30 jours</span><strong>{usd(u.total)}</strong><small>Coût cumulé</small></article>
+        <article className="usage-stat"><span className="usage-stat-label">Modèles utilisés</span><strong>{u.byModel.length}</strong><small>{u.byModel.reduce((n, m) => n + m.calls, 0).toLocaleString('fr-FR')} appels enregistrés</small></article>
       </section>
       <section>
         <h3>Coût par jour (30 jours)</h3>
@@ -41,8 +40,8 @@ export function UsagePage() {
             );
           })}
           <line x1={0} x2={W} y1={H} y2={H} className="axis" />
-          <text x={PAD} y={H + 14} className="axis-label">{u.byDay[0].day}</text>
-          <text x={W - PAD} y={H + 14} textAnchor="end" className="axis-label">{u.byDay[u.byDay.length - 1].day}</text>
+          <text x={PAD} y={H + 14} className="axis-label">{firstDay}</text>
+          <text x={W - PAD} y={H + 14} textAnchor="end" className="axis-label">{lastDay}</text>
         </svg>
         <details>
           <summary>Voir le tableau par jour</summary>

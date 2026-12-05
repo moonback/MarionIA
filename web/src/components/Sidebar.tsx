@@ -4,6 +4,7 @@ import type { SearchHit } from '../../../server/src/conversations.ts';
 import * as api from '../api.ts';
 import { snippetParts } from '../search.ts';
 import { useTheme, type Theme } from '../hooks/useTheme.ts';
+import { Dialog } from './Dialog.tsx';
 
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
 const NEXT_THEME: Record<Theme, Theme> = { auto: 'light', light: 'dark', dark: 'auto' };
@@ -21,7 +22,8 @@ type Props = {
 
 export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
   const asideRef = useRef<HTMLElement>(null);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
+  const [renameText, setRenameText] = useState('');
   const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useTheme();
   const [q, setQ] = useState('');
@@ -29,6 +31,9 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
   const [archives, setArchives] = useState<Conversation[] | null>(null); // null: archive view closed
   const [archivesLoading, setArchivesLoading] = useState(false);
   const [archivesError, setArchivesError] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [goalText, setGoalText] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const loadArchives = async () => {
     setArchivesLoading(true);
     setArchivesError(false);
@@ -90,17 +95,11 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
         {archives && !archivesLoading && !archivesError && <p className="search-empty">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
         {(archives ?? convs).map((c) => (
           <div key={c.id} className={'conv' + (c.id === activeId && page === 'chat' ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')}>
-            {editing === c.id ? (
-              <input
-                className="conv-edit" autoFocus defaultValue={c.title ?? ''} aria-label="Renommer la conversation"
-                onBlur={(e) => { const t = e.target.value.trim(); setEditing(null); if (t && t !== c.title) void update(c.id, { title: t }); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') setEditing(null); }}
-              />
-            ) : (
-              <button className="conv-title" onClick={() => onSelect(c.id)} onDoubleClick={() => setEditing(c.id)} title="Double-clic pour renommer">
-                {c.title ?? 'Nouvelle conversation'}
-              </button>
-            )}
+            <button className="conv-title" onClick={() => onSelect(c.id)} title={c.title ?? 'Nouvelle conversation'}>
+              {c.title ?? 'Nouvelle conversation'}
+            </button>
+            <button type="button" className="icon-btn conv-rename" aria-label="Renommer la conversation" title="Renommer"
+              onClick={() => { setRenameTarget(c); setRenameText(c.title ?? ''); }}>✎</button>
             {!archives && (
               <button className="icon-btn conv-pin" aria-pressed={c.pinned} aria-label={c.pinned ? 'Désépingler' : 'Épingler'} title={c.pinned ? 'Désépingler' : 'Épingler'}
                 onClick={() => void update(c.id, { pinned: !c.pinned })}>📌</button>
@@ -108,7 +107,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
             <button className="icon-btn conv-archive" aria-label={archives ? 'Désarchiver' : 'Archiver'} title={archives ? 'Désarchiver' : 'Archiver'}
               onClick={() => void update(c.id, { archived: !archives })}>{archives ? '↩' : '📦'}</button>
             <button className="icon-btn conv-del" aria-label="Supprimer la conversation"
-              onClick={() => { if (confirm(`Supprimer « ${c.title ?? 'Nouvelle conversation'} » ?`)) { onDelete(c.id); if (archives) setArchives(archives.filter((x) => x.id !== c.id)); } }}>×</button>
+              onClick={() => setDeleteTarget(c)}>×</button>
           </div>
         ))}
       </nav>}
@@ -117,7 +116,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
           {archives ? '← Conversations' : '📦 Archives'}
         </button>
       )}
-      {!collapsed && <button className="new-btn goal-btn" onClick={() => { const g = prompt('Objectif pour Marion :')?.trim(); if (g) onGoal(g); }}>Objectif autonome</button>}
+      {!collapsed && <button className="new-btn goal-btn" onClick={() => { setGoalText(''); setGoalOpen(true); }}>Objectif autonome</button>}
       {jobConvs.length > 0 && !collapsed && (
         <nav className="conv-list" aria-label="Exécutions autonomes">
           <small className="muted">Exécutions autonomes</small>
@@ -136,6 +135,15 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
           {theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐'} Thème : {THEME_LABEL[theme]}
         </button>
       </nav>
+      <Dialog open={goalOpen} title="Lancer un objectif autonome" description="Décris le résultat attendu. Marion exécutera cette tâche et te notifiera à la fin." onClose={() => setGoalOpen(false)} actions={<><button type="button" className="secondary" onClick={() => setGoalOpen(false)}>Annuler</button><button type="button" className="primary" disabled={!goalText.trim()} onClick={() => { const value = goalText.trim(); setGoalOpen(false); onGoal(value); }}>Lancer l’objectif</button></>}>
+        <textarea rows={4} value={goalText} onChange={(e) => setGoalText(e.target.value)} placeholder="Décris ton objectif…" />
+      </Dialog>
+      <Dialog open={!!renameTarget} title="Renommer la conversation" description="Donne un titre clair pour retrouver cette conversation plus facilement." onClose={() => setRenameTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setRenameTarget(null)}>Annuler</button><button type="button" className="primary" disabled={!renameText.trim()} onClick={() => { if (renameTarget && renameText.trim() !== renameTarget.title) void update(renameTarget.id, { title: renameText.trim() }); setRenameTarget(null); }}>Enregistrer</button></>}>
+        <label className="dialog-field">Titre de la conversation<input autoFocus value={renameText} onChange={(e) => setRenameText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (renameTarget && renameText.trim()) void update(renameTarget.id, { title: renameText.trim() }); setRenameTarget(null); } }} /></label>
+      </Dialog>
+      <Dialog open={!!deleteTarget} title="Supprimer cette conversation" description="Cette action est définitive." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) { onDelete(deleteTarget.id); if (archives) setArchives(archives.filter((x) => x.id !== deleteTarget.id)); } setDeleteTarget(null); }}>Supprimer</button></>}>
+        <p>Supprimer « {deleteTarget?.title ?? 'Nouvelle conversation'} » ?</p>
+      </Dialog>
     </aside>
   );
 }

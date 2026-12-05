@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Conversation, Job, Schedule } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import { DAYS, scheduleLabel } from '../scheduleLabel.ts';
+import { Dialog } from '../components/Dialog.tsx';
 
 function relative(iso: string | null): string {
   if (!iso) return '—';
@@ -38,6 +39,8 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
   const [minutes, setMinutes] = useState(60);
   const [time, setTime] = useState('09:00');
   const [day, setDay] = useState(1);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Job | null>(null);
 
   const load = useCallback(() => api.listJobs().then(setJobs).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { load(); }, [load, refreshKey]);
@@ -48,8 +51,10 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
     setName(r.name); setPrompt(r.prompt); setType(r.schedule.type);
     if (r.schedule.type === 'daily' || r.schedule.type === 'weekly') setTime(r.schedule.time);
     if (r.schedule.type === 'weekly') setDay(r.schedule.day);
+    setModalOpen(true);
   };
-  const add = () => act(api.createJob({ name: name.trim(), prompt: prompt.trim(), schedule }).then(() => { setName(''); setPrompt(''); }));
+  const reset = () => { setName(''); setPrompt(''); setType('daily'); setAt(''); setMinutes(60); setTime('09:00'); setDay(1); setModalOpen(false); };
+  const add = () => act(api.createJob({ name: name.trim(), prompt: prompt.trim(), schedule }).then(() => reset()));
   const showRuns = (job: Job) => api.listJobRuns(job.id).then((items) => setRuns({ job, items })).catch((e: Error) => setError(e.message));
 
   return (
@@ -59,9 +64,11 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
         <span className="hint">Routines :</span>
         {ROUTINES.map((r) => <button key={r.name} type="button" className="copy-btn" onClick={() => pickRoutine(r)} title={`${r.name} : ${scheduleLabel(r.schedule).toLowerCase()}`}>{r.name}</button>)}
       </div>
-      <form className="memory-add jobs-create" aria-label="Créer une tâche planifiée" onSubmit={(e) => { e.preventDefault(); add(); }}>
+      <div className="prompt-toolbar"><span>{jobs.length} tâche{jobs.length > 1 ? "s" : ""} planifiée{jobs.length > 1 ? "s" : ""}</span><button type="button" className="primary" onClick={() => { reset(); setModalOpen(true); }}>Nouvelle tâche planifiée</button></div>
+      <Dialog open={modalOpen} title="Créer une tâche planifiée" description="Choisis une routine ou décris ce que Marion doit exécuter automatiquement." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!name.trim() || !prompt.trim() || (type === "once" && !at) || ((type === "daily" || type === "weekly") && !time)} onClick={add}>Créer la tâche</button></>}>
+      <form className="jobs-create-modal" aria-label="Créer une tâche planifiée" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom" aria-label="Nom du job" />
-        <input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ce que Marion doit faire…" aria-label="Instruction" />
+        <textarea rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ce que Marion doit faire…" aria-label="Instruction" />
         <select value={type} onChange={(e) => setType(e.target.value as Schedule['type'])} aria-label="Type de planning">
           <option value="once">Une fois</option><option value="interval">Intervalle</option><option value="daily">Chaque jour</option><option value="weekly">Chaque semaine</option>
         </select>
@@ -71,6 +78,8 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
         {(type === 'daily' || type === 'weekly') && <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Heure" />}
         <button type="submit" disabled={!name.trim() || !prompt.trim() || (type === 'once' && !at) || ((type === 'daily' || type === 'weekly') && !time)}>Créer</button>
       </form>
+      </Dialog>
+      <Dialog open={!!deleteTarget} title="Supprimer la tâche planifiée" description="Les prochaines exécutions ne seront plus lancées." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) act(api.deleteJob(deleteTarget.id)); setDeleteTarget(null); }}>Supprimer</button></>}><p>Supprimer « {deleteTarget?.name} » ?</p></Dialog>
       {jobs.length === 0 && <p className="empty">Aucune tâche planifiée.</p>}
       <ul className="memory-list jobs-list">
         {jobs.map((j) => (
@@ -83,19 +92,17 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
             <label><input type="checkbox" checked={j.enabled} disabled={!j.schedule} onChange={(e) => act(api.setJobEnabled(j.id, e.target.checked))} /> Actif</label>
             <button disabled={j.running} onClick={() => act(api.runJob(j.id))}>Lancer maintenant</button>
             <button onClick={() => showRuns(j)}>Historique</button>
-            <button className="icon-btn" aria-label="Supprimer le job" onClick={() => { if (confirm(`Supprimer « ${j.name} » ?`)) act(api.deleteJob(j.id)); }}>×</button>
+            <button type="button" className="icon-btn" aria-label={"Supprimer " + j.name} onClick={() => setDeleteTarget(j)}>×</button>
           </li>
         ))}
       </ul>
-      {runs && (
-        <section className="jobs-history">
-          <h3>Historique : {runs.job.name} <button className="icon-btn" aria-label="Fermer l'historique" onClick={() => setRuns(null)}>×</button></h3>
-          {runs.items.length === 0 && <p className="empty">Aucune exécution.</p>}
-          <ul className="memory-list">
-            {runs.items.map((c) => <li key={c.id}><button onClick={() => onOpenRun(c.id)}>{c.title ?? 'Exécution'} <small>{new Date(c.updatedAt).toLocaleString('fr-FR')}</small></button></li>)}
+      <Dialog open={!!runs} title={runs ? `Historique : ${runs.job.name}` : "Historique des exécutions"} description="Consulte les exécutions précédentes et ouvre une conversation pour voir son résultat." onClose={() => setRuns(null)}>
+        {!runs ? <p className="empty">Chargement…</p> : runs.items.length === 0 ? <p className="empty">Aucune exécution pour cette tâche.</p> : (
+          <ul className="memory-list jobs-history-list">
+            {runs.items.map((c) => <li key={c.id}><button type="button" onClick={() => { setRuns(null); onOpenRun(c.id); }}><span>{c.title ?? 'Exécution'}</span><small>{new Date(c.updatedAt).toLocaleString('fr-FR')}</small><span aria-hidden>→</span></button></li>)}
           </ul>
-        </section>
-      )}
+        )}
+      </Dialog>
     </div>
   );
 }

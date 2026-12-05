@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import type { McpServerConfig } from '../../../server/src/types.ts';
 import type { McpStatus } from '../../../server/src/mcp.ts';
 import * as api from '../api.ts';
+import { Dialog } from './Dialog.tsx';
 
 const STATUS = { disabled: 'désactivé', connecting: 'connexion…', ready: 'connecté', error: 'erreur' } as const;
 
 /** `version` changes after each save: the status is reloaded, then polled while a server is still starting. */
 export function McpServers({ value, onChange, version }: { value: McpServerConfig[]; onChange(v: McpServerConfig[]): void; version: number }) {
   const [status, setStatus] = useState<McpStatus[]>([]);
+  const [removeIndex, setRemoveIndex] = useState<number | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     let alive = true;
@@ -35,7 +37,7 @@ export function McpServers({ value, onChange, version }: { value: McpServerConfi
             <div className="mcp-head">
               <strong id={`${id}-title`}>{s.name || 'sans nom'}</strong>
               {st && <span className={`mcp-status ${st.status}`} role="status" aria-live="polite">{STATUS[st.status]}{st.status === 'ready' && ` · ${st.tools.length} outil${st.tools.length > 1 ? 's' : ''}`}</span>}
-              <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Retirer le serveur ${s.name}`}>Retirer</button>
+              <button type="button" onClick={() => setRemoveIndex(i)} aria-label={`Retirer le serveur ${s.name}`}>Retirer</button>
             </div>
             {st?.error && <div className="field-error" role="alert">{st.error}</div>}
             <div className="mcp-grid">
@@ -51,6 +53,7 @@ export function McpServers({ value, onChange, version }: { value: McpServerConfi
         );
       })}
       <div><button type="button" onClick={add}>Ajouter un serveur</button></div>
+      <Dialog open={removeIndex !== null} title="Retirer le serveur MCP" description="Les modifications ne seront appliquées qu’après enregistrement des réglages." onClose={() => setRemoveIndex(null)} actions={<><button type="button" className="secondary" onClick={() => setRemoveIndex(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (removeIndex !== null) onChange(value.filter((_, i) => i !== removeIndex)); setRemoveIndex(null); }}>Retirer</button></>}><p>Retirer « {removeIndex !== null ? value[removeIndex]?.name ?? "ce serveur" : ""} » de la configuration ?</p></Dialog>
     </fieldset>
   );
 }

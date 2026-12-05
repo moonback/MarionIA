@@ -56,6 +56,7 @@ export function App() {
   const [notifs, setNotifs] = useState<AppNotification[]>([]);
   const [bellOpen, setBellOpen] = useState(false);
   const bellButtonRef = useRef<HTMLButtonElement>(null);
+  const bellRef = useRef<HTMLDivElement>(null);
   const bellPanelRef = useRef<HTMLUListElement>(null);
   const wasBellOpen = useRef(false);
   useEvents((e) => {
@@ -85,6 +86,15 @@ export function App() {
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [bellOpen, navOpen]);
+
+  useEffect(() => {
+    if (!bellOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !bellRef.current?.contains(event.target)) setBellOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [bellOpen]);
 
   useEffect(() => {
     if (wasNavOpen.current && !navOpen) menuButtonRef.current?.focus();
@@ -124,12 +134,12 @@ export function App() {
           if (id === activeId) { if (list.length) setActiveId(list[0].id); else await create(); }
         }))}
       />
-      <div className="bell">
-        <button ref={bellButtonRef} className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
+      <div className="bell" ref={bellRef}>
+        <button ref={bellButtonRef} className="icon-btn" aria-label="Notifications" aria-haspopup="dialog" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
           🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
         </button>
         {bellOpen && (
-          <ul ref={bellPanelRef} className="bell-panel" id="notification-panel" aria-label="Liste des notifications" tabIndex={-1}>
+          <ul ref={bellPanelRef} className="bell-panel" id="notification-panel" role="dialog" aria-label="Notifications" tabIndex={-1}>
             {notifs.length === 0 && <li className="bell-empty" role="status">Aucune notification</li>}
             {notifs.map((n) => (
               <li key={n.id}>

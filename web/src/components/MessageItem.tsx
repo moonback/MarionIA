@@ -1,4 +1,4 @@
-import { isValidElement, useRef, useState, type ReactNode } from 'react';
+import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
@@ -7,9 +7,21 @@ import { ToolCard } from './ToolCard.tsx';
 import { parseFileBlock } from '../files.ts';
 
 export function CopyButton({ get, label = 'Copier' }: { get(): string; label?: string }) {
-  const [done, setDone] = useState(false);
-  const copy = () => navigator.clipboard.writeText(get()).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {});
-  return <button type="button" className="copy-btn" onClick={copy}>{done ? 'Copié ✓' : label}</button>;
+  const [status, setStatus] = useState<'idle' | 'done' | 'error'>('idle');
+  const reset = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (reset.current) clearTimeout(reset.current); }, []);
+  const copy = async () => {
+    if (!navigator.clipboard?.writeText) { setStatus('error'); return; }
+    try {
+      await navigator.clipboard.writeText(get());
+      setStatus('done');
+    } catch { setStatus('error'); }
+    if (reset.current) clearTimeout(reset.current);
+    reset.current = setTimeout(() => { setStatus('idle'); reset.current = null; }, 2200);
+  };
+  return <button type="button" className="copy-btn" onClick={() => void copy()} aria-live="polite">
+    {status === 'done' ? 'Copié ✓' : status === 'error' ? 'Copie impossible' : label}
+  </button>;
 }
 
 function CodeBlock({ children }: { children?: ReactNode }) {
