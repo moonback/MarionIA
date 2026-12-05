@@ -1,5 +1,6 @@
 import type { Conversation, ModelInfo, Settings, StoredMessage } from '../../server/src/types.ts';
 import type { Memory } from '../../server/src/tools/memory.ts';
+import type { Task } from '../../server/src/tools/tasks.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -35,3 +36,7 @@ export const putSettings = (patch: Partial<Settings>) => fetch('/api/settings', 
 export const listMemories = (q = '') => fetch('/api/memories?q=' + encodeURIComponent(q)).then((r) => json<Memory[]>(r));
 export const addMemory = (content: string, tags: string) => fetch('/api/memories', send('POST', { content, tags })).then((r) => json<Memory>(r));
 export const deleteMemory = (id: number) => fetch(`/api/memories/${id}`, send('DELETE')).then((r) => json<void>(r));
+export const listTasks = (includeDone: boolean) => fetch('/api/tasks' + (includeDone ? '?includeDone=1' : '')).then((r) => json<Task[]>(r));
+export const addTask = (title: string, dueAt: string | null) => fetch('/api/tasks', send('POST', { title, dueAt })).then((r) => json<Task>(r));
+export const setTaskDone = (id: number, done: boolean) => fetch(`/api/tasks/${id}`, send('PATCH', { done })).then((r) => json<Task>(r));
+export const deleteTask = (id: number) => fetch(`/api/tasks/${id}`, send('DELETE')).then((r) => json<void>(r));

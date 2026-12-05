@@ -1,0 +1,47 @@
+import { useCallback, useEffect, useState } from 'react';
+import type { Task } from '../../../server/src/tools/tasks.ts';
+import * as api from '../api.ts';
+
+export function TasksPage() {
+  const [items, setItems] = useState<Task[]>([]);
+  const [showDone, setShowDone] = useState(false);
+  const [title, setTitle] = useState('');
+  const [dueAt, setDueAt] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => api.listTasks(showDone).then(setItems).catch((e: Error) => setError(e.message)), [showDone]);
+  useEffect(() => { load(); }, [load]);
+  const run = (p: Promise<unknown>) => p.then(load).catch((e: Error) => setError(e.message));
+
+  const add = () => {
+    if (!title.trim()) return;
+    run(api.addTask(title.trim(), dueAt || null).then(() => { setTitle(''); setDueAt(''); }));
+  };
+  // Date-only values ("YYYY-MM-DD") are overdue once the day is over; compare as local end of day.
+  const overdue = (t: Task) => !t.done && !!t.dueAt && new Date(t.dueAt.length === 10 ? t.dueAt + 'T23:59:59' : t.dueAt).getTime() < Date.now();
+
+  return (
+    <div className="tasks-page">
+      {error && <div className="banner" role="alert">{error}</div>}
+      <form className="memory-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nouvelle tâche…" aria-label="Nouvelle tâche" />
+        <input type="date" value={dueAt} onChange={(e) => setDueAt(e.target.value)} aria-label="Échéance" />
+        <button type="submit" disabled={!title.trim()}>Ajouter</button>
+      </form>
+      <label><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Afficher les tâches faites</label>
+      {items.length === 0 && <p className="empty">Aucune tâche.</p>}
+      <ul className="memory-list">
+        {items.map((t) => (
+          <li key={t.id}>
+            <label>
+              <input type="checkbox" checked={t.done} onChange={(e) => run(api.setTaskDone(t.id, e.target.checked))} />{' '}
+              <span style={t.done ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>{t.title}</span>
+              {t.dueAt && <small style={overdue(t) ? { color: 'red', marginLeft: 8 } : { marginLeft: 8 }}>{overdue(t) ? 'En retard : ' : 'Échéance : '}{t.dueAt.slice(0, 10)}</small>}
+            </label>
+            <button className="icon-btn" aria-label="Supprimer la tâche" onClick={() => run(api.deleteTask(t.id))}>×</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

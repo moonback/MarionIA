@@ -28,6 +28,7 @@ export const MIGRATIONS: string[] = [
     INSERT INTO memories_fts(memories_fts, rowid, content, tags) VALUES ('delete', old.id, old.content, old.tags);
     INSERT INTO memories_fts(rowid, content, tags) VALUES (new.id, new.content, new.tags);
   END;`,
+  `CREATE TABLE tasks (id INTEGER PRIMARY KEY, title TEXT NOT NULL, notes TEXT DEFAULT '', due_at TEXT, done INTEGER DEFAULT 0, created_at TEXT, done_at TEXT);`,
 ];
 
 export function migrate(db: DatabaseSync): void {

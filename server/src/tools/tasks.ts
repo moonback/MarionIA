@@ -1,0 +1,70 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { ToolDef } from '../types.ts';
+
+export type Task = { id: number; title: string; notes: string; dueAt: string | null; done: boolean; createdAt: string; doneAt: string | null };
+
+const toTask = (r: any): Task => ({
+  id: Number(r.id), title: r.title, notes: r.notes ?? '', dueAt: r.due_at ?? null,
+  done: Number(r.done) === 1, createdAt: r.created_at, doneAt: r.done_at ?? null,
+});
+
+export function addTask(db: DatabaseSync, t: { title: string; notes?: string; dueAt?: string | null }): Task {
+  const createdAt = new Date().toISOString();
+  const r = db.prepare('INSERT INTO tasks (title, notes, due_at, created_at) VALUES (?,?,?,?)').run(t.title, t.notes ?? '', t.dueAt ?? null, createdAt);
+  return toTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(Number(r.lastInsertRowid)));
+}
+
+export function listTasks(db: DatabaseSync, opts: { includeDone?: boolean } = {}): Task[] {
+  const where = opts.includeDone ? '' : 'WHERE done = 0';
+  // Undone first, then by due date (no due date last), then by id.
+  return db.prepare(`SELECT * FROM tasks ${where} ORDER BY done, due_at IS NULL, due_at, id`).all().map(toTask);
+}
+
+export function updateTask(db: DatabaseSync, id: number, p: { done?: boolean; title?: string; notes?: string; dueAt?: string | null }): Task | null {
+  const cur = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id) as any;
+  if (!cur) return null;
+  const done = p.done === undefined ? Number(cur.done) : p.done ? 1 : 0;
+  const doneAt = done === Number(cur.done) ? cur.done_at : done ? new Date().toISOString() : null;
+  db.prepare('UPDATE tasks SET title=?, notes=?, due_at=?, done=?, done_at=? WHERE id=?')
+    .run(p.title ?? cur.title, p.notes ?? cur.notes, p.dueAt === undefined ? cur.due_at : p.dueAt, done, doneAt, id);
+  return toTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(id));
+}
+
+export function completeTask(db: DatabaseSync, id: number): boolean {
+  return updateTask(db, id, { done: true }) !== null;
+}
+
+export function deleteTask(db: DatabaseSync, id: number): boolean {
+  return Number(db.prepare('DELETE FROM tasks WHERE id = ?').run(id).changes) > 0;
+}
+
+export const taskTools: ToolDef[] = [
+  {
+    name: 'task_add', autonomousSafe: true,
+    description: "Ajoute une tâche à la liste de l'utilisatrice (échéance optionnelle, format ISO 8601).",
+    parameters: { type: 'object', properties: { title: { type: 'string' }, notes: { type: 'string' }, dueAt: { type: 'string', description: 'date ISO 8601' } }, required: ['title'] },
+    async run(args, ctx) {
+      const title = String(args?.title ?? '').trim();
+      if (!title) throw new Error('title est requis');
+      const t = addTask(ctx.db, { title, notes: args.notes ? String(args.notes) : '', dueAt: args.dueAt ? String(args.dueAt) : null });
+      return `Tâche ajoutée (id ${t.id}).`;
+    },
+  },
+  {
+    name: 'task_list', autonomousSafe: true,
+    description: 'Liste les tâches (les non faites par défaut).',
+    parameters: { type: 'object', properties: { includeDone: { type: 'boolean' } } },
+    async run(args, ctx) {
+      const ts = listTasks(ctx.db, { includeDone: !!args?.includeDone });
+      return ts.length ? ts.map((t) => `[${t.id}] ${t.done ? '(faite) ' : ''}${t.title}${t.dueAt ? ` — échéance ${t.dueAt}` : ''}`).join('\n') : 'Aucune tâche.';
+    },
+  },
+  {
+    name: 'task_complete', autonomousSafe: true,
+    description: 'Marque une tâche comme faite.',
+    parameters: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'] },
+    async run(args, ctx) {
+      return completeTask(ctx.db, Number(args?.id)) ? 'Tâche terminée.' : 'Tâche introuvable.';
+    },
+  },
+];
