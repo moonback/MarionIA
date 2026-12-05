@@ -1052,3 +1052,58 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
 .workspace-tabs button.active, .workspace-tabs button[aria-selected=true] { color: var(--text); background: var(--panel); box-shadow: var(--shadow); }
 .workspace-tabs button span { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); font-size: 11px; }
 .jobs-create-modal textarea[aria-label="Instruction"] { grid-column: 1 / -1; }
+
+
+/* Conversation workspace: compact controls, readable messages, and stable popovers */
+.chat-head { min-height: 58px; flex-wrap: wrap; row-gap: 9px; }
+.chat-head > .live-voice-btn { min-height: 36px; }
+.chat-head .persona-pick { min-height: 34px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.chat-head .persona-pick select { border: 0; background: transparent; padding: 3px 5px; }
+.chat-head .speak-toggle { min-height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.chat-head .export { align-items: center; gap: 5px; }
+.chat-head .export button { min-height: 34px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.messages { scroll-behavior: smooth; overscroll-behavior: contain; }
+.messages > .msg { width: min(100%, 820px); }
+.msg.user .bubble { max-width: min(85%, 680px); }
+.msg .prose { max-width: 100%; }
+.msg .prose blockquote { margin: 14px 0; padding: 2px 0 2px 14px; border-left: 3px solid var(--accent); color: var(--muted); }
+.msg .prose hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+.msg .prose ul, .msg .prose ol { padding-left: 1.5em; }
+.msg .prose li + li { margin-top: 4px; }
+.msg-actions { opacity: .7; transition: opacity .15s ease; }
+.msg:hover .msg-actions, .msg-actions:focus-within { opacity: 1; }
+.tool { border-radius: 12px; box-shadow: 0 1px 2px #00000008; }
+.tool summary { min-height: 42px; padding: 9px 13px; }
+.tool summary code { overflow-wrap: anywhere; }
+.tool.awaiting { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-soft); }
+.tool.awaiting .tool-dot { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.tool-body { padding: 8px 13px 13px; }
+.tool-body pre { max-height: 300px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--code-bg); }
+.approval { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.approval > div { display: flex; gap: 7px; }
+.bell-panel { border: 1px solid var(--line); }
+.bell-panel li + li { border-top: 1px solid var(--line); }
+.bell-panel button { min-height: 58px; }
+.bell-panel button:focus-visible { outline-offset: -2px; }
+.composer { box-shadow: 0 5px 24px #0000000a, 0 1px 2px #00000008; }
+.composer.dragging { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); }
+.composer .thumbs { flex-wrap: wrap; max-height: 150px; overflow-y: auto; }
+.composer .file-chip { max-width: min(100%, 260px); }
+.composer .file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal-backdrop { overscroll-behavior: contain; }
+.modal-panel { overscroll-behavior: contain; }
+.modal-header { position: sticky; top: 0; z-index: 1; background: var(--panel); }
+.modal-actions { position: sticky; bottom: 0; background: var(--panel); }
+.modal-panel:focus { outline: none; }
+@media (max-width: 760px) {
+  .chat-head { padding: 10px 14px; gap: 8px; }
+  .chat-head .export { margin-left: 0; }
+  .messages { padding: 20px 14px; gap: 18px; }
+  .msg.user .bubble { max-width: 94%; }
+  .variant-bar { flex-wrap: wrap; }
+  .composer { margin-bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .messages { scroll-behavior: auto; }
+  .msg-actions { transition: none; }
+}
