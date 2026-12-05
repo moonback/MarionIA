@@ -18,16 +18,16 @@ export function MemoryPage() {
   };
 
   return (
-    <div className="memory-page">
+    <div className="memory-page memories-page">
       {error && <div className="banner" role="alert">{error}</div>}
-      <form className="memory-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+      <form className="memory-add memory-create" aria-label="Ajouter un souvenir" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={content} onChange={(e) => setContent(e.target.value)} placeholder="Ajouter un souvenir…" aria-label="Nouveau souvenir" />
         <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="Mots-clés" aria-label="Mots-clés" />
         <button type="submit" disabled={!content.trim()}>Ajouter</button>
       </form>
       <input className="memory-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher dans la mémoire…" aria-label="Rechercher" />
       {items.length === 0 && <p className="empty">Aucun souvenir.</p>}
-      <ul className="memory-list">
+      <ul className="memory-list memories-list">
         {items.map((m) => (
           <li key={m.id}>
             <div><div>{m.content}</div>{m.tags && <small>{m.tags}</small>}</div>
