@@ -77,7 +77,8 @@ export type StoredMessage = {
   content: string | ContentPart[]; toolCalls?: ToolCall[]; toolCallId?: string; createdAt: string;
 };
 
-export type Schedule = { type: 'once'; at: string } | { type: 'interval'; minutes: number } | { type: 'daily'; time: string /* HH:MM, local time */ };
+export type Schedule = { type: 'once'; at: string } | { type: 'interval'; minutes: number } | { type: 'daily'; time: string /* HH:MM, local time */ }
+  | { type: 'weekly'; day: number /* 0 = Sunday … 6 = Saturday, like Date.getDay() */; time: string };
 export type Job = {
   id: number; name: string; prompt: string; schedule: Schedule | null /* null when stored JSON is corrupt */; enabled: boolean; nextRunAt: string | null; lastRunAt: string | null;
   lastStatus: string | null; lastConversationId: string | null; running: boolean; createdAt: string;

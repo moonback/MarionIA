@@ -27,7 +27,19 @@ test('computeNextRun', () => {
   expect(computeNextRun({ type: 'daily', time: '09:00' }, t)).toEqual(new Date('2026-12-05T09:00:00'));
   expect(computeNextRun({ type: 'daily', time: '10:00' }, t)).toEqual(new Date('2026-12-05T10:00:00'));
   expect(computeNextRun({ type: 'daily', time: '18:30' }, t)).toEqual(new Date('2026-12-04T18:30:00'));
+  // 2026-12-04 is a Friday (5)
+  expect(computeNextRun({ type: 'weekly', day: 0, time: '18:00' }, t)).toEqual(new Date('2026-12-06T18:00:00'));
+  expect(computeNextRun({ type: 'weekly', day: 5, time: '18:00' }, t)).toEqual(new Date('2026-12-04T18:00:00'));
+  expect(computeNextRun({ type: 'weekly', day: 5, time: '09:00' }, t)).toEqual(new Date('2026-12-11T09:00:00'));
+  expect(computeNextRun({ type: 'weekly', day: 1, time: '10:00' }, t)).toEqual(new Date('2026-12-07T10:00:00'));
   expect(computeNextRun({ type: 'once', at: '2026-12-04T09:00:00' }, t)).toBeNull();
+});
+
+test('parseSchedule accepts a weekly schedule with a day 0-6', async () => {
+  const { parseSchedule } = await import('../src/tools/jobs.ts');
+  expect(parseSchedule({ type: 'weekly', day: 0, time: '18:00', extra: 1 })).toEqual({ type: 'weekly', day: 0, time: '18:00' });
+  for (const bad of [{ type: 'weekly', day: 7, time: '18:00' }, { type: 'weekly', day: 1.5, time: '18:00' }, { type: 'weekly', time: '18:00' }, { type: 'weekly', day: 1, time: '25:00' }])
+    expect(parseSchedule(bad), JSON.stringify(bad)).toBeNull();
 });
 
 test('missed interval job runs once then reschedules from now', async () => {

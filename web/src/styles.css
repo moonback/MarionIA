@@ -380,3 +380,6 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .plan-panel li.done .plan-mark { color: var(--success); }
 @media (max-width: 760px) { .plan-panel { margin-inline: 14px; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Ready-made routines above the job form */
+.routines { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }

@@ -70,7 +70,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 31 | ✅ Plans multi-étapes visibles | Afficher le plan de l'agent, cocher les étapes au fil de l'exécution. | P1 | M |
 | 32 | ✅ Validation humaine | Mode « demander avant d'agir » pour les outils sensibles, avec boutons Approuver / Refuser. | P0 | M |
 | 33 | Reprise après erreur | Relancer une exécution autonome interrompue depuis la dernière étape réussie. | P2 | M |
-| 34 | Routines quotidiennes | Modèles prêts à l'emploi : briefing du matin, revue de la semaine, rappel de tâches. | P1 | S |
+| 34 | ✅ Routines quotidiennes | Modèles prêts à l'emploi : briefing du matin, revue de la semaine, rappel de tâches. | P1 | S |
 
 ## 5. Voix et multimodal
 

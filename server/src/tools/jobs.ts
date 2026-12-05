@@ -7,7 +7,7 @@ export function computeNextRun(s: Schedule, after: Date): Date | null {
   const [h, m] = s.time.split(':').map(Number);
   const d = new Date(after);
   d.setHours(h, m, 0, 0); // local time: the platform handles DST
-  if (d <= after) { d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); }
+  while (d <= after || (s.type === 'weekly' && d.getDay() !== s.day)) { d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); }
   return d;
 }
 
@@ -17,7 +17,9 @@ export function parseSchedule(s: any): Schedule | null {
   if (s?.type === 'once' && (s.at === undefined || s.at === '')) return { type: 'once', at: '' };
   if (s?.type === 'once' && typeof s.at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s.at) && !Number.isNaN(Date.parse(s.at))) return { type: 'once', at: s.at };
   if (s?.type === 'interval' && Number.isInteger(s.minutes) && s.minutes >= 5 && s.minutes <= 525_600) return { type: 'interval', minutes: s.minutes };
-  if (s?.type === 'daily' && typeof s.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)) return { type: 'daily', time: s.time };
+  const time = typeof s?.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time);
+  if (s?.type === 'daily' && time) return { type: 'daily', time: s.time };
+  if (s?.type === 'weekly' && time && Number.isInteger(s.day) && s.day >= 0 && s.day <= 6) return { type: 'weekly', day: s.day, time: s.time };
   return null;
 }
 
@@ -61,7 +63,7 @@ export const deleteJob = (db: DatabaseSync, id: number): boolean => Number(db.pr
 export const jobTools: ToolDef[] = [
   {
     name: 'schedule_job', autonomousSafe: false,
-    description: "Planifie une tâche autonome. schedule: {type:'once',at:ISO} | {type:'interval',minutes>=5} | {type:'daily',time:'HH:MM'}.",
+    description: "Planifie une tâche autonome. schedule: {type:'once',at:ISO} | {type:'interval',minutes>=5} | {type:'daily',time:'HH:MM'} | {type:'weekly',day:0-6 (0 = dimanche),time:'HH:MM'}.",
     parameters: {
       type: 'object',
       properties: { name: { type: 'string' }, prompt: { type: 'string' }, schedule: { type: 'object' } },

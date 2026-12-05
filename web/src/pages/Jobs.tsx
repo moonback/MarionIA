@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Conversation, Job, Schedule } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
-import { scheduleLabel } from '../scheduleLabel.ts';
+import { DAYS, scheduleLabel } from '../scheduleLabel.ts';
 
 function relative(iso: string | null): string {
   if (!iso) return '—';
@@ -14,6 +14,19 @@ function relative(iso: string | null): string {
 
 const STATUS: Record<string, string> = { ok: 'Réussi', error: 'Erreur', skipped: 'Ignoré' };
 
+// Ready-made routines: they only fill the form, to adjust before creating. Scheduled runs can read but not write.
+export const ROUTINES: { name: string; prompt: string; schedule: Schedule }[] = [
+  { name: 'Briefing du matin', schedule: { type: 'daily', time: '08:00' },
+    prompt: "Prépare mon briefing du matin en quelques lignes : mes tâches non faites (task_list), en commençant par celles en retard ou dues aujourd'hui, "
+      + "puis mes tâches planifiées (list_jobs) qui tournent aujourd'hui. Termine par la priorité n°1 de la journée." },
+  { name: 'Revue de la semaine', schedule: { type: 'weekly', day: 0, time: '18:00' },
+    prompt: "Fais ma revue de la semaine : les tâches faites et celles qui restent (task_list avec includeDone), celles en retard, "
+      + "puis propose 3 priorités pour la semaine prochaine. Reste bref et encourageant." },
+  { name: 'Rappel de tâches', schedule: { type: 'daily', time: '18:00' },
+    prompt: "Regarde mes tâches non faites (task_list). Rappelle-moi en une liste courte celles en retard ou dues d'ici demain soir. "
+      + "S'il n'y en a aucune, réponds seulement « Rien d'urgent »." },
+];
+
 export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpenRun(id: string): void }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [runs, setRuns] = useState<{ job: Job; items: Conversation[] } | null>(null);
@@ -24,28 +37,39 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
   const [at, setAt] = useState('');
   const [minutes, setMinutes] = useState(60);
   const [time, setTime] = useState('09:00');
+  const [day, setDay] = useState(1);
 
   const load = useCallback(() => api.listJobs().then(setJobs).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { load(); }, [load, refreshKey]);
   const act = (p: Promise<unknown>) => p.then(load).catch((e: Error) => setError(e.message));
 
-  const schedule: Schedule = type === 'once' ? { type, at } : type === 'interval' ? { type, minutes } : { type, time };
+  const schedule: Schedule = type === 'once' ? { type, at } : type === 'interval' ? { type, minutes } : type === 'weekly' ? { type, day, time } : { type, time };
+  const pickRoutine = (r: (typeof ROUTINES)[number]) => {
+    setName(r.name); setPrompt(r.prompt); setType(r.schedule.type);
+    if (r.schedule.type === 'daily' || r.schedule.type === 'weekly') setTime(r.schedule.time);
+    if (r.schedule.type === 'weekly') setDay(r.schedule.day);
+  };
   const add = () => act(api.createJob({ name: name.trim(), prompt: prompt.trim(), schedule }).then(() => { setName(''); setPrompt(''); }));
   const showRuns = (job: Job) => api.listJobRuns(job.id).then((items) => setRuns({ job, items })).catch((e: Error) => setError(e.message));
 
   return (
     <div className="tasks-page">
       {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
+      <div className="routines" role="group" aria-label="Routines prêtes à l'emploi">
+        <span className="hint">Routines :</span>
+        {ROUTINES.map((r) => <button key={r.name} type="button" className="copy-btn" onClick={() => pickRoutine(r)} title={`${r.name} : ${scheduleLabel(r.schedule).toLowerCase()}`}>{r.name}</button>)}
+      </div>
       <form className="memory-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom" aria-label="Nom du job" />
         <input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ce que Marion doit faire…" aria-label="Instruction" />
         <select value={type} onChange={(e) => setType(e.target.value as Schedule['type'])} aria-label="Type de planning">
-          <option value="once">Une fois</option><option value="interval">Intervalle</option><option value="daily">Chaque jour</option>
+          <option value="once">Une fois</option><option value="interval">Intervalle</option><option value="daily">Chaque jour</option><option value="weekly">Chaque semaine</option>
         </select>
         {type === 'once' && <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} aria-label="Date et heure" />}
         {type === 'interval' && <input type="number" min={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label="Minutes" />}
-        {type === 'daily' && <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Heure" />}
-        <button type="submit" disabled={!name.trim() || !prompt.trim() || (type === 'once' && !at) || (type === 'daily' && !time)}>Créer</button>
+        {type === 'weekly' && <select value={day} onChange={(e) => setDay(Number(e.target.value))} aria-label="Jour">{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</select>}
+        {(type === 'daily' || type === 'weekly') && <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Heure" />}
+        <button type="submit" disabled={!name.trim() || !prompt.trim() || (type === 'once' && !at) || ((type === 'daily' || type === 'weekly') && !time)}>Créer</button>
       </form>
       {jobs.length === 0 && <p className="empty">Aucune tâche planifiée.</p>}
       <ul className="memory-list">
