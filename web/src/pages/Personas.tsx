@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Persona } from '../../../server/src/personas.ts';
 import * as api from '../api.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
+import { Dialog } from '../components/Dialog.tsx';
 
 const EMPTY: api.PersonaInput = { name: '', instructions: '', model: null, tools: null };
 const MCP_ALL = 'mcp';
@@ -13,6 +14,8 @@ export function PersonasPage() {
   const [form, setForm] = useState<api.PersonaInput>(EMPTY);
   const [editing, setEditing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<Persona | null>(null);
 
   const load = useCallback(() => api.listPersonas().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => {
@@ -22,17 +25,15 @@ export function PersonasPage() {
   }, [load]);
 
   const set = (patch: Partial<api.PersonaInput>) => setForm((f) => ({ ...f, ...patch }));
-  const reset = () => { setForm(EMPTY); setEditing(null); };
+  const reset = () => { setForm(EMPTY); setEditing(null); setModalOpen(false); };
   const save = () => {
     setError(null);
     (editing === null ? api.createPersona(form) : api.updatePersona(editing, form))
       .then(() => { reset(); return load(); }).catch((e: Error) => setError(e.message));
   };
-  const edit = (p: Persona) => { setEditing(p.id); setForm({ name: p.name, instructions: p.instructions, model: p.model, tools: p.tools }); setError(null); };
-  const remove = (p: Persona) => {
-    if (!confirm(`Supprimer le persona « ${p.name} » ? Les conversations qui l'utilisent reviendront à Marion par défaut.`)) return;
-    api.deletePersona(p.id).then(() => { if (editing === p.id) reset(); return load(); }).catch((e: Error) => setError(e.message));
-  };
+  const edit = (p: Persona) => { setEditing(p.id); setForm({ name: p.name, instructions: p.instructions, model: p.model, tools: p.tools }); setError(null); setModalOpen(true); };
+  const remove = (p: Persona) => setDeleteTarget(p);
+
   const toggleTool = (name: string, on: boolean) => set({ tools: on ? [...(form.tools ?? []), name] : (form.tools ?? []).filter((t) => t !== name) });
   const toolLabel = (p: Persona) => p.tools === null ? 'tous les outils' : p.tools.length ? `${p.tools.length} outil${p.tools.length > 1 ? 's' : ''}` : 'aucun outil';
 
@@ -40,6 +41,8 @@ export function PersonasPage() {
     <div className="memory-page settings-page personas-page">
       <p className="hint">Un persona remplace la personnalité de Marion dans les conversations où vous le choisissez (en haut de la conversation).</p>
       {error && <div className="banner" role="alert">{error}</div>}
+      <div className="prompt-toolbar"><span>{items.length} persona{items.length > 1 ? "s" : ""}</span><button type="button" className="primary" onClick={() => { reset(); setModalOpen(true); }}>Nouveau persona</button></div>
+      <Dialog open={modalOpen} title={editing === null ? "Créer un persona" : "Modifier le persona"} description="Définis le rôle, les consignes, le modèle et les outils autorisés." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!form.name.trim() || !form.instructions.trim()} onClick={save}>{editing === null ? "Créer le persona" : "Enregistrer"}</button></>}>
       <form className="persona-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <label>Nom<input value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Juriste, Coach sportif…" maxLength={60} /></label>
         <label>Consignes (ton, rôle, règles)
@@ -67,6 +70,8 @@ export function PersonasPage() {
           <button type="submit" className="primary" disabled={!form.name.trim() || !form.instructions.trim()}>{editing === null ? 'Créer le persona' : 'Enregistrer'}</button>
         </div>
       </form>
+      </Dialog>
+      <Dialog open={!!deleteTarget} title="Supprimer le persona" description="Les conversations qui l’utilisent reviendront à Marion par défaut." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) api.deletePersona(deleteTarget.id).then(() => { if (editing === deleteTarget.id) reset(); return load(); }).catch((e: Error) => setError(e.message)); setDeleteTarget(null); }}>Supprimer</button></>}><p>Supprimer « {deleteTarget?.name} » ?</p></Dialog>
       {items.length === 0 && <p className="empty">Aucun persona pour l'instant.</p>}
       <ul className="memory-list personas-list">
         {items.map((p) => (
