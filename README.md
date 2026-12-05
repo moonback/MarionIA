@@ -3,6 +3,8 @@
 Agent IA personnel local (React + Fastify, Node 24). Tout tourne sur ta machine ; seules les requêtes au modèle partent vers OpenRouter.
 
 > **Sécurité** : Marion écoute uniquement sur `127.0.0.1` et n'a **aucune authentification**. Ne l'expose jamais sur un réseau (pas de redirection de port, de tunnel ni de `0.0.0.0`) : quiconque l'atteindrait pourrait lire tes données et utiliser tes outils.
+>
+> Un contrôle des en-têtes `Host` et `Origin` (hôtes locaux uniquement) protège contre le DNS rebinding et le CSRF.
 
 ## Prérequis
 
