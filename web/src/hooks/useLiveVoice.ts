@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../api.ts';
 
-type SetupResponse = { token: string; setup: Record<string, unknown> };
+type SetupResponse = { token: string; setup: Record<string, unknown>; diagnosticId?: string };
 type Role = 'user' | 'assistant';
 
 const resample = (input: Float32Array, from: number, to: number) => {
@@ -108,7 +108,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
     const errorLog = (event: string, details: Record<string, unknown> = {}) => {
       console.error('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
     };
-    log('session.start', { conversationId });
+    log('session.start');
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone indisponible dans ce navigateur.');
       const ctx = new AudioContext(); audio.current = ctx;
@@ -117,7 +117,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       log('audio_context.resumed', { sampleRate: ctx.sampleRate, state: ctx.state });
       log('token.request.start');
       const session = await api.createVoiceSession(conversationId) as SetupResponse;
-      log('token.request.success', { model: session.setup?.model ?? 'unknown', setupKeys: Object.keys(session.setup ?? {}) });
+      log('token.request.success', { model: session.setup?.model ?? 'unknown', setupKeys: Object.keys(session.setup ?? {}), serverDiagnosticId: session.diagnosticId ?? null });
       log('microphone.request.start');
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
       log('microphone.acquired', {
@@ -135,6 +135,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
 
       const ready = new Promise<void>((resolve, reject) => {
         let settled = false;
+        let setupCompleted = false;
         const finish = (error?: Error) => {
           if (settled) return;
           settled = true;
@@ -144,6 +145,8 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
             errorLog('setup.failed', { message: error.message, readyState: ws.readyState });
             reject(error);
           } else {
+            setupCompleted = true;
+            ws.onmessage = null;
             log('setup.complete');
             resolve();
           }
@@ -194,12 +197,14 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
         ws.onclose = (event) => {
           const detail = event.reason?.trim();
           const diagnostic = `code ${event.code}${detail ? ` — ${detail}` : ''}`;
-          errorLog('websocket.closed', { code: event.code, reason: detail || null, wasClean: event.wasClean, readyState: ws.readyState, bufferedAmount: ws.bufferedAmount });
-          finish(new Error(`Connexion Gemini Live fermée pendant l’initialisation (${diagnostic}).`));
+          errorLog('websocket.closed', { phase: setupCompleted ? 'after_setup' : 'during_setup', code: event.code, reason: detail || null, wasClean: event.wasClean, readyState: ws.readyState, bufferedAmount: ws.bufferedAmount });
+          if (!setupCompleted) finish(new Error(`Connexion Gemini Live fermée pendant l’initialisation (${diagnostic}).`));
           if (!stopping.current) {
             stop();
             setStatus('error');
-            setError(`Session vocale interrompue (${diagnostic}).`);
+            setError(setupCompleted
+              ? `Session vocale interrompue (${diagnostic}).`
+              : `Connexion Gemini Live fermée pendant l’initialisation (${diagnostic}).`);
           }
         };
       });
