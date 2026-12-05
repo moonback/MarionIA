@@ -25,9 +25,12 @@ export async function runJob(deps: SchedulerDeps, job: Job): Promise<'ok' | 'err
     if (getCostSince(db, midnight.toISOString()) >= getSettings(db).dailyCostCap) {
       status = 'skipped';
       notify(db, bus, { title: 'Plafond de coût atteint', body: `Le job « ${job.name} » n'a pas été exécuté.` });
-      const next = new Date(now());
-      next.setDate(next.getDate() + 1);
-      next.setHours(0, 5, 0, 0);
+      const tomorrow = new Date(now());
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 5, 0, 0);
+      // Never earlier than the job's own next slot (no double run, no pulling a future once forward).
+      const own = job.schedule ? computeNextRun(job.schedule, now()) : null;
+      const next = own && own > tomorrow ? own : tomorrow;
       db.prepare('UPDATE jobs SET next_run_at = ? WHERE id = ?').run(next.toISOString(), job.id);
     } else {
       const conv = createConversation(db, { kind: 'job', model: getSettings(db).defaultModel, title: job.name, jobId: job.id });
@@ -57,17 +60,25 @@ export async function tick(deps: SchedulerDeps): Promise<void> {
   const due = db.prepare('SELECT id FROM jobs WHERE enabled = 1 AND running = 0 AND next_run_at <= ? ORDER BY next_run_at, id')
     .all(now().toISOString()) as { id: number }[];
   for (const { id } of due) {
+    let owned = false; // only release a running flag this tick set
     try {
       const job = getJob(db, id);
-      if (!job || !job.enabled || job.running) continue;
-      // Reschedule before running so a missed job fires only once.
-      db.prepare('UPDATE jobs SET running = 1, next_run_at = ? WHERE id = ?').run(computeNextRun(job.schedule, now())?.toISOString() ?? null, id);
+      if (!job) continue;
+      if (!job.schedule) throw new Error('schedule illisible');
+      // Atomic claim, rescheduling before running so a missed job fires only once.
+      const next = computeNextRun(job.schedule, now())?.toISOString() ?? null;
+      const claimed = db.prepare('UPDATE jobs SET running = 1, next_run_at = ? WHERE id = ? AND running = 0 AND enabled = 1 AND next_run_at <= ?')
+        .run(next, id, now().toISOString());
+      if (Number(claimed.changes) === 0) continue;
+      owned = true;
       await runJob(deps, job);
     } catch (e) {
       console.error(`Job ${id} failed`, e);
+      // A job that cannot even be scheduled must not fail again every 30 s.
+      if (!owned) db.prepare("UPDATE jobs SET enabled = 0, last_status = 'error' WHERE id = ?").run(id);
     } finally {
       // A finished once job has no next run: disable it.
-      db.prepare('UPDATE jobs SET running = 0, enabled = CASE WHEN next_run_at IS NULL THEN 0 ELSE enabled END WHERE id = ?').run(id);
+      if (owned) db.prepare('UPDATE jobs SET running = 0, enabled = CASE WHEN next_run_at IS NULL THEN 0 ELSE enabled END WHERE id = ?').run(id);
     }
   }
 }

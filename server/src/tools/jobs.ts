@@ -13,8 +13,10 @@ export function computeNextRun(s: Schedule, after: Date): Date | null {
 
 /** Returns a clean Schedule, or null if the input is invalid. */
 export function parseSchedule(s: any): Schedule | null {
-  if (s?.type === 'once' && typeof s.at === 'string' && !Number.isNaN(Date.parse(s.at))) return { type: 'once', at: s.at };
-  if (s?.type === 'interval' && Number.isInteger(s.minutes) && s.minutes >= 5) return { type: 'interval', minutes: s.minutes };
+  // A once without `at` is a "goal": due immediately.
+  if (s?.type === 'once' && (s.at === undefined || s.at === '')) return { type: 'once', at: '' };
+  if (s?.type === 'once' && typeof s.at === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s.at) && !Number.isNaN(Date.parse(s.at))) return { type: 'once', at: s.at };
+  if (s?.type === 'interval' && Number.isInteger(s.minutes) && s.minutes >= 5 && s.minutes <= 525_600) return { type: 'interval', minutes: s.minutes };
   if (s?.type === 'daily' && typeof s.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)) return { type: 'daily', time: s.time };
   return null;
 }
@@ -22,8 +24,10 @@ export function parseSchedule(s: any): Schedule | null {
 // A once job whose date has passed is due immediately: that is a "goal".
 const firstRun = (s: Schedule, now: Date): Date | null => computeNextRun(s, now) ?? (s.type === 'once' ? now : null);
 
+const safeParse = (s: string): Schedule | null => { try { return JSON.parse(s); } catch { return null; } };
+
 const toJob = (r: any): Job => ({
-  id: Number(r.id), name: r.name, prompt: r.prompt, schedule: JSON.parse(r.schedule_json), enabled: Number(r.enabled) === 1,
+  id: Number(r.id), name: r.name, prompt: r.prompt, schedule: safeParse(r.schedule_json), enabled: Number(r.enabled) === 1,
   nextRunAt: r.next_run_at ?? null, lastRunAt: r.last_run_at ?? null, lastStatus: r.last_status ?? null,
   lastConversationId: r.last_conversation_id ?? null, running: Number(r.running) === 1, createdAt: r.created_at,
 });
@@ -45,8 +49,8 @@ export function updateJob(db: DatabaseSync, id: number, p: { name?: string; prom
   if (!cur) return null;
   const schedule = p.schedule ?? cur.schedule;
   const enabled = p.enabled ?? cur.enabled;
-  const recompute = p.schedule !== undefined || (enabled && cur.nextRunAt === null);
-  const next = recompute ? firstRun(schedule, now)?.toISOString() ?? null : cur.nextRunAt;
+  const recompute = schedule !== null && (p.schedule !== undefined || (enabled && cur.nextRunAt === null));
+  const next = recompute ? firstRun(schedule!, now)?.toISOString() ?? null : cur.nextRunAt;
   db.prepare('UPDATE jobs SET name=?, prompt=?, schedule_json=?, enabled=?, next_run_at=? WHERE id=?')
     .run(p.name ?? cur.name, p.prompt ?? cur.prompt, JSON.stringify(schedule), enabled ? 1 : 0, next, id);
   return getJob(db, id);

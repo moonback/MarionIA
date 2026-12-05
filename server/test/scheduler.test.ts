@@ -120,7 +120,7 @@ const mkApp = () => buildApp({ db, client, bus, workspaceDir: '.', now: () => NO
 test('jobs routes: validation, crud, run-now 409', async () => {
   const app = mkApp();
   const post = (schedule: unknown) => app.inject({ method: 'POST', url: '/api/jobs', payload: { name: 'n', prompt: 'p', schedule } });
-  for (const s of [{ type: 'interval', minutes: 4 }, { type: 'interval', minutes: 5.5 }, { type: 'daily', time: '24:00' }, { type: 'daily', time: '09:60' },
+  for (const s of [{ type: 'interval', minutes: 4 }, { type: 'interval', minutes: 525_601 }, { type: 'once', at: '12/25/2026' }, { type: 'interval', minutes: 5.5 }, { type: 'daily', time: '24:00' }, { type: 'daily', time: '09:60' },
     { type: 'once', at: 'nope' }, { type: 'x' }, null]) expect((await post(s)).statusCode).toBe(400);
   const ok = await post({ type: 'daily', time: '09:30' });
   expect(ok.statusCode).toBe(200);
@@ -150,4 +150,36 @@ test('manual run respects the cost cap', async () => {
   await app.inject({ method: 'POST', url: `/api/jobs/${id}/run` });
   await vi.waitFor(() => expect(getJob(db, id)!.lastStatus).toBe('skipped'));
   expect(client.calls).toBe(0);
+});
+
+test('corrupt schedule_json: tick does not throw, job is disabled, listJobs and GET still work', async () => {
+  const ins = db.prepare("INSERT INTO jobs (name, prompt, schedule_json, enabled, next_run_at) VALUES (?,?,?,1,'2026-01-01T00:00:00.000Z')");
+  ins.run('bad', 'p', '{bad');
+  ins.run('shape', 'p', '{"type":"daily"}');
+  await expect(tick(deps)).resolves.toBeUndefined();
+  const jobs = listJobs(db);
+  expect(jobs.map((j) => j.enabled)).toEqual([false, false]);
+  expect(jobs.map((j) => j.lastStatus)).toEqual(['error', 'error']);
+  expect(jobs[0].schedule).toBeNull();
+  expect((await mkApp().inject({ method: 'GET', url: '/api/jobs' })).statusCode).toBe(200);
+  expect(client.calls).toBe(0);
+});
+
+test('cap skip never reschedules earlier than the own next slot', async () => {
+  setSettings(db, { dailyCostCap: 0.5 });
+  recordUsage(db, { conversationId: null, model: 'm', promptTokens: 0, completionTokens: 0, cost: 0.6 });
+  const daily = createJob(db, { name: 'd', prompt: 'p', schedule: { type: 'daily', time: '09:00' } }, new Date('2026-12-03T10:00:00'));
+  const once = createJob(db, { name: 'o', prompt: 'p', schedule: { type: 'once', at: '2026-12-20T09:00:00' } }, NOW);
+  await tick({ ...deps, now: () => new Date('2026-12-04T09:30:00') }); // daily due, skipped
+  expect(getJob(db, daily.id)!.nextRunAt).toBe(new Date('2026-12-05T09:00:00').toISOString());
+  await runJob(deps, once);
+  expect(getJob(db, once.id)!.nextRunAt).toBe(new Date('2026-12-20T09:00:00').toISOString());
+});
+
+test('once goal without at is due now and accepted by the route', async () => {
+  const r = await mkApp().inject({ method: 'POST', url: '/api/jobs', payload: { name: 'g', prompt: 'p', schedule: { type: 'once' } } });
+  expect(r.statusCode).toBe(200);
+  await tick(deps);
+  expect(client.calls).toBe(1);
+  expect(listJobs(db)[0].enabled).toBe(false);
 });

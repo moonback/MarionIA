@@ -59,6 +59,6 @@ export type StoredMessage = {
 
 export type Schedule = { type: 'once'; at: string } | { type: 'interval'; minutes: number } | { type: 'daily'; time: string /* HH:MM, local time */ };
 export type Job = {
-  id: number; name: string; prompt: string; schedule: Schedule; enabled: boolean; nextRunAt: string | null; lastRunAt: string | null;
+  id: number; name: string; prompt: string; schedule: Schedule | null /* null when stored JSON is corrupt */; enabled: boolean; nextRunAt: string | null; lastRunAt: string | null;
   lastStatus: string | null; lastConversationId: string | null; running: boolean; createdAt: string;
 };
