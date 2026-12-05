@@ -486,3 +486,9 @@ body{font-size:14px;line-height:1.65}
  .sidebar.collapsed .page-links button span:not(.nav-glyph){display:inline}
  .sidebar.collapsed .page-links .nav-glyph{width:20px}
 }
+
+.sidebar{position:relative}
+.sidebar.collapsed .new-btn{font-size:0}
+.sidebar.collapsed .new-btn::before{content:"＋";font-size:18px}
+.sidebar.collapsed .page-links button:last-child{font-size:0}
+.sidebar.collapsed .page-links button:last-child::before{content:"◐";font-size:16px}
