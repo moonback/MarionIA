@@ -39,8 +39,8 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
     <aside className="sidebar">
       <div className="brand">Marion</div>
       <button className="new-btn" onClick={onNew}>+ Nouvelle conversation</button>
-      <input className="search" type="search" value={q} placeholder="Rechercher…" aria-label="Rechercher dans les conversations"
-        onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
+      {!collapsed && <input className="search" type="search" value={q} placeholder="Rechercher…" aria-label="Rechercher dans les conversations"
+        onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />}
       {q.trim() ? (
         <nav className="conv-list" aria-label="Résultats de recherche" aria-busy={hits === null}>
           {hits?.length === 0 && <p className="search-empty">Aucun résultat</p>}
@@ -77,13 +77,13 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
           </div>
         ))}
       </nav>}
-      {!q.trim() && (
+      {!q.trim() && !collapsed && (
         <button className="archives-toggle" aria-pressed={!!archives} onClick={() => (archives ? setArchives(null) : void loadArchives())}>
           {archives ? '← Conversations' : '📦 Archives'}
         </button>
       )}
-      <button className="new-btn" onClick={() => { const g = prompt('Objectif pour Marion :')?.trim(); if (g) onGoal(g); }}>🎯 Objectif</button>
-      {jobConvs.length > 0 && (
+      {!collapsed && <button className="new-btn goal-btn" onClick={() => { const g = prompt('Objectif pour Marion :')?.trim(); if (g) onGoal(g); }}>Objectif autonome</button>}
+      {jobConvs.length > 0 && !collapsed && (
         <nav className="conv-list" aria-label="Exécutions autonomes">
           <small className="muted">Exécutions autonomes</small>
           {jobConvs.map((c) => (
@@ -94,8 +94,8 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
         </nav>
       )}
       <nav className="page-links" aria-label="Pages">
-        {LINKS.map(([p, label]) => (
-          <button key={p} className={p === page ? 'active' : ''} onClick={() => onPage(p)}>{label}</button>
+        {LINKS.map(([p, label], i) => (
+          <button key={p} className={p === page ? 'active' : ''} onClick={() => onPage(p)} title={collapsed ? label : undefined}><span className="nav-glyph" aria-hidden="true">{['◈','✧','◎','▤','⌘','✓','◷','◫','⚙'][i]}</span>{!collapsed && <span>{label}</span>}</button>
         ))}
         <button onClick={() => setTheme(NEXT_THEME[theme])} aria-label={`Thème : ${THEME_LABEL[theme]}. Cliquer pour changer`}>
           {theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐'} Thème : {THEME_LABEL[theme]}
