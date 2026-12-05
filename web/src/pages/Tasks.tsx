@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Task } from '../../../server/src/tools/tasks.ts';
 import * as api from '../api.ts';
+import { Dialog } from '../components/Dialog.tsx';
 
 export function TasksPage() {
   const [items, setItems] = useState<Task[]>([]);
@@ -8,6 +9,7 @@ export function TasksPage() {
   const [title, setTitle] = useState('');
   const [dueAt, setDueAt] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
 
   const load = useCallback(() => api.listTasks(showDone).then(setItems).catch((e: Error) => setError(e.message)), [showDone]);
   useEffect(() => { load(); }, [load]);
@@ -38,10 +40,13 @@ export function TasksPage() {
               <span style={t.done ? { textDecoration: 'line-through', opacity: 0.6 } : undefined}>{t.title}</span>
               {t.dueAt && <small style={overdue(t) ? { color: 'var(--danger)', marginLeft: 8 } : { marginLeft: 8 }}>{overdue(t) ? 'En retard : ' : 'Échéance : '}{t.dueAt.slice(0, 10)}</small>}
             </label>
-            <button className="icon-btn" aria-label="Supprimer la tâche" onClick={() => run(api.deleteTask(t.id))}>×</button>
+            <button type="button" className="icon-btn" aria-label={"Supprimer " + t.title} onClick={() => setDeleteTarget(t)}>×</button>
           </li>
         ))}
       </ul>
+      <Dialog open={!!deleteTarget} title="Supprimer la tâche" description="Cette tâche sera définitivement supprimée." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) run(api.deleteTask(deleteTarget.id)); setDeleteTarget(null); }}>Supprimer</button></>}>
+        <p>Supprimer « {deleteTarget?.title} » ?</p>
+      </Dialog>
     </div>
   );
 }
