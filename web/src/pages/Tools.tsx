@@ -6,11 +6,12 @@ const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle:
 
 export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: string) => void }) {
   const [tools, setTools] = useState<ToolOverview[]>([]);
+  const [loading, setLoading] = useState(true);
   const [shown, setShown] = useState<string | null>(null); // tool whose history is open; '' = every tool
   const [history, setHistory] = useState<ToolHistoryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => api.toolsOverview().then(setTools).catch((e: Error) => setError(e.message)), []);
+  const load = useCallback(() => api.toolsOverview().then(setTools).catch((e: Error) => setError(e.message)).finally(() => setLoading(false)), []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
     setHistory(null);
@@ -25,9 +26,11 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
   };
 
   return (
-    <div className="memory-page settings-page tools-page">
+    <div className="memory-page settings-page tools-page" aria-busy={loading}>
       <p className="hint">Un outil désactivé n'est plus proposé à Marion, ni en conversation ni dans les tâches planifiées.</p>
       {error && <div className="banner" role="alert">{error}</div>}
+      {loading && <p className="empty" role="status">Chargement des outils…</p>}
+      {!loading && !error && tools.length === 0 && <p className="empty">Aucun outil disponible.</p>}
       <ul className="memory-list">
         {tools.map((t) => (
           <li key={t.name} className={t.enabled ? undefined : 'tool-off'}>
@@ -43,10 +46,11 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
           </li>
         ))}
       </ul>
-      <section className="tool-history" aria-label="Historique des appels">
+      <section className="tool-history" aria-label="Historique des appels" aria-busy={shown !== null && history === null}>
         <h3>Historique des appels{shown ? <> : <code>{shown}</code></> : ''}
           <button type="button" className="copy-btn" onClick={() => setShown(shown === '' ? null : '')}>{shown === '' ? 'Masquer' : 'Tous les outils'}</button>
         </h3>
+        {shown !== null && history === null && <p className="hint" role="status">Chargement de l’historique…</p>}
         {shown !== null && history?.length === 0 && <p className="empty">Aucun appel.</p>}
         {shown !== null && (
           <ul className="memory-list">
