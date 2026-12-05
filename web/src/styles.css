@@ -1201,3 +1201,26 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
 .tool-history-payload > span { color: var(--muted); font-size: 11px; font-weight: 650; }
 .tool-history-payload pre { max-height: 220px; overflow: auto; margin: 0 0 5px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--code-bg); color: var(--prose); font: 11px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tool-history-payload pre.tool-error { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+
+
+/* Final interaction polish for chat surfaces */
+.msg-actions { min-height: 28px; }
+.msg-actions .copy-btn:focus-visible, .code-head .copy-btn:focus-visible { opacity: 1; }
+.msg:focus-within .msg-actions { opacity: 1; }
+.code-head { position: sticky; top: 0; z-index: 1; background: var(--code-bg); }
+.prose .code-block pre { max-width: 100%; overflow-x: auto; }
+.prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.prose th, .prose td { padding: 7px 10px; border: 1px solid var(--line); text-align: left; }
+.prose th { background: var(--raised); font-weight: 650; }
+.slash-menu li { user-select: none; }
+.slash-menu li:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.composer .notice { flex: 0 0 100%; margin: 0 4px 3px; padding: 7px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--soft-text); font-size: 12px; }
+.composer .thumbs { flex: 0 0 100%; min-width: 0; }
+.composer .file-chip { max-width: min(100%, 300px); }
+.composer .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composer button:focus-visible { outline-offset: 3px; }
+.bell-panel { border: 1px solid var(--line); }
+.bell-panel button:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
