@@ -14,6 +14,8 @@ import { download, fileName, toMarkdown } from '../exportChat.ts';
 import type { ContentPart, ModelInfo } from '../../../server/src/types.ts';
 import type { Variants } from '../../../server/src/variants.ts';
 import type { Persona } from '../../../server/src/personas.ts';
+import { Dialog } from './Dialog.tsx';
+import { IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
 export function ChatView({ id, title, onTitle }: { id: string; title: string; onTitle(): Promise<unknown> }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -24,6 +26,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   const [variants, setVariants] = useState<Variants>({ index: 1, count: 1 });
   const [personaId, setPersonaId] = useState<number | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   useEffect(() => { api.listPersonas().then(setPersonas).catch(() => {}); }, [id]);
   const voice = useVoice();
   const live = useLiveVoice({ conversationId: id, onTranscript: (role, text) => setMessages((current) => [...current, {
@@ -102,44 +105,69 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   let userIndex = -1;
   return (
     <>
-      {!readOnly && <div className="chat-head"><ModelPicker value={model} onChange={setModel} disabled={busy || liveActive} onModels={setModels} />
-        <button type="button" className={'live-voice-btn' + (liveActive ? ' active' : '')}
-          disabled={busy || live.status === 'connecting'} onClick={() => liveActive ? (live.stop(), window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250)) : void live.start()}
-          aria-pressed={liveActive}>
-          {live.status === 'connecting' ? 'Connexion vocale…' : live.status === 'listening' ? 'Arrêter la voix' : live.status === 'speaking' ? 'Marion parle · Arrêter' : 'Conversation vocale'}
-        </button>
-        {live.error && <span className="live-voice-error" role="alert">{live.error}</span>}
-        {personas.length > 0 && (
-          <label className="persona-pick">Persona
-            <select value={personaId ?? ''} disabled={busy || liveActive} onChange={(e) => choosePersona(e.target.value ? Number(e.target.value) : null)}>
-              <option value="">Marion (par défaut)</option>
-              {personas.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </label>
-        )}
-        {voice.canSpeak && <label className="speak-toggle"><input type="checkbox" checked={autoSpeak} onChange={(e) => toggleSpeak(e.target.checked)} /> Lecture vocale</label>}
-        {messages.length > 0 && <div className="export">
-          <button type="button" className="copy-btn" disabled={busy || liveActive} onClick={() => download(fileName(title) + '.md', toMarkdown(title, messages), 'text/markdown')}>Exporter .md</button>
-          <button type="button" className="copy-btn" disabled={busy || liveActive} onClick={() => download(fileName(title) + '.json', JSON.stringify({ title, model, messages }, null, 2), 'application/json')}>JSON</button>
-        </div>}
+      {!readOnly && <div className="chat-head">
+        <ModelPicker value={model} onChange={setModel} disabled={busy || liveActive} onModels={setModels} />
+        {personaId !== null && <span className="persona-badge" title="Persona actif">{personas.find((p) => p.id === personaId)?.name ?? 'Persona'}</span>}
+        <div className="chat-head-actions">
+          {live.error && <span className="live-voice-error" role="alert">{live.error}</span>}
+          <button type="button" className={'live-voice-btn' + (liveActive ? ' active' : '') + (live.status === 'speaking' ? ' speaking' : '')}
+            disabled={busy || live.status === 'connecting'} onClick={() => liveActive ? (live.stop(), window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250)) : void live.start()}
+            aria-pressed={liveActive}>
+            <span className="live-wave" aria-hidden><IconWave size={16} /></span>
+            <span>{live.status === 'connecting' ? 'Connexion vocale…' : live.status === 'listening' ? 'Arrêter la voix' : live.status === 'speaking' ? 'Marion parle · Arrêter' : 'Conversation vocale'}</span>
+          </button>
+          <button type="button" className="icon-btn chat-options-btn" aria-label="Options de la conversation" title="Options de la conversation" aria-haspopup="dialog" onClick={() => setOptionsOpen(true)}><IconSliders /></button>
+        </div>
       </div>}
-      <div className="messages" role="log" aria-live="polite">
-        {messages.length === 0 && <div className="empty"><h2>Que souhaites-tu faire aujourd’hui ?</h2><p>Je suis Marion. Une idée, une question ou un projet : commençons ici.</p></div>}
+      <Dialog open={optionsOpen} title="Options de la conversation" description="Personnalise la façon dont Marion répond dans cette conversation." onClose={() => setOptionsOpen(false)}
+        actions={<button type="button" className="primary" onClick={() => setOptionsOpen(false)}>Terminé</button>}>
+        <div className="options-grid">
+          <section className="option-row">
+            <div><strong>Persona</strong><small>Remplace la personnalité de Marion dans cette conversation.</small></div>
+            {personas.length > 0 ? (
+              <label className="persona-pick"><span className="sr-only">Persona</span>
+                <select value={personaId ?? ''} disabled={busy || liveActive} onChange={(e) => choosePersona(e.target.value ? Number(e.target.value) : null)}>
+                  <option value="">Marion (par défaut)</option>
+                  {personas.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </label>
+            ) : <small className="muted">Aucun persona : créez-en depuis la page Personas.</small>}
+          </section>
+          {voice.canSpeak && (
+            <section className="option-row">
+              <div><strong><IconSpeaker size={16} /> Lecture vocale</strong><small>Marion lit ses réponses à voix haute.</small></div>
+              <label className="switch"><input type="checkbox" role="switch" checked={autoSpeak} onChange={(e) => toggleSpeak(e.target.checked)} /><span className="switch-track" aria-hidden /><span className="sr-only">Lecture vocale</span></label>
+            </section>
+          )}
+          <section className="option-row">
+            <div><strong><IconDownload size={16} /> Exporter</strong><small>{messages.length ? 'Télécharge la conversation.' : 'La conversation est vide.'}</small></div>
+            <div className="export">
+              <button type="button" className="secondary" disabled={!messages.length || busy || liveActive} onClick={() => download(fileName(title) + '.md', toMarkdown(title, messages), 'text/markdown')}>Exporter .md</button>
+              <button type="button" className="secondary" disabled={!messages.length || busy || liveActive} onClick={() => download(fileName(title) + '.json', JSON.stringify({ title, model, messages }, null, 2), 'application/json')}>JSON</button>
+            </div>
+          </section>
+        </div>
+      </Dialog>
+      <div className={'messages' + (messages.length === 0 ? ' is-empty' : '')} role="log" aria-live="polite">
+        {messages.length === 0 && <div className="empty chat-empty"><div className="empty-logo"><Logo size={48} /></div><h2>Que souhaites-tu faire aujourd’hui ?</h2><p>Je suis Marion. Une idée, une question ou un projet : commençons ici.</p></div>}
         {messages.map((m) => {
           const index = m.role === 'user' ? ++userIndex : -1;
           return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)}
             onEdit={index >= 0 && !busy && !liveActive && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
         })}
+        {busy && !liveActive && messages.at(-1)?.role === 'user' && (
+          <div className="msg assistant pending" aria-hidden><div className="msg-avatar"><Logo size={26} /></div><div className="msg-body"><div className="prose thinking" /></div></div>
+        )}
         {!readOnly && !busy && !liveActive && messages.at(-1)?.role === 'assistant' && messages.some((m) => m.role === 'user') && (
           <div className="variant-bar">
             {variants.count > 1 && (
               <span className="variant-nav" role="group" aria-label="Variantes de la réponse">
-                <button type="button" className="copy-btn" aria-label="Variante précédente" disabled={variants.index <= 1} onClick={() => switchVariant(variants.index - 1)}>‹</button>
+                <button type="button" className="copy-btn" aria-label="Variante précédente" disabled={variants.index <= 1} onClick={() => switchVariant(variants.index - 1)}><IconChevronLeft size={15} /></button>
                 <span aria-live="polite">{variants.index}/{variants.count}</span>
-                <button type="button" className="copy-btn" aria-label="Variante suivante" disabled={variants.index >= variants.count} onClick={() => switchVariant(variants.index + 1)}>›</button>
+                <button type="button" className="copy-btn" aria-label="Variante suivante" disabled={variants.index >= variants.count} onClick={() => switchVariant(variants.index + 1)}><IconChevronRight size={15} /></button>
               </span>
             )}
-            <button type="button" className="copy-btn" onClick={() => void send(null)}>↻ Régénérer</button>
+            <button type="button" className="copy-btn" onClick={() => void send(null)}><span className="copy-icon" aria-hidden><IconRefresh size={15} /></span><span>Régénérer</span></button>
             <MemorySuggestions conversationId={id} />
           </div>
         )}
@@ -159,7 +187,7 @@ function PlanPanel({ steps }: { steps: PlanStep[] | null }) {
   const done = steps.filter((s) => s.status === 'done').length;
   return (
     <details className="plan-panel" open={done < steps.length || undefined}>
-      <summary>Plan de Marion <span className="tool-status">{done === steps.length ? 'terminé' : `${done}/${steps.length}`}</span></summary>
+      <summary><span className="plan-title">Plan de Marion</span> <span className="plan-progress" aria-hidden><span style={{ width: `${(done / steps.length) * 100}%` }} /></span> <span className="tool-status">{done === steps.length ? 'terminé' : `${done}/${steps.length}`}</span></summary>
       <ol>
         {steps.map((s, i) => (
           <li key={i} className={s.status}><span className="plan-mark" aria-hidden>{MARK[s.status]}</span> {s.text}

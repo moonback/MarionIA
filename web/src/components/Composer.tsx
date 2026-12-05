@@ -6,6 +6,7 @@ import type { ContentPart } from '../../../server/src/types.ts';
 import type { SavedPrompt } from '../../../server/src/routes/prompts.ts';
 import { filterPrompts, slashQuery } from '../prompts.ts';
 import * as api from '../api.ts';
+import { IconArrowUp, IconFile, IconMic, IconPaperclip, IconStop, IconX } from './Icons.tsx';
 
 type Props = { busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void };
 
@@ -98,15 +99,15 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
         <div className="thumbs">
           {files.map((f, i) => (
             <span key={'f' + i} className="file-chip" title={f.truncated ? 'Tronqué' : undefined}>
-              <span aria-hidden>📄</span><span className="file-name">{f.name}</span>
-              <button type="button" aria-label={`Retirer ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button>
+              <span className="file-icon" aria-hidden><IconFile size={15} /></span><span className="file-name">{f.name}</span>
+              <button type="button" aria-label={`Retirer ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><IconX size={13} /></button>
             </span>
           ))}
-          {reading > 0 && <span className="file-chip reading" role="status">Lecture de {reading} document{reading > 1 ? 's' : ''}…</span>}
+          {reading > 0 && <span className="file-chip reading" role="status"><span className="spinner" aria-hidden />Lecture de {reading} document{reading > 1 ? 's' : ''}…</span>}
           {images.map((u, i) => (
             <span key={i} className="thumb">
               <img src={u} alt={`Image jointe ${i + 1}`} />
-              <button type="button" aria-label={`Retirer l'image ${i + 1}`} onClick={() => setImages(images.filter((_, j) => j !== i))}>×</button>
+              <button type="button" aria-label={`Retirer l'image ${i + 1}`} onClick={() => setImages(images.filter((_, j) => j !== i))}><IconX size={13} /></button>
             </span>
           ))}
         </div>
@@ -115,7 +116,7 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
       <button
         type="button" className="icon" aria-label="Joindre un fichier" title="Joindre un document (PDF, DOCX, texte) ou une image — ou glissez-le ici"
         onClick={() => file.current?.click()}
-      >📎</button>
+      ><IconPaperclip size={19} /></button>
       <input ref={file} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
       {menuOpen && (
         <ul className="slash-menu" id="slash-menu" role="listbox" aria-label="Prompts favoris">
@@ -129,7 +130,7 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
         </ul>
       )}
       <textarea
-        ref={area} rows={1} value={text} placeholder="Écris à Marion… (/ pour un prompt favori, glisse un fichier ici)" aria-label="Message"
+        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / pour un prompt favori )" aria-label="Message"
         role="combobox" aria-autocomplete="list" aria-expanded={menuOpen} aria-controls={menuOpen ? 'slash-menu' : undefined}
         aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : undefined}
         onChange={(e) => { setText(e.target.value); setDismissed(false); setActive(0); }}
@@ -149,11 +150,12 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
         <button
           type="button" className={'icon' + (voice.listening ? ' listening' : '')} aria-pressed={voice.listening}
           aria-label={voice.listening ? 'Arrêter la dictée' : 'Dicter un message'} title={voice.listening ? 'Écoute en cours…' : 'Dicter un message'} onClick={dictate}
-        >🎤</button>
+        ><IconMic size={19} /></button>
       )}
       {busy
-        ? <button type="button" className="stop" onClick={onStop}>Stop</button>
-        : <button type="submit" disabled={!canSend}>Envoyer</button>}
+        ? <button type="button" className="stop send-btn" onClick={onStop} aria-label="Arrêter la génération" title="Arrêter"><IconStop size={16} /></button>
+        : <button type="submit" className="send-btn" disabled={!canSend} aria-label="Envoyer" title="Envoyer (Entrée)"><IconArrowUp size={18} /></button>}
+      {dragging && <div className="drop-hint" aria-hidden><IconPaperclip size={20} /> Dépose tes fichiers ici</div>}
     </form>
   );
 }

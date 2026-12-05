@@ -5,6 +5,7 @@ import rehypeHighlight from 'rehype-highlight';
 import { planOf, type UiMessage } from '../chatState.ts';
 import { ToolCard } from './ToolCard.tsx';
 import { parseFileBlock } from '../files.ts';
+import { IconCheck, IconCopy, IconEdit, IconFile, Logo } from './Icons.tsx';
 
 export function CopyButton({ get, label = 'Copier' }: { get(): string; label?: string }) {
   const [status, setStatus] = useState<'idle' | 'done' | 'error'>('idle');
@@ -19,8 +20,9 @@ export function CopyButton({ get, label = 'Copier' }: { get(): string; label?: s
     if (reset.current) clearTimeout(reset.current);
     reset.current = setTimeout(() => { setStatus('idle'); reset.current = null; }, 2200);
   };
-  return <button type="button" className="copy-btn" onClick={() => void copy()} aria-live="polite">
-    {status === 'done' ? 'Copié ✓' : status === 'error' ? 'Copie impossible' : label}
+  return <button type="button" className={'copy-btn' + (status === 'done' ? ' copied' : '')} onClick={() => void copy()} aria-live="polite">
+    <span className="copy-icon" aria-hidden>{status === 'done' ? <IconCheck size={15} /> : <IconCopy size={15} />}</span>
+    <span>{status === 'done' ? 'Copié' : status === 'error' ? 'Copie impossible' : label}</span>
   </button>;
 }
 
@@ -74,20 +76,23 @@ export function MessageItem({ m, onEdit, onDecide }: { m: UiMessage; onEdit?(tex
     return <article className="msg user editing"><EditBox initial={text} onCancel={() => setEditing(false)} onSave={(t) => { setEditing(false); onEdit(t); }} /></article>;
   }
   return (
-    <article className={'msg ' + m.role}>
+    <article className={'msg ' + m.role + (m.pending ? ' pending' : '')}>
+      {m.role === 'assistant' && <div className="msg-avatar" aria-hidden><Logo size={26} /></div>}
+      <div className="msg-body">
       {m.toolRuns?.map((t) => {
         const steps = planOf(t); // the plan itself is shown above the composer: here, one line per update
-        return steps ? <div key={t.id} className="plan-line">📋 Plan mis à jour · {steps.filter((s) => s.status === 'done').length}/{steps.length}</div>
+        return steps ? <div key={t.id} className="plan-line">Plan mis à jour · {steps.filter((s) => s.status === 'done').length}/{steps.length}</div>
           : <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} />;
       })}
       {m.role === 'user'
         ? <div className="bubble-wrap">
-            {docs.length > 0 && <div className="bubble-files">{docs.map((d, i) => <span key={i} className="file-chip"><span aria-hidden>📄</span><span className="file-name">{d}</span></span>)}</div>}
+            {docs.length > 0 && <div className="bubble-files">{docs.map((d, i) => <span key={i} className="file-chip"><span className="file-icon" aria-hidden><IconFile size={15} /></span><span className="file-name">{d}</span></span>)}</div>}
             {(text || images.length > 0) && <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>}
-            {onEdit && <div className="msg-actions"><CopyButton get={() => text} /><button type="button" className="copy-btn" onClick={() => setEditing(true)}>Modifier</button></div>}
+            {onEdit && <div className="msg-actions"><CopyButton get={() => text} /><button type="button" className="copy-btn" onClick={() => setEditing(true)}><span className="copy-icon" aria-hidden><IconEdit size={15} /></span><span>Modifier</span></button></div>}
           </div>
-        : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '')}><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
+        : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '') + (m.pending && !text ? ' thinking' : '')}><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
       {m.role === 'assistant' && text && !m.pending && <div className="msg-actions"><CopyButton get={() => text} /></div>}
+      </div>
     </article>
   );
 }

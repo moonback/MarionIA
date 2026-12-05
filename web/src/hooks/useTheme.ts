@@ -12,7 +12,7 @@ export function readTheme(): Theme {
 export function applyTheme(t: Theme) {
   const light = t === 'light' || (t === 'auto' && matchMedia(LIGHT).matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#f7f7fa' : '#0b0b10');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#ffffff' : '#1f1f21');
 }
 
 export function useTheme() {

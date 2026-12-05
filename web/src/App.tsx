@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Conversation } from '../../server/src/types.ts';
 import type { AppNotification } from '../../server/src/events.ts';
 import { useEvents } from './hooks/useEvents.ts';
@@ -14,6 +14,7 @@ import { TasksPage } from './pages/Tasks.tsx';
 import { JobsPage } from './pages/Jobs.tsx';
 import { UsagePage } from './pages/Usage.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
+import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('chat');
@@ -134,34 +135,38 @@ export function App() {
           if (id === activeId) { if (list.length) setActiveId(list[0].id); else await create(); }
         }))}
       />
-      <div className="bell" ref={bellRef}>
-        <button ref={bellButtonRef} className="icon-btn" aria-label="Notifications" aria-haspopup="dialog" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
-          🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
-        </button>
-        {bellOpen && (
-          <ul ref={bellPanelRef} className="bell-panel" id="notification-panel" role="dialog" aria-label="Notifications" tabIndex={-1}>
-            {notifs.length === 0 && <li className="bell-empty" role="status">Aucune notification</li>}
-            {notifs.map((n) => (
-              <li key={n.id}>
-                <button className={n.read ? '' : 'unread'} disabled={!n.conversationId}
-                  onClick={() => { if (n.conversationId) { setActiveId(n.conversationId); setPage('chat'); setBellOpen(false); } }}>
-                  <strong>{n.title}</strong><span>{n.body}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
       {navOpen && <button type="button" className="scrim" aria-label="Fermer le menu" onClick={() => setNavOpen(false)} />}
       <main className="main">
         <header className="topbar">
-          <button ref={menuButtonRef} className="icon-btn menu-btn" aria-label="Ouvrir le menu" aria-expanded={navOpen} aria-controls="app-sidebar" onClick={() => setNavOpen(true)}>☰</button>
-          <span className="topbar-title">{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
+          <button ref={menuButtonRef} className="icon-btn menu-btn" aria-label="Ouvrir le menu" aria-expanded={navOpen} aria-controls="app-sidebar" onClick={() => setNavOpen(true)}><IconMenu /></button>
+          <span className="topbar-title" key={page + (activeId ?? '')}>{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
+          <div className="bell" ref={bellRef}>
+            <button ref={bellButtonRef} className={'icon-btn bell-btn' + (unread > 0 ? ' has-unread' : '')} aria-label={unread ? `Notifications (${unread} non lues)` : 'Notifications'} aria-haspopup="dialog" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
+              <IconBell />{unread > 0 && <span className="bell-badge" key={unread}>{unread}</span>}
+            </button>
+            {bellOpen && (
+              <div className="bell-pop">
+                <div className="bell-head"><strong>Notifications</strong>{unread > 0 && <span className="bell-count">{unread} non lue{unread > 1 ? 's' : ''}</span>}</div>
+                <ul ref={bellPanelRef} className="bell-panel" id="notification-panel" role="dialog" aria-label="Notifications" tabIndex={-1}>
+                  {notifs.length === 0 && <li className="bell-empty" role="status"><IconCheck size={18} /> Aucune notification</li>}
+                  {notifs.map((n, i) => (
+                    <li key={n.id} style={{ '--i': Math.min(i, 10) } as CSSProperties}>
+                      <button className={n.read ? '' : 'unread'} disabled={!n.conversationId}
+                        onClick={() => { if (n.conversationId) { setActiveId(n.conversationId); setPage('chat'); setBellOpen(false); } }}>
+                        <strong>{n.title}</strong><span>{n.body}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         </header>
-        {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
+        {error && <div className="banner" role="alert"><span>{error}</span><button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}><IconX size={16} /></button></div>}
+        <div className={'view' + (page === 'chat' ? ' view-chat' : ' view-page')} key={page === 'chat' ? 'chat' : page}>
         {page !== 'chat' && (
           <div className="page-heading">
-            <span className="page-eyebrow">MARIONIA / ESPACE DE TRAVAIL</span>
+            <span className="page-eyebrow">Espace de travail</span>
             <h1>{PAGE_LABELS[page]}</h1>
           </div>
         )}
@@ -177,8 +182,9 @@ export function App() {
           : page === 'usage' ? <UsagePage />
           : page === 'settings' ? <SettingsPage />
           : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
+        </div>
       </main>
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <div className="toast" role="status"><span className="toast-dot" aria-hidden />{toast}</div>}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api.ts';
 import { Dialog } from './Dialog.tsx';
+import { IconBrain } from './Icons.tsx';
 
 type Fact = { text: string; keep: boolean };
 
@@ -40,7 +41,7 @@ export function MemorySuggestions({ conversationId }: { conversationId: string }
   return (
     <>
       <button type="button" className="copy-btn" onClick={suggest} disabled={state !== 'idle'}>
-        {state === 'loading' ? 'Analyse…' : '🧠 Mémoriser des faits'}
+        {state === 'loading' ? <span className="spinner" aria-hidden /> : <span className="copy-icon" aria-hidden><IconBrain size={15} /></span>}<span>{state === 'loading' ? 'Analyse…' : 'Mémoriser des faits'}</span>
       </button>
       {message && <span className="hint" role="status">{message}</span>}
       <Dialog open={!!facts} title="Faits à mémoriser" description="Vérifie les informations proposées par Marion. Tu peux les corriger ou décocher celles que tu ne souhaites pas conserver." onClose={() => { if (state !== 'saving') setFacts(null); }}
