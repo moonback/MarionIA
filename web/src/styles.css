@@ -499,3 +499,119 @@ body{font-size:14px;line-height:1.65}
  --grad:#a45e43;--danger:#bd514d;--danger-text:#9c3935;--success:#43856a;--accent-text:#965239;--prose:#393831;--soft-text:#57544d;--code-bg:#eeece7;--glass:#f8f7f4ed;
  --shadow:0 2px 8px #332b1b0a;--shadow-pop:0 0 0 1px var(--line),0 16px 40px #332b1b18;color-scheme:light
 }
+
+
+/* Cohérence transversale des écrans secondaires */
+.memory-page,.tasks-page{gap:18px;scrollbar-gutter:stable}
+.memory-page>section,.tasks-page>section,.tool-history{
+  display:flex;flex-direction:column;gap:12px;min-width:0;
+}
+.memory-page>section+section,.tasks-page>section+section{padding-top:18px;border-top:1px solid var(--line)}
+.memory-page h3,.tasks-page h3,.tool-history h3{
+  margin:0;color:var(--text);font-size:15px;font-weight:620;letter-spacing:-.02em;
+}
+.memory-page .hint,.tasks-page .hint,.routines .hint{color:var(--muted);font-size:13px;line-height:1.55}
+.memory-page input:not([type=checkbox]):not([type=radio]),
+.memory-page textarea,.tasks-page input:not([type=checkbox]):not([type=radio]),
+.tasks-page textarea,.tasks-page select,.settings-page select{
+  min-height:40px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;
+}
+.memory-page textarea,.settings-page textarea{resize:vertical;line-height:1.6}
+.memory-page input::placeholder,.memory-page textarea::placeholder,.tasks-page input::placeholder{color:var(--faint)}
+.memory-page input:focus,.memory-page textarea:focus,.tasks-page input:focus,.tasks-page textarea:focus,
+.tasks-page select:focus,.settings-page select:focus,.settings-page input:focus{
+  outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)
+}
+.memory-add,.persona-form,.settings-form,.mcp-server,.file-preview{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)
+}
+.memory-add{padding:14px;gap:10px}
+.memory-add button,.memory-page button.primary,.tasks-page form button[type=submit]{
+  min-height:39px;border-radius:10px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);
+  padding:8px 16px;font-weight:600
+}
+.memory-add button:hover:not(:disabled),.memory-page button.primary:hover:not(:disabled),.tasks-page form button[type=submit]:hover:not(:disabled){filter:brightness(1.06)}
+.memory-list{gap:8px}
+.memory-list li{padding:13px 15px;border-radius:12px;background:var(--panel);border:1px solid var(--line);align-items:center}
+.memory-list li:focus-within{border-color:var(--line-strong)}
+.memory-list li strong{font-weight:620}
+.memory-list li small{display:block;margin-top:3px;line-height:1.5}
+.memory-list li.editing{border-color:var(--accent);background:var(--accent-soft)}
+.backup-actions{align-items:center;flex-wrap:wrap}
+.backup-actions button,.memory-list li>button:not(.icon-btn),.settings-page button:not(.primary){
+  border-radius:9px;min-height:32px
+}
+.prompts-page .hint,.personas-page .hint{padding:0 2px}
+.prompt-form,.persona-form{padding:16px}
+.prompt-form-actions{padding-top:2px}
+.persona-form{gap:16px}
+.persona-form>label,.settings-form>label{gap:8px}
+.persona-model{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.confirm-tools{border-color:var(--line);border-radius:12px;background:var(--bg);padding:14px 16px}
+.confirm-tools legend{color:var(--text);font-size:13px;font-weight:650}
+.confirm-tools label{border-radius:8px}
+.confirm-tools label:hover{background:var(--raised)}
+.tools-page .memory-list li{align-items:center}
+.tools-page .tool-toggle{flex:1;min-width:0}
+.tool-history{padding-top:18px;border-top:1px solid var(--line)}
+.tool-history h3{flex-wrap:wrap;justify-content:space-between}
+.tool-history .memory-list li{display:block}
+.tool-history pre,.file-preview pre{font-family:var(--mono)}
+.files-page{padding:clamp(16px,3vw,30px);gap:18px}
+.files-list{padding:2px;gap:12px}
+.files-list .memory-list li{gap:8px}
+.files-list .file-open{min-height:30px}
+.crumbs{padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.file-preview{min-height:240px}
+.file-preview header{min-height:48px}
+.file-preview img{max-height:65vh}
+.tasks-page{gap:18px}
+.tasks-page .routines{margin:0;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.routines .copy-btn{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--soft-text)}
+.routines .copy-btn:hover{border-color:var(--line-strong);background:var(--raised)}
+.tasks-page>.memory-add{align-items:stretch}
+.tasks-page>.memory-add input{min-width:150px}
+.tasks-page>.memory-list li{flex-wrap:wrap}
+.tasks-page>.memory-list li>div{flex:1 1 220px}
+.tasks-page>.memory-list li>label{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+.tasks-page>.memory-list li>button:not(.icon-btn){min-height:34px;padding:6px 10px;background:var(--bg);border:1px solid var(--line);border-radius:9px;font-size:12.5px}
+.tasks-page section{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.usage-page{gap:22px}
+.usage-page>section{padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.usage-page .gauge{height:9px;background:var(--raised)}
+.usage-page .gauge-text{margin-bottom:0}
+.usage-page .bars{background:var(--bg);border-color:var(--line);padding:12px}
+.usage-page details{color:var(--muted);font-size:13px}
+.usage-page details summary{cursor:pointer;padding:8px 0}
+.usage-table{background:var(--bg);border-radius:10px}
+.usage-table th{background:var(--raised);color:var(--muted)}
+.settings-page{gap:18px}
+.settings-form{padding:18px;gap:18px}
+.settings-form>label,.settings-form>div{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.settings-form>label:last-of-type{border-bottom:0}
+.settings-form>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.settings-form .confirm-tools{padding:14px 16px}
+.settings-form .voice-settings{border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+.settings-form .voice-settings>label{padding:10px 0;border-bottom:1px solid var(--line)}
+.settings-form .voice-settings>label:last-child{border-bottom:0}
+.settings-form .voice-settings select{width:100%;max-width:420px}
+.settings-form input[type=range]{width:min(100%,460px);accent-color:var(--accent)}
+.settings-form button.primary{min-height:40px;padding:8px 18px;border-radius:10px}
+.backups{padding-top:18px}
+.banner{border-radius:10px}
+@media(max-width:767px){
+ .memory-page,.tasks-page{padding:22px 14px;gap:14px}
+ .memory-add{padding:11px}
+ .memory-list li{align-items:flex-start;flex-wrap:wrap;padding:12px}
+ .memory-list li>.backup-actions{width:100%;justify-content:flex-end}
+ .files-page{padding:12px;gap:12px}
+ .files-list .memory-list li{align-items:center}
+ .file-preview{min-height:42vh}
+ .file-preview header{flex-wrap:wrap}
+ .file-preview header strong{flex-basis:100%}
+ .settings-form{padding:13px;gap:14px}
+ .usage-page>section{padding:13px}
+ .tasks-page>.memory-add>*{flex:1 1 100%;width:100%}
+ .tasks-page>.memory-list li>button:not(.icon-btn){flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){.gauge-fill{transition:none}}
