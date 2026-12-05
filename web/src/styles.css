@@ -1326,3 +1326,15 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
 .memory-add { width: 100%; }
 .memory-page .memory-search, .memory-page input:not([type=checkbox]), .tasks-page input:not([type=checkbox]) { width: auto; }
 .memory-page .memory-search { width: 100%; }
+
+/* ============================================
+   Header de page compact — une seule ligne
+   ============================================ */
+.page-heading { display: flex; align-items: baseline; gap: 12px; padding: 14px clamp(20px, 3.5vw, 56px) 8px; }
+.page-heading h1 { margin: 0; font-size: 19px; font-weight: 640; letter-spacing: -.02em; line-height: 1.25; white-space: nowrap; }
+.page-eyebrow { flex: none; }
+@media (max-width: 767px) {
+  .page-heading { gap: 8px; padding: 12px 16px 6px; }
+  .page-eyebrow { display: none; }
+  .page-heading h1 { font-size: 17px; }
+}
