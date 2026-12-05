@@ -71,6 +71,7 @@ button { cursor: pointer; }
 .composer .icon.listening { background: var(--danger); border-color: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .composer .icon.listening { animation: none; } }
+.notice { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--danger); }
 .thumbs { flex-basis: 100%; display: flex; gap: 8px; }
 .thumb { position: relative; }
 .thumb img { height: 64px; border-radius: 8px; display: block; }

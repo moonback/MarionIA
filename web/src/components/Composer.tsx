@@ -9,11 +9,14 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const file = useRef<HTMLInputElement>(null);
-  const canSend = !!text.trim() || images.length > 0;
+  const [notice, setNotice] = useState('');
+  const blocked = images.length > 0 && !vision; // model switched to a non-vision one after attaching
+  const canSend = (!!text.trim() || images.length > 0) && !blocked;
   const submit = async () => {
     const t = text.trim();
     if (!canSend || busy) return;
     voice.stop();
+    setNotice('');
     const imgs = images;
     setText(''); setImages([]);
     if ((await onSend(toContent(t, imgs))) === false) { setText(t); setImages(imgs); }
@@ -22,6 +25,11 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
     const pics = files.filter((f) => f.type.startsWith('image/'));
     if (!vision || !pics.length) return;
     const urls = (await Promise.all(pics.map((f) => fileToDataUrl(f).catch(() => null)))).filter((u): u is string => !!u);
+    const room = MAX_IMAGES - images.length;
+    setNotice([
+      urls.length < pics.length ? "Une image n'a pas pu être lue." : '',
+      urls.length > room ? `Maximum ${MAX_IMAGES} images : les autres ont été ignorées.` : '',
+    ].filter(Boolean).join(' '));
     setImages((cur) => [...cur, ...urls].slice(0, MAX_IMAGES));
   };
   const dictate = () => {
@@ -45,6 +53,7 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
           ))}
         </div>
       )}
+      {(notice || blocked) && <p className="notice" role="status">{blocked ? "Ce modèle n'accepte pas les images : retirez-les ou changez de modèle." : notice}</p>}
       <button
         type="button" className="icon" aria-label="Joindre une image" disabled={!vision || images.length >= MAX_IMAGES}
         title={vision ? 'Joindre une image' : "Ce modèle n'accepte pas les images"} onClick={() => file.current?.click()}

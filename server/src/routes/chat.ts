@@ -12,11 +12,11 @@ const validContent = (c: unknown): c is string | ContentPart[] =>
 
 const MAX_IMAGES = 4;
 // Only inline data: images are allowed (no remote URLs: the provider would fetch them, and they are an exfiltration channel).
-const validImages = (c: string | ContentPart[]): boolean => {
-  if (typeof c === 'string') return true;
-  const imgs = c.filter((p) => p?.type === 'image_url');
-  return imgs.length <= MAX_IMAGES && imgs.every((p) => typeof p.image_url?.url === 'string' && p.image_url.url.startsWith('data:image/'));
-};
+const validPart = (p: any): boolean =>
+  !!p && typeof p === 'object' && (p.type === 'text' ? typeof p.text === 'string'
+    : p.type === 'image_url' && typeof p.image_url?.url === 'string' && p.image_url.url.startsWith('data:image/'));
+const validImages = (c: string | ContentPart[]): boolean =>
+  typeof c === 'string' || (c.every(validPart) && c.filter((p) => p.type === 'image_url').length <= MAX_IMAGES);
 
 export function register(app: FastifyInstance, deps: AppDeps): void {
   const { db, client, bus, workspaceDir } = deps;
@@ -28,7 +28,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const conv = getConversation(db, id);
     if (!conv) return reply.code(404).send({ error: 'Conversation introuvable' });
     if (!validContent(content)) return reply.code(400).send({ error: 'content ne doit pas être vide' });
-    if (!validImages(content)) return reply.code(400).send({ error: `Au plus ${MAX_IMAGES} images, au format data:image/` });
+    if (!validImages(content)) return reply.code(400).send({ error: `Contenu invalide : parties text ou image_url (data:image/), au plus ${MAX_IMAGES} images` });
     if (model !== undefined && (typeof model !== 'string' || !model.trim())) return reply.code(400).send({ error: 'model invalide' });
 
     if (model && model !== conv.model) db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(model, id);

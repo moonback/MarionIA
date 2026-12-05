@@ -4,7 +4,7 @@ export const MAX_IMAGES = 4;
 
 export function toContent(text: string, images: string[]): string | ContentPart[] {
   if (!images.length) return text;
-  return [{ type: 'text', text }, ...images.map((url): ContentPart => ({ type: 'image_url', image_url: { url } }))];
+  return [...(text ? [{ type: 'text' as const, text }] : []), ...images.map((url): ContentPart => ({ type: 'image_url', image_url: { url } }))];
 }
 
 // Downscales so the longest side is <= maxSide, re-encodes as JPEG 0.85 (keeps the request body small).

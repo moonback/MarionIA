@@ -114,6 +114,12 @@ test('rejects remote image urls and more than 4 images', async () => {
   expect((await postParts(app, [{ type: 'text', text: 'x' }, img(ok), img(ok), img(ok), img(ok)])).statusCode).toBe(200);
 });
 
+test('rejects malformed content parts', async () => {
+  const app = mk();
+  for (const bad of [[null], ['x'], [{ type: 'text', text: 5 }], [{ type: 'bogus' }], [{ type: 'image_url' }], [{ type: 'image_url', image_url: {} }]])
+    expect((await postParts(app, bad)).statusCode).toBe(400);
+});
+
 test('accepts a body larger than the Fastify default (25 MB limit)', async () => {
   const big = 'data:image/jpeg;base64,' + 'A'.repeat(2 * 1024 * 1024);
   expect((await postParts(mk(), [{ type: 'text', text: 'x' }, img(big)])).statusCode).toBe(200);

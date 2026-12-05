@@ -118,6 +118,12 @@ test('empty tool call id gets a generated id and round-trips', async () => {
   expect(m.find((x) => x.role === 'tool')).toMatchObject({ tool_call_id: id, content: '{"got":2}' });
   expect(events.find((e) => e.type === 'tool_result')).toMatchObject({ id });
 });
+test('buildHistory keeps images only in the latest user message', () => {
+  const withImg = (t: string) => [{ type: 'text' as const, text: t }, { type: 'image_url' as const, image_url: { url: 'data:image/jpeg;base64,AA' } }];
+  const h = buildHistory([msg('user', withImg('a') as any), msg('assistant', 'ok'), msg('user', withImg('b') as any)]) as any[];
+  expect(h[0].content).toEqual([{ type: 'text', text: 'a' }, { type: 'text', text: '[image]' }]);
+  expect(h[2].content[1].type).toBe('image_url');
+});
 test('buildHistory: id reused across turns does not answer a dangling call', () => {
   const msgs = [msg('assistant', '', [call('call_0', 'echo', '{}')]), msg('tool', 'r', undefined, 'call_0'),
     msg('assistant', '', [call('call_0', 'echo', '{}')]), msg('user', 'b')];

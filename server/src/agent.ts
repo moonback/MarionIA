@@ -29,10 +29,14 @@ export function buildHistory(messages: StoredMessage[]): unknown[] {
   }
   const tail = ok.slice(-HISTORY_LIMIT);
   while (tail[0]?.role === 'tool') tail.shift();
-  return tail.map((m) =>
+  // Images cost tokens on every turn: only the latest user message keeps them.
+  const lastUser = tail.findLastIndex((m) => m.role === 'user');
+  const content = (m: StoredMessage, i: number) => i === lastUser || typeof m.content === 'string' ? m.content
+    : m.content.map((p) => (p.type === 'image_url' ? { type: 'text', text: '[image]' } : p));
+  return tail.map((m, i) =>
     m.role === 'tool' ? { role: 'tool', tool_call_id: m.toolCallId, content: m.content }
-    : m.toolCalls?.length ? { role: m.role, content: m.content, tool_calls: m.toolCalls }
-    : { role: m.role, content: m.content });
+    : m.toolCalls?.length ? { role: m.role, content: content(m, i), tool_calls: m.toolCalls }
+    : { role: m.role, content: content(m, i) });
 }
 
 export function buildSystemPrompt(o: { settings: Settings; now: Date; extra: string[] }): string {

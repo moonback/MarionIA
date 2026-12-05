@@ -11,7 +11,7 @@ export function useVoice() {
   const [speaking, setSpeaking] = useState(false);
   const rec = useRef<any>(null);
 
-  const stop = useCallback(() => { rec.current?.stop(); }, []);
+  const stop = useCallback(() => { if (rec.current) rec.current.onresult = null; rec.current?.stop(); }, []); // detach so late results do not refill the box
   const start = useCallback((onText: (t: string) => void) => {
     if (!Recognition || rec.current) return;
     const r = new Recognition();
