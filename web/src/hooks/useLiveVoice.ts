@@ -126,11 +126,13 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           try { if (JSON.parse(String(event.data)).setupComplete) finish(); } catch {}
         };
         ws.onclose = (event) => {
-          finish(new Error(`Connexion Gemini Live fermée pendant l’initialisation (code ${event.code}).`));
+          const detail = event.reason?.trim();
+          const diagnostic = `code ${event.code}${detail ? ` — ${detail}` : ''}`;
+          finish(new Error(`Connexion Gemini Live fermée pendant l’initialisation (${diagnostic}).`));
           if (!stopping.current) {
             stop();
             setStatus('error');
-            setError(`Session vocale interrompue (code ${event.code}). Relancez-la.`);
+            setError(`Session vocale interrompue (${diagnostic}).`);
           }
         };
       });
