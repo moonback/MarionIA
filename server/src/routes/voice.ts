@@ -54,7 +54,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       req.log.error(logContext, 'Gemini Live provisioning failed: GEMINI_API_KEY is not configured');
       return reply.code(503).send({ error: 'GEMINI_API_KEY absent. Ajoutez-la dans .env puis redémarrez Marion.' });
     }
-    const { conversationId } = (req.body ?? {}) as { conversationId?: string };
+    const { conversationId, diagnosticMode } = (req.body ?? {}) as { conversationId?: string; diagnosticMode?: 'minimal' };
     if (!conversationId) return reply.code(400).send({ error: 'conversationId requis' });
     const conversation = getConversation(db, conversationId);
     if (!conversation || conversation.kind !== 'chat') return reply.code(404).send({ error: 'Conversation introuvable' });
@@ -79,7 +79,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     // The token is locked to this exact model and setup to prevent configuration escalation.
     const safeTools = allowedTools(buildToolset('interactive'), persona)
       .filter((t) => !t.confirm && !settings.confirmTools.includes(t.name));
-    const setup = {
+    const fullSetup = {
       model: `models/${MODEL}`,
       generationConfig: {
         responseModalities: ['AUDIO'],
@@ -91,13 +91,19 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       realtimeInputConfig: { automaticActivityDetection: {} },
       ...(safeTools.length ? { tools: [{ functionDeclarations: declarations(safeTools) }] } : {}),
     };
+    // Diagnostic-only setup: isolate service/model access from prompts, transcription,
+    // VAD settings and function declarations. The normal session path is unchanged.
+    const setup = diagnosticMode === 'minimal'
+      ? { model: `models/${MODEL}`, generationConfig: { responseModalities: ['AUDIO'] } }
+      : fullSetup;
     req.log.info({
       ...logContext,
       model: MODEL,
+      diagnosticMode: diagnosticMode === 'minimal' ? 'minimal' : 'normal',
       setupKeys: Object.keys(setup),
-      toolCount: safeTools.length,
-      toolNames: safeTools.map((tool) => tool.name),
-      hasSystemInstruction: Boolean(systemInstruction),
+      toolCount: diagnosticMode === 'minimal' ? 0 : safeTools.length,
+      toolNames: diagnosticMode === 'minimal' ? [] : safeTools.map((tool) => tool.name),
+      hasSystemInstruction: diagnosticMode === 'minimal' ? false : Boolean(systemInstruction),
       recentMessageCount: messages.length,
       elapsedMs: Date.now() - startedAt,
     }, 'Gemini Live setup prepared; sensitive prompt and conversation content omitted');
