@@ -735,3 +735,43 @@ body{font-size:14px;line-height:1.65}
  .jobs-list li>div{flex-basis:100%}
  .jobs-list li>button:not(.icon-btn){flex:1 1 auto}
 }
+
+
+/* Harmonisation des pages de gestion */
+.memory-page,.tasks-page{width:min(100%,860px);padding:clamp(20px,3vw,34px) clamp(16px,2.5vw,26px)}
+.memory-page>.hint,.tasks-page>.hint{max-width:72ch;line-height:1.55}
+.memory-add{align-items:center;gap:9px;padding:13px}
+.memory-add input,.memory-add textarea{min-width:0}
+.memory-list li>div{line-height:1.5}
+.memory-list li small{display:block;margin-top:3px;line-height:1.45}
+.memory-list li:focus-within{border-color:var(--accent)}
+.memories-page .memory-search{min-height:42px}
+.memories-page .memory-create input:first-child{flex:2 1 260px}
+.memories-page .memory-create input:nth-child(2){flex:1 1 170px}
+.task-manager-page .task-create input:first-child{flex:2 1 280px}
+.task-manager-page .task-create input[type=date]{flex:0 1 190px}
+.task-manager-page>.task-show-done{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px;padding:2px 3px}
+.task-list li>label{display:flex;align-items:center;gap:9px;min-width:0;flex-wrap:wrap}
+.task-list li>label span{overflow-wrap:anywhere}
+.task-list li>label small{margin:0}
+.saved-prompts-page .prompt-form{gap:11px}
+.prompts-list li>div,.personas-list li>div{min-width:0}
+.prompts-list .prompt-preview,.personas-list .prompt-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.app-settings-page{width:min(100%,980px)}
+.app-settings-page .settings-form{gap:18px}
+.app-settings-page .settings-form>label,.app-settings-page .settings-form>div,.app-settings-page .settings-form>fieldset{min-width:0}
+.app-settings-page .settings-form>label,.app-settings-page .settings-form>div{padding:13px 15px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.app-settings-page .settings-form>label{display:flex;flex-direction:column;gap:9px}
+.app-settings-page .settings-form>label button{align-self:flex-start}
+.app-settings-page .settings-form>div{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.app-settings-page .settings-form .voice-settings{padding:14px 16px;background:var(--panel)}
+.app-settings-page .settings-form input:not([type=checkbox]):not([type=range]),.app-settings-page .settings-form textarea,.app-settings-page .settings-form select{max-width:100%;min-width:0}
+@media(max-width:640px){
+ .memory-page,.tasks-page{padding:18px 14px;gap:12px}
+ .memory-add{padding:10px}
+ .memories-page .memory-create>* ,.task-manager-page .task-create>*{flex:1 1 100%!important;width:100%;min-width:0}
+ .memory-list li{align-items:flex-start;padding:11px 12px}
+ .task-list li>label{align-items:flex-start}
+ .app-settings-page .settings-form>div{align-items:stretch}
+ .app-settings-page .settings-form>div>*{max-width:100%}
+}
