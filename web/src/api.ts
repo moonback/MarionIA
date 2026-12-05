@@ -10,6 +10,8 @@ import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
 import type { Persona } from '../../server/src/personas.ts';
 import type { WorkspaceEntry } from '../../server/src/routes/files.ts';
 import type { ToolHistoryEntry, ToolOverview } from '../../server/src/routes/settings.ts';
+import type { TelegramStatus } from '../../server/src/telegram/index.ts';
+import type { TelegramChat } from '../../server/src/types.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -100,3 +102,11 @@ export const saveVoiceTranscript = (conversationId: string, role: 'user' | 'assi
   fetch('/api/voice/transcript', send('POST', { conversationId, role, text })).then((r) => json<{ id: string; createdAt: string }>(r));
 export const executeVoiceTool = (conversationId: string, id: string, name: string, args: Record<string, unknown>) =>
   fetch('/api/voice/tool', send('POST', { conversationId, id, name, args })).then((r) => json<{ result: string; isError: boolean }>(r));
+
+export type TelegramPairing = { code: string; expiresAt: string; botUsername: string | null; link: string | null };
+export const getTelegram = () => fetch('/api/telegram').then((r) => json<TelegramStatus>(r));
+export const createTelegramPairing = () => fetch('/api/telegram/pairing', send('POST')).then((r) => json<TelegramPairing>(r));
+export const cancelTelegramPairing = () => fetch('/api/telegram/pairing', send('DELETE')).then((r) => json<void>(r));
+export const removeTelegramChat = (chatId: number) => fetch(`/api/telegram/chats/${chatId}`, send('DELETE')).then((r) => json<void>(r));
+export const setTelegramChatNotify = (chatId: number, notify: boolean) =>
+  fetch(`/api/telegram/chats/${chatId}`, send('PATCH', { notify })).then((r) => json<TelegramChat>(r));

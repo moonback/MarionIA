@@ -21,7 +21,7 @@ Fonctionnalités prévues : voir [ROADMAP.md](ROADMAP.md).
 3. Copie `.env.example` en `.env` et renseigne `OPENROUTER_API_KEY=...`. La clé reste côté serveur et n'est jamais envoyée au navigateur.
 4. Pour la conversation vocale, renseigne aussi `GEMINI_API_KEY=...` avec une clé Google AI Studio. Cette clé reste côté serveur ; Marion ne l'exige pas au démarrage.
 
-Variables optionnelles : `MARION_PORT` (défaut 3737), `MARION_DATA_DIR` (défaut `./data`).
+Variables optionnelles : `TELEGRAM_BOT_TOKEN` (voir [Telegram](#telegram)), `MARION_PORT` (défaut 3737), `MARION_DATA_DIR` (défaut `./data`).
 
 ## Installation
 
@@ -72,6 +72,24 @@ Le backend demande à Google un jeton Live éphémère à usage unique, limité 
 
 Les outils intégrés autorisés par la persona sont disponibles, à l'exception de ceux qui demandent une approbation. Les serveurs MCP et les outils soumis à confirmation sont exclus du mode vocal tant qu'une validation explicite n'est pas disponible dans cette interface. La facturation Gemini est indépendante du plafond OpenRouter et apparaît sur le compte Google.
 
+## Telegram
+
+Discute avec Marion depuis ton téléphone. Marion **va chercher** tes messages chez Telegram (long polling) : aucun port n'est ouvert, aucun webhook ni tunnel, le serveur reste sur `127.0.0.1`. Seule connexion ajoutée : HTTPS sortant vers `api.telegram.org`.
+
+1. Dans Telegram, écris à **@BotFather** : `/newbot`, choisis un nom et un identifiant, copie le jeton. Conseillé : `/setjoingroups` → *Disable* (Marion ignore de toute façon les groupes).
+2. Ajoute `TELEGRAM_BOT_TOKEN=...` dans `.env` et redémarre Marion. Le jeton reste côté serveur et n'est jamais écrit dans les journaux.
+3. **Réglages → Telegram → Appairer un téléphone** : un code à usage unique s'affiche (valable 10 minutes, 5 essais). Envoie `/start <code>` au bot.
+
+Seules les discussions privées appairées sont servies ; tout autre message est ignoré sans réponse. Chaque discussion est liée à une conversation Marion, visible aussi dans l'interface (icône d'avion en papier), avec les mêmes outils, personas, mémoire et garde-fous.
+
+Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse en cours), `/cout` (dépense du jour), `/aide`.
+
+- Les outils sensibles (`file_write`, `schedule_job`, `cancel_job`, `forget`, et la liste des Réglages) demandent ton accord par des boutons **Approuver / Refuser**. Sans réponse en 10 minutes, ou après `/stop`, l'action est refusée.
+- Le plafond de coût journalier est vérifié avant chaque message Telegram : une fois atteint, Marion répond sans appeler le modèle.
+- Un seul message traité à la fois par discussion. Pour l'instant, Marion ne lit que le texte (photos, documents et messages vocaux : à venir).
+- Les messages transitent par les serveurs de Telegram, sans chiffrement de bout en bout.
+- Erreur « Conflit (409) » dans Réglages : une autre instance de Marion utilise le même bot, ou un webhook est configuré sur ce bot.
+
 ## Outils
 
 - Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`
@@ -97,6 +115,7 @@ Après « Enregistrer », Marion lance le serveur et affiche son état (connect�
 - 12 appels au modèle maximum par exécution ; les 40 derniers messages seulement sont envoyés.
 - En mode autonome (tâches planifiées), `file_write`, `schedule_job` et `cancel_job` sont interdits.
 - Les outils fichiers n'accèdent qu'à `workspace/`.
+- Telegram : seules les discussions appairées sont servies, le plafond de coût est vérifié avant chaque message et les actions sensibles passent par des boutons d'approbation.
 - En conversation, Marion demande votre accord (Approuver / Refuser) avant `file_write`, `schedule_job`, `cancel_job` et `forget` ; la liste se règle dans « Réglages ». Fermer l'onglet ou cliquer sur Stop vaut refus.
 - Outils MCP : ce sont des programmes tiers lancés sur votre machine, n'ajoutez que des serveurs de confiance. Ils demandent votre accord avant chaque appel (case « Demander avant chaque utilisation » cochée par défaut), ne sont jamais proposés aux tâches planifiées et ne reçoivent pas la clé OpenRouter. Stop n'interrompt pas un appel MCP déjà lancé ; sans réponse, il échoue au bout de 60 s.
 - Écoute locale uniquement (voir l'avertissement en haut).

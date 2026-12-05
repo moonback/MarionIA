@@ -9,7 +9,7 @@ import { Menu } from './Menu.tsx';
 import {
   IconArchive, IconBrain, IconChart, IconCheck, IconCheckSquare, IconChevronDown, IconClock, IconEdit, IconFolder, IconList,
   IconMonitor, IconMoon, IconMore, IconNewChat, IconPin, IconSearch, IconSettings, IconSidebar, IconSpark, IconSun, IconTarget,
-  IconTool, IconTrash, IconUnarchive, IconUsers, Logo,
+  IconSend, IconTool, IconTrash, IconUnarchive, IconUsers, Logo,
 } from './Icons.tsx';
 
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
@@ -106,7 +106,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
     return (
       <div key={c.id} className={'conv' + (active ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')} style={{ '--i': Math.min(i, 14) } as CSSProperties}>
         <button className="conv-title" onClick={() => onSelect(c.id)} title={c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page' : undefined}>
-          {c.title ?? 'Nouvelle conversation'}
+          {c.channel === 'telegram' && <IconSend size={13} className="conv-channel" role="img" aria-hidden={false} aria-label="Telegram" />}{c.title ?? 'Nouvelle conversation'}
         </button>
         <Menu label={`Actions pour « ${c.title ?? 'Nouvelle conversation'} »`} trigger={<IconMore size={16} />} triggerClassName="icon-btn conv-more"
           items={[

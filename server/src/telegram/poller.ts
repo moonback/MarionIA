@@ -55,7 +55,7 @@ export function startPolling(o: {
         status.state = 'backoff';
         const wait = e instanceof TelegramError && e.retryAfter ? e.retryAfter * 1000 : backoff;
         backoff = Math.min(backoff * 2, MAX_BACKOFF_MS);
-        o.log(`Telegram : ${msg} (nouvel essai dans ${Math.round(wait / 1000)} s)`);
+        o.log(`${msg} (nouvel essai dans ${Math.round(wait / 1000)} s)`);
         await sleep(wait, ac.signal);
         continue;
       }

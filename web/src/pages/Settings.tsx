@@ -5,6 +5,7 @@ import { cleanMcp, parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
 import { Backups } from '../components/Backups.tsx';
 import { McpServers } from '../components/McpServers.tsx';
+import { TelegramSettings } from '../components/TelegramSettings.tsx';
 
 export function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
@@ -24,7 +25,9 @@ export function SettingsPage() {
     setErrors({}); setGeneral(null);
     const cap = parseCap(capRaw);
     if ('error' in cap) { setErrors({ dailyCostCap: cap.error }); return; }
-    api.putSettings({ ...s, dailyCostCap: cap.value, mcpServers: cleanMcp(s.mcpServers) }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); setVersion((v) => v + 1); }).catch((e: Error & { field?: string }) => {
+    // telegramChats is managed by the Telegram panel (pairing, removal): never resend a stale copy.
+    const { telegramChats: _chats, ...rest } = s;
+    api.putSettings({ ...rest, dailyCostCap: cap.value, mcpServers: cleanMcp(s.mcpServers) }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); setVersion((v) => v + 1); }).catch((e: Error & { field?: string }) => {
       if (e.field) setErrors({ [e.field]: e.message }); else setGeneral(e.message);
     });
   };
@@ -33,7 +36,7 @@ export function SettingsPage() {
     <div className="memory-page settings-page app-settings-page">
     <form className="settings-form" aria-label="Réglages de Marion" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {general && <div className="banner" role="alert">{general}</div>}
-      <nav className="settings-tabs" aria-label="Sections des réglages"><a href="#settings-general">Général</a><a href="#settings-voice">Voix</a><a href="#settings-advanced">Modèles et coûts</a><a href="#settings-integrations">Outils et intégrations</a><a href="#settings-backups">Sauvegardes</a></nav>
+      <nav className="settings-tabs" aria-label="Sections des réglages"><a href="#settings-general">Général</a><a href="#settings-voice">Voix</a><a href="#settings-telegram">Telegram</a><a href="#settings-advanced">Modèles et coûts</a><a href="#settings-integrations">Outils et intégrations</a><a href="#settings-backups">Sauvegardes</a></nav>
       <section id="settings-general" className="settings-section"><h2>Général</h2>
       <label>Personnalité
         <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
@@ -111,6 +114,18 @@ export function SettingsPage() {
           {err('voiceEndSensitivity')}
         </label>
       </fieldset>
+      </section>
+      <section id="settings-telegram" className="settings-section"><h2>Telegram</h2>
+      <label className="inline-check"><span><input type="checkbox" checked={s.telegramEnabled} onChange={(e) => set('telegramEnabled', e.target.checked)} /> Activer Marion sur Telegram</span>
+        <small>Appliqué à l'enregistrement des réglages. Les messages passent par les serveurs de Telegram (pas de chiffrement de bout en bout).</small>
+        {err('telegramEnabled')}
+      </label>
+      <div>Modèle pour les nouvelles conversations Telegram
+        <ModelPicker value={s.telegramModel || s.defaultModel} onChange={(v) => set('telegramModel', v === s.defaultModel ? '' : v)} />
+        <small>Par défaut : le modèle par défaut.</small>
+        {err('telegramModel')}
+      </div>
+      <TelegramSettings version={version} />
       </section>
       <section id="settings-advanced" className="settings-section"><h2>Modèles et coûts</h2>
       <label>Modèle d'embeddings (recherche par le sens dans la mémoire)

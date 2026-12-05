@@ -51,6 +51,7 @@ export const IconWave = make(<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 11v2M21 12
 export const IconSliders = make(<><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></>);
 export const IconDownload = make(<><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 21h14" /></>);
 export const IconSpeaker = make(<><path d="M11 5 6 9H2v6h4l5 4Z" /><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /></>);
+export const IconSend = make(<><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4Z" /></>);
 export const IconList = make(<><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4" cy="6" r="1" fill="currentColor" /><circle cx="4" cy="12" r="1" fill="currentColor" /><circle cx="4" cy="18" r="1" fill="currentColor" /></>);
 
 /** MarionIA brand mark. */

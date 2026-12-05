@@ -60,6 +60,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 26 | Captures d'écran | Joindre une capture de l'écran ou d'une fenêtre pour poser une question dessus. | P2 | M |
 | 27 | Webhooks entrants | Déclencher un objectif depuis un script local (`curl` sur `127.0.0.1`). | P2 | S |
 | 28 | ✅ Gestion des outils | Page pour activer / désactiver chaque outil et voir son historique d'appels. | P1 | S |
+| 51 | ✅ Telegram | Discuter avec Marion depuis Telegram (long polling, sans port ouvert) : appairage par code, approbations par boutons, plafond de coût. Notifications et multimédia : à venir. | P1 | M |
 
 ## 4. Mémoire et autonomie
 
