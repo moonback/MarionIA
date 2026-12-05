@@ -9,8 +9,9 @@ export class EventBus {
   #em = new EventEmitter().setMaxListeners(0);
   emit(e: BusEvent): void { this.#em.emit('event', e); }
   subscribe(fn: (e: BusEvent) => void): () => void {
-    this.#em.on('event', fn);
-    return () => { this.#em.off('event', fn); };
+    const safe = (e: BusEvent) => { try { fn(e); } catch (err) { console.error('EventBus subscriber failed', err); } };
+    this.#em.on('event', safe);
+    return () => { this.#em.off('event', safe); };
   }
   listenerCount(): number { return this.#em.listenerCount('event'); }
 }

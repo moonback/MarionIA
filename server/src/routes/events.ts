@@ -10,7 +10,8 @@ export function register(app: FastifyInstance, { db, bus }: AppDeps): void {
     raw.write(': ok\n\n');
     const off = bus.subscribe((e) => raw.write(`data: ${JSON.stringify(e)}\n\n`));
     const ping = setInterval(() => raw.write(': ping\n\n'), 25_000);
-    req.raw.on('close', () => { off(); clearInterval(ping); });
+    const cleanup = () => { off(); clearInterval(ping); }; // idempotent: off() and clearInterval() are safe to repeat
+    for (const s of [req.raw, raw]) { s.on('close', cleanup); s.on('error', cleanup); }
   });
   app.get('/api/notifications', async () => listNotifications(db));
   app.post('/api/notifications/read-all', async (_req, reply) => { markAllRead(db); return reply.code(204).send(); });

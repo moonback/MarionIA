@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus, type BusEvent } from '../src/events.ts';
@@ -17,6 +17,15 @@ test('notify persists and broadcasts to current subscribers only', () => {
   off(); notify(db, bus, { title: 'x', body: 'y' });
   expect(got).toHaveLength(1);
   expect((db.prepare('select count(*) n from notifications').get() as any).n).toBe(2);
+});
+
+test('a throwing subscriber does not break notify or other subscribers', () => {
+  const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const got: BusEvent[] = [];
+  bus.subscribe(() => { throw new Error('boom'); }); bus.subscribe((e) => got.push(e));
+  expect(() => notify(db, bus, { title: 'a', body: 'b' })).not.toThrow();
+  expect(got).toHaveLength(1);
+  expect(err).toHaveBeenCalled(); err.mockRestore();
 });
 
 test('notify tool links the notification to the conversation and is autonomous-safe', async () => {
@@ -38,7 +47,7 @@ test('GET /api/events streams a notification and unsubscribes on disconnect', as
     expect(bus.listenerCount()).toBe(1);
     notify(db, bus, { title: 'Salut', body: 'Corps' });
     const reader = res.body!.getReader(); const dec = new TextDecoder(); let buf = '';
-    while (!buf.includes('data:')) buf += dec.decode((await reader.read()).value);
+    for (;;) { const { done, value } = await reader.read(); if (done) break; buf += dec.decode(value); if (buf.includes('data:')) break; }
     const line = buf.split('\n').find((l) => l.startsWith('data:'))!;
     expect(JSON.parse(line.slice(5))).toMatchObject({ type: 'notification', notification: { title: 'Salut' } });
     ac.abort();

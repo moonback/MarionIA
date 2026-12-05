@@ -39,11 +39,20 @@ export function App() {
 
   const [notifs, setNotifs] = useState<AppNotification[]>([]);
   const [bellOpen, setBellOpen] = useState(false);
-  useEffect(() => { api.listNotifications().then(setNotifs).catch((e) => setError(e.message)); }, []);
   useEvents((e) => {
     if (e.type !== 'notification') return;
     setNotifs((l) => [e.notification, ...l]);
-    if ('Notification' in window && Notification.permission === 'granted') new Notification(e.notification.title, { body: e.notification.body });
+    if ('Notification' in window && Notification.permission === 'granted') {
+      const n = e.notification;
+      const sys = new Notification(n.title, { body: n.body, tag: 'marion-' + n.id });
+      sys.onclick = () => { window.focus(); if (n.conversationId) { setActiveId(n.conversationId); setPage('chat'); } };
+    }
+  }, () => {
+    // (re)connect: reload the list and merge by id, so nothing emitted while disconnected is lost or duplicated
+    api.listNotifications().then((list) => setNotifs((cur) => {
+      const ids = new Set(list.map((n) => n.id));
+      return [...cur.filter((n) => !ids.has(n.id)), ...list].sort((a, b) => b.id - a.id);
+    })).catch((e) => setError(e.message));
   });
   const unread = notifs.filter((n) => !n.read).length;
   const toggleBell = () => {
