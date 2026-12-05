@@ -960,3 +960,17 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
 .prompt-modal-form input, .prompt-modal-form textarea { width: 100%; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; }
 .prompt-modal-form textarea { resize: vertical; line-height: 1.6; }
 .prompt-modal-form input:focus, .prompt-modal-form textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+
+:root[data-theme=light] {
+  --bg: #f7f5f1; --panel: #fffefa; --raised: #f1eee8; --hover: #eae6de;
+  --line: #e7e2d9; --line-strong: #d6cec2; --text: #282722;
+  --muted: #77746c; --faint: #969187; --accent: #b66b4c; --accent-2: #8d5039;
+  --accent-soft: #b66b4c18; --grad: linear-gradient(135deg, #bd7958 0%, #a85e42 100%);
+  --danger: #c94d4d; --danger-text: #a33434; --success: #31866a;
+  --accent-text: #96563e; --prose: #393832; --soft-text: #555249;
+  --code-bg: #f2efe9; --glass: #f7f5f1e8;
+  --shadow: 0 1px 2px #32271908, 0 10px 28px -16px #32271930;
+  --shadow-pop: 0 0 0 1px var(--line), 0 24px 64px -24px #241b1260;
+  color-scheme: light;
+}
