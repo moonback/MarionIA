@@ -93,7 +93,24 @@ export function App() {
           if (id === activeId) { if (list.length) setActiveId(list[0].id); else await create(); }
         }))}
       />
-      <div className="bell">
+      {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
+      <main className="main">
+        <header className="topbar">
+          <button className="icon-btn menu-btn" aria-label="Afficher les conversations" onClick={() => setNavOpen(true)}>☰</button>
+          <div className="topbar-brand" aria-label="MarionIA">
+            <span className="brand-mark">M</span>
+            <span className="brand-name">MARION<span>IA</span></span><span className="brand-edition">WORKSPACE</span>
+          </div>
+          <nav className="workspace-tabs" aria-label="Navigation principale">
+            {(Object.entries(PAGE_LABELS) as [Page, string][]).map(([p, label]) => (
+              <button key={p} type="button" className={p === page ? 'active' : ''} aria-current={p === page ? 'page' : undefined}
+                onClick={() => { setPage(p); setNavOpen(false); }}>
+                <span className="tab-icon" aria-hidden="true">{TAB_ICONS[p]}</span><span>{label}</span>
+              </button>
+            ))}
+          </nav>
+          <span className="topbar-title">{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
+          <div className="topbar-actions">      <div className="bell">
         <button className="icon-btn" aria-label="Notifications" onClick={toggleBell}>
           🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
         </button>
@@ -110,24 +127,7 @@ export function App() {
             ))}
           </ul>
         )}
-      </div>
-      {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
-      <main className="main">
-        <header className="topbar">
-          <button className="icon-btn menu-btn" aria-label="Afficher les conversations" onClick={() => setNavOpen(true)}>☰</button>
-          <div className="topbar-brand" aria-label="MarionIA">
-            <span className="brand-mark">M</span>
-            <span className="brand-name">Marion<span>IA</span></span>
-          </div>
-          <nav className="workspace-tabs" aria-label="Navigation principale">
-            {(Object.entries(PAGE_LABELS) as [Page, string][]).map(([p, label]) => (
-              <button key={p} type="button" className={p === page ? 'active' : ''} aria-current={p === page ? 'page' : undefined}
-                onClick={() => { setPage(p); setNavOpen(false); }}>
-                <span className="tab-icon" aria-hidden="true">{TAB_ICONS[p]}</span><span>{label}</span>
-              </button>
-            ))}
-          </nav>
-          <span className="topbar-title">{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
+      </div></div>
         </header>
         {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
         {page === 'chat'

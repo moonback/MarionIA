@@ -14,6 +14,7 @@ export function SettingsPage() {
   const [version, setVersion] = useState(0);
   const [capRaw, setCapRaw] = useState('');
   const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
+  const [activeTab, setActiveTab] = useState<'general' | 'voice' | 'tools' | 'backup'>('general');
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
   useEffect(() => { api.listTools().then(setTools).catch(() => {}); }, []);
   if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
@@ -32,6 +33,14 @@ export function SettingsPage() {
   return (
     <div className="memory-page settings-page">
     <form className="settings-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <div className="settings-intro"><span className="settings-eyebrow">ESPACE DE CONFIGURATION</span><h1>Réglages</h1><p>Personnalisez le comportement, la voix et les intégrations de Marion.</p></div>
+      <nav className="settings-tabs" role="tablist" aria-label="Sections des réglages">
+        <button type="button" role="tab" aria-selected={activeTab === 'general'} className={activeTab === 'general' ? 'active' : ''} onClick={() => setActiveTab('general')}><span>◈</span> Général</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'voice'} className={activeTab === 'voice' ? 'active' : ''} onClick={() => setActiveTab('voice')}><span>◖</span> Voix & audio</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'tools'} className={activeTab === 'tools' ? 'active' : ''} onClick={() => setActiveTab('tools')}><span>⌘</span> Outils & MCP</button>
+        <button type="button" role="tab" aria-selected={activeTab === 'backup'} className={activeTab === 'backup' ? 'active' : ''} onClick={() => setActiveTab('backup')}><span>▤</span> Sauvegardes</button>
+      </nav>
+      {activeTab === 'general' && <section className="settings-panel" role="tabpanel">
       {general && <div className="banner" role="alert">{general}</div>}
       <label>Personnalité
         <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
@@ -40,6 +49,8 @@ export function SettingsPage() {
       </label>
       <div>Modèle par défaut <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}</div>
       <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
+      </section>}
+      {activeTab === 'voice' && <section className="settings-panel" role="tabpanel">
       <fieldset className="confirm-tools voice-settings">
         <legend>Conversation vocale (Gemini Live)</legend>
         <label>Modèle vocal
@@ -107,6 +118,9 @@ export function SettingsPage() {
           {err('voiceEndSensitivity')}
         </label>
       </fieldset>
+      </section>}
+
+      {activeTab === 'general' && <section className="settings-panel settings-panel-secondary" role="tabpanel">
       <label>Modèle d'embeddings (recherche par le sens dans la mémoire)
         <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
           placeholder="vide = recherche par mots seulement" aria-invalid={!!errors.embeddingModel} />
@@ -125,6 +139,8 @@ export function SettingsPage() {
         {err('dailyCostCap')}
         {capRaw.trim() !== '' && Number(capRaw) === 0 && <small>0 = exécutions autonomes désactivées</small>}
       </label>
+      </section>}
+      {activeTab === 'tools' && <section className="settings-panel" role="tabpanel">
       <fieldset className="confirm-tools">
         <legend>Demander avant d'agir</legend>
         <p>Dans une conversation, Marion attend votre accord avant d'utiliser ces outils. Les tâches planifiées, sans personne pour valider, n'ont de toute façon pas accès aux outils d'écriture et de planification.</p>
@@ -139,9 +155,10 @@ export function SettingsPage() {
       </fieldset>
       <McpServers value={s.mcpServers} onChange={(v) => set('mcpServers', v)} version={version} />
       {err('mcpServers')}
-      <div><button type="submit" className="primary">Enregistrer</button> {saved && <span role="status">Enregistré</span>}</div>
+      </section>}
+      {activeTab !== 'backup' && <div className="settings-save"><button type="submit" className="primary">Enregistrer les modifications</button> {saved && <span role="status">✓ Enregistré</span>}</div>}
     </form>
-    <Backups />
+    {activeTab === 'backup' && <section className="settings-panel" role="tabpanel"><Backups /></section>}
     </div>
   );
 }
