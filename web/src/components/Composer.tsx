@@ -1,37 +1,74 @@
 import { useRef, useState } from 'react';
 import { fileToDataUrl, MAX_IMAGES, toContent } from '../images.ts';
+import { extractText, kindOf, MAX_FILE_BYTES, MAX_FILES, toAttachment, type Attachment } from '../files.ts';
 import type { Voice } from '../hooks/useVoice.ts';
 import type { ContentPart } from '../../../server/src/types.ts';
 
 type Props = { busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void };
 
+const ACCEPT = 'image/*,.pdf,.docx,.txt,.md,.csv,.tsv,.json,.xml,.html,.log,.yaml,.yml,text/*';
+const list = (fs: File[]) => fs.map((f) => `« ${f.name} »`).join(', ');
+
 export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
   const [text, setText] = useState('');
   const [images, setImages] = useState<string[]>([]);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [reading, setReading] = useState(0);
+  const [dragging, setDragging] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState('');
   const blocked = images.length > 0 && !vision; // model switched to a non-vision one after attaching
-  const canSend = (!!text.trim() || images.length > 0) && !blocked;
+  const canSend = (!!text.trim() || images.length > 0 || files.length > 0) && !blocked && reading === 0;
   const submit = async () => {
     const t = text.trim();
     if (!canSend || busy) return;
     voice.stop();
     setNotice('');
-    const imgs = images;
-    setText(''); setImages([]);
-    if ((await onSend(toContent(t, imgs))) === false) { setText(t); setImages(imgs); }
+    const imgs = images, docs = files;
+    setText(''); setImages([]); setFiles([]);
+    if ((await onSend(toContent(t, imgs, docs))) === false) { setText(t); setImages(imgs); setFiles(docs); }
   };
-  const addFiles = async (files: File[]) => {
-    const pics = files.filter((f) => f.type.startsWith('image/'));
-    if (!vision || !pics.length) return;
+
+  const addImages = async (pics: File[]): Promise<string[]> => {
+    if (!pics.length) return [];
+    if (!vision) return ["Ce modèle n'accepte pas les images."];
     const urls = (await Promise.all(pics.map((f) => fileToDataUrl(f).catch(() => null)))).filter((u): u is string => !!u);
-    const room = MAX_IMAGES - images.length;
-    setNotice([
-      urls.length < pics.length ? "Une image n'a pas pu être lue." : '',
-      urls.length > room ? `Maximum ${MAX_IMAGES} images : les autres ont été ignorées.` : '',
-    ].filter(Boolean).join(' '));
     setImages((cur) => [...cur, ...urls].slice(0, MAX_IMAGES));
+    return [
+      urls.length < pics.length ? "Une image n'a pas pu être lue." : '',
+      urls.length > MAX_IMAGES - images.length ? `Maximum ${MAX_IMAGES} images : les autres ont été ignorées.` : '',
+    ];
   };
+
+  const addDocs = async (docs: File[]): Promise<string[]> => {
+    if (!docs.length) return [];
+    const unsupported = docs.filter((f) => !kindOf(f));
+    const tooBig = docs.filter((f) => kindOf(f) && f.size > MAX_FILE_BYTES);
+    const usable = docs.filter((f) => kindOf(f) && f.size <= MAX_FILE_BYTES);
+    const ok = usable.slice(0, Math.max(0, MAX_FILES - files.length));
+    setReading((n) => n + ok.length);
+    const read = await Promise.all(ok.map((f) => extractText(f).then((t) => toAttachment(f.name, t), () => null)));
+    setReading((n) => n - ok.length);
+    const failed = ok.filter((_, i) => !read[i]);
+    const empty = ok.filter((_, i) => read[i] && !read[i]!.text);
+    const good = read.filter((a): a is Attachment => !!a && !!a.text);
+    setFiles((cur) => [...cur, ...good].slice(0, MAX_FILES));
+    return [
+      unsupported.length ? `Format non pris en charge : ${list(unsupported)} (PDF, DOCX ou texte).` : '',
+      tooBig.length ? `Trop volumineux (max ${MAX_FILE_BYTES / 1024 / 1024} Mo) : ${list(tooBig)}.` : '',
+      failed.length ? `Lecture impossible : ${list(failed)}.` : '',
+      empty.length ? `Aucun texte trouvé (document scanné ?) : ${list(empty)}.` : '',
+      usable.length > ok.length ? `Maximum ${MAX_FILES} documents : les autres ont été ignorés.` : '',
+      good.some((a) => a.truncated) ? 'Un document trop long a été tronqué.' : '',
+    ];
+  };
+
+  const addFiles = async (all: File[]) => {
+    const pics = all.filter((f) => f.type.startsWith('image/'));
+    const msgs = await Promise.all([addImages(pics), addDocs(all.filter((f) => !f.type.startsWith('image/')))]);
+    setNotice(msgs.flat().filter(Boolean).join(' '));
+  };
+
   const dictate = () => {
     if (voice.listening) return voice.stop();
     const base = text ? text.trimEnd() + ' ' : '';
@@ -39,12 +76,20 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
   };
   return (
     <form
-      className="composer" onSubmit={(e) => { e.preventDefault(); submit(); }}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => { e.preventDefault(); addFiles([...e.dataTransfer.files]); }}
+      className={'composer' + (dragging ? ' dragging' : '')} onSubmit={(e) => { e.preventDefault(); submit(); }}
+      onDragOver={(e) => { e.preventDefault(); if (e.dataTransfer.types.includes('Files')) setDragging(true); }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles([...e.dataTransfer.files]); }}
     >
-      {images.length > 0 && (
+      {(images.length > 0 || files.length > 0 || reading > 0) && (
         <div className="thumbs">
+          {files.map((f, i) => (
+            <span key={'f' + i} className="file-chip" title={f.truncated ? 'Tronqué' : undefined}>
+              <span aria-hidden>📄</span><span className="file-name">{f.name}</span>
+              <button type="button" aria-label={`Retirer ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button>
+            </span>
+          ))}
+          {reading > 0 && <span className="file-chip reading" role="status">Lecture de {reading} document{reading > 1 ? 's' : ''}…</span>}
           {images.map((u, i) => (
             <span key={i} className="thumb">
               <img src={u} alt={`Image jointe ${i + 1}`} />
@@ -55,14 +100,14 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
       )}
       {(notice || blocked) && <p className="notice" role="status">{blocked ? "Ce modèle n'accepte pas les images : retirez-les ou changez de modèle." : notice}</p>}
       <button
-        type="button" className="icon" aria-label="Joindre une image" disabled={!vision || images.length >= MAX_IMAGES}
-        title={vision ? 'Joindre une image' : "Ce modèle n'accepte pas les images"} onClick={() => file.current?.click()}
+        type="button" className="icon" aria-label="Joindre un fichier" title="Joindre un document (PDF, DOCX, texte) ou une image — ou glissez-le ici"
+        onClick={() => file.current?.click()}
       >📎</button>
-      <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      <input ref={file} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
       <textarea
-        rows={1} value={text} placeholder="Écrire à Marion…" aria-label="Message"
+        rows={1} value={text} placeholder="Écrire à Marion… (glissez un PDF, DOCX ou fichier texte ici)" aria-label="Message"
         onChange={(e) => setText(e.target.value)}
-        onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.some((x) => x.type.startsWith('image/'))) { e.preventDefault(); addFiles(f); } }}
+        onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } }}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
       />
       {voice.supported && (

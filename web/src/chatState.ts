@@ -1,4 +1,5 @@
 import type { AgentEvent, StoredMessage } from '../../server/src/types.ts';
+import { parseFileBlock } from './files.ts';
 
 export type ToolRun = { id: string; name: string; args: unknown; status: 'running' | 'done' | 'error'; result?: string };
 export type UiMessage = StoredMessage & { pending?: boolean; toolRuns?: ToolRun[] };
@@ -66,9 +67,9 @@ export function truncateAtUser(messages: UiMessage[], index: number): UiMessage[
   return cut === -1 ? messages : messages.slice(0, cut);
 }
 
-/** Content with its text replaced; attached images are kept. */
+/** Content with its text replaced; attached documents and images are kept. */
 export function withText(content: StoredMessage['content'], text: string): StoredMessage['content'] {
   if (typeof content === 'string') return text;
-  const images = content.filter((p) => p.type === 'image_url');
-  return images.length ? [{ type: 'text', text }, ...images] : text;
+  const kept = content.filter((p) => p.type === 'image_url' || parseFileBlock(p.text));
+  return kept.length ? [...(text ? [{ type: 'text' as const, text }] : []), ...kept] : text;
 }

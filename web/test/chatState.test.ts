@@ -66,3 +66,9 @@ test('withText replaces text and keeps images', () => {
   expect(withText([{ type: 'text', text: 'old' }, img], 'new')).toEqual([{ type: 'text', text: 'new' }, img]);
   expect(withText([{ type: 'text', text: 'old' }], 'new')).toBe('new');
 });
+
+test('withText keeps attached documents and allows dropping the text', () => {
+  const doc = { type: 'text' as const, text: '<fichier nom="a.pdf">\nx\n</fichier>' };
+  expect(withText([{ type: 'text', text: 'old' }, doc], 'new')).toEqual([{ type: 'text', text: 'new' }, doc]);
+  expect(withText([doc], '')).toEqual([doc]);
+});

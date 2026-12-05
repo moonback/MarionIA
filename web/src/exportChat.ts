@@ -1,9 +1,14 @@
 import type { UiMessage } from './chatState.ts';
+import { parseFileBlock } from './files.ts';
 
-/** Plain text of a message: text parts joined, images reduced to a marker. */
+/** Plain text of a message: text parts joined, images and documents reduced to a marker. */
 export function messageText(m: Pick<UiMessage, 'content'>): string {
   if (typeof m.content === 'string') return m.content;
-  return m.content.map((p) => (p.type === 'text' ? p.text : '[image jointe]')).join('\n');
+  return m.content.map((p) => {
+    if (p.type !== 'text') return '[image jointe]';
+    const doc = parseFileBlock(p.text);
+    return doc === null ? p.text : `[fichier joint : ${doc}]`;
+  }).join('\n');
 }
 
 export function toMarkdown(title: string, messages: UiMessage[]): string {

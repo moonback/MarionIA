@@ -1,10 +1,15 @@
 import type { ContentPart } from '../../server/src/types.ts';
+import { fileBlock, type Attachment } from './files.ts';
 
 export const MAX_IMAGES = 4;
 
-export function toContent(text: string, images: string[]): string | ContentPart[] {
-  if (!images.length) return text;
-  return [...(text ? [{ type: 'text' as const, text }] : []), ...images.map((url): ContentPart => ({ type: 'image_url', image_url: { url } }))];
+export function toContent(text: string, images: string[], files: Attachment[] = []): string | ContentPart[] {
+  if (!images.length && !files.length) return text;
+  return [
+    ...(text ? [{ type: 'text' as const, text }] : []),
+    ...files.map((f): ContentPart => ({ type: 'text', text: fileBlock(f) })),
+    ...images.map((url): ContentPart => ({ type: 'image_url', image_url: { url } })),
+  ];
 }
 
 // Downscales so the longest side is <= maxSide, re-encodes as JPEG 0.85 (keeps the request body small).

@@ -18,3 +18,8 @@ test('fileName strips characters Windows rejects', () => {
   expect(fileName('a/b: c?')).toBe('a-b- c-');
   expect(fileName('  ')).toBe('conversation');
 });
+
+test('messageText reduces documents to a marker', () => {
+  expect(messageText({ content: [{ type: 'text', text: 'lis ça' }, { type: 'text', text: '<fichier nom="cv.pdf">\nlong\n</fichier>' }] }))
+    .toBe('lis ça\n[fichier joint : cv.pdf]');
+});

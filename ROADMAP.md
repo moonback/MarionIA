@@ -39,7 +39,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
-| 13 | Glisser-déposer de fichiers | Déposer PDF, DOCX, TXT, CSV dans le composer ; le texte est extrait et joint. | P0 | M |
+| 13 | ✅ Glisser-déposer de fichiers | Déposer PDF, DOCX, TXT, CSV dans le composer ; le texte est extrait et joint. | P0 | M |
 | 14 | Base de connaissances (RAG) | Indexer un dossier local (embeddings + SQLite) et citer les sources dans les réponses. | P1 | L |
 | 15 | Explorateur du workspace | Page pour parcourir, prévisualiser, renommer et supprimer les fichiers de `workspace/`. | P1 | M |
 | 16 | Éditeur intégré | Ouvrir un fichier du workspace dans un éditeur avec diff des modifications proposées par Marion. | P2 | L |

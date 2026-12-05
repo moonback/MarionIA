@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import type { UiMessage } from '../chatState.ts';
 import { ToolCard } from './ToolCard.tsx';
+import { parseFileBlock } from '../files.ts';
 
 export function CopyButton({ get, label = 'Copier' }: { get(): string; label?: string }) {
   const [done, setDone] = useState(false);
@@ -53,7 +54,8 @@ function EditBox({ initial, onSave, onCancel }: { initial: string; onSave(text: 
 export function MessageItem({ m, onEdit }: { m: UiMessage; onEdit?(text: string): void }) {
   const [editing, setEditing] = useState(false);
   const parts = typeof m.content === 'string' ? [] : m.content;
-  const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' ? p.text : '')).filter(Boolean).join('\n');
+  const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' && !parseFileBlock(p.text) ? p.text : '')).filter(Boolean).join('\n');
+  const docs = parts.flatMap((p) => (p.type === 'text' ? parseFileBlock(p.text) ?? [] : []));
   // Only the user's own inline images are rendered; never remote URLs.
   const images = m.role === 'user' ? parts.flatMap((p) => (p.type === 'image_url' && p.image_url?.url?.startsWith?.('data:image/') ? [p.image_url.url] : [])) : [];
   if (editing && onEdit) {
@@ -64,7 +66,8 @@ export function MessageItem({ m, onEdit }: { m: UiMessage; onEdit?(text: string)
       {m.toolRuns?.map((t) => <ToolCard key={t.id} run={t} />)}
       {m.role === 'user'
         ? <div className="bubble-wrap">
-            <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>
+            {docs.length > 0 && <div className="bubble-files">{docs.map((d, i) => <span key={i} className="file-chip"><span aria-hidden>📄</span><span className="file-name">{d}</span></span>)}</div>}
+            {(text || images.length > 0) && <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>}
             {onEdit && <div className="msg-actions"><CopyButton get={() => text} /><button type="button" className="copy-btn" onClick={() => setEditing(true)}>Modifier</button></div>}
           </div>
         : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '')}><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}

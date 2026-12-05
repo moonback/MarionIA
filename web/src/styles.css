@@ -259,3 +259,13 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .edit-actions .primary { background: var(--grad); color: var(--accent-ink); border: 0; border-radius: 10px; padding: 6px 16px; font-weight: 600; }
 .edit-actions .primary:disabled { opacity: .35; }
+
+/* Documents joints */
+.composer.dragging { border-color: var(--accent); border-style: dashed; box-shadow: var(--shadow), 0 0 0 4px var(--accent-soft); }
+.file-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 240px; height: 34px; padding: 0 6px 0 10px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; font-size: 12.5px; }
+.file-chip .file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.composer .file-chip button { width: 22px; height: 22px; padding: 0; border-radius: 6px; background: none; color: var(--muted); flex: none; }
+.composer .file-chip button:hover { background: var(--hover); color: var(--text); filter: none; }
+.file-chip.reading { color: var(--muted); padding-right: 10px; }
+.thumbs { flex-wrap: wrap; align-items: center; }
+.bubble-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
