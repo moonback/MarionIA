@@ -1107,3 +1107,11 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
   .messages { scroll-behavior: auto; }
   .msg-actions { transition: none; }
 }
+
+
+/* Conversation list actions */
+.conv-rename { opacity: 0; font-size: 13px; }
+.conv:hover .conv-rename, .conv-rename:focus-visible { opacity: 1; }
+.conv-rename:hover { color: var(--accent-text); }
+@media (hover: none) { .conv-rename { opacity: 1; } }
+.dialog-field input { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
