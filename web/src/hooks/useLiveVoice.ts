@@ -86,7 +86,11 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
         };
         ws.onclose = (event) => {
           window.clearTimeout(timeout);
-          if (!stopping.current && event.code !== 1000) { setStatus('error'); setError(`Session vocale interrompue (code ${event.code}). Relancez-la.`); }
+          if (!stopping.current) {
+            stop();
+            setStatus('error');
+            setError(`Session vocale interrompue (code ${event.code}). Relancez-la.`);
+          }
         };
       });
 
@@ -125,6 +129,12 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
         }
         if (msg.toolCall?.functionCalls?.length) {
           void (async () => {
+            const utterance = inputTranscript.current.trim();
+            inputTranscript.current = '';
+            if (utterance) {
+              onTranscript('user', utterance);
+              await api.saveVoiceTranscript(conversationId, 'user', utterance);
+            }
             const functionResponses = [];
             for (const call of msg.toolCall.functionCalls) {
               try {
@@ -138,7 +148,11 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           })();
         }
         if (msg.goAway) setError('Gemini va fermer cette session. Arrêtez puis relancez le mode vocal.');
-        if (msg.error) { setStatus('error'); setError(msg.error.message ?? 'Erreur Gemini Live.'); }
+        if (msg.error) {
+          stop();
+          setStatus('error');
+          setError(msg.error.message ?? 'Erreur Gemini Live.');
+        }
       });
 
       await ready;
