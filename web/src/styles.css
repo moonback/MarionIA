@@ -951,3 +951,12 @@ button.secondary { background: var(--raised); border: 1px solid var(--line); col
 
 .menu-btn { display: none; }
 @media (max-width: 767px) { .menu-btn { display: inline-flex; } }
+
+
+.prompt-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 13px; }
+.prompt-toolbar .primary { min-height: 38px; padding: 8px 14px; border: 0; border-radius: 10px; font-weight: 650; }
+.prompt-modal-form { display: flex; flex-direction: column; gap: 16px; }
+.prompt-modal-form label { display: flex; flex-direction: column; gap: 7px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.prompt-modal-form input, .prompt-modal-form textarea { width: 100%; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; }
+.prompt-modal-form textarea { resize: vertical; line-height: 1.6; }
+.prompt-modal-form input:focus, .prompt-modal-form textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
