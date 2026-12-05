@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { WorkspaceEntry } from '../../../server/src/routes/files.ts';
 import * as api from '../api.ts';
+import { Dialog } from '../components/Dialog.tsx';
 
 const PREVIEW_LIMIT = 100_000; // characters shown for text files
 const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
@@ -14,6 +15,9 @@ export function FilesPage() {
   const [selected, setSelected] = useState<WorkspaceEntry | null>(null);
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [renameTarget, setRenameTarget] = useState<WorkspaceEntry | null>(null);
+  const [renameName, setRenameName] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceEntry | null>(null);
 
   const load = useCallback(() => api.listFiles(dir).then(setItems).catch((e: Error) => setError(e.message)), [dir]);
   useEffect(() => { setItems(null); load(); }, [load]);
@@ -27,16 +31,19 @@ export function FilesPage() {
   }, [selected]);
 
   const open = (e: WorkspaceEntry) => { setError(null); if (e.isDir) { setDir(e.path); setSelected(null); } else setSelected(e); };
-  const rename = (e: WorkspaceEntry) => {
-    const name = prompt(`Nouveau nom pour « ${e.name} » :`, e.name)?.trim();
-    if (!name || name === e.name) return;
-    if (/[\\/]/.test(name)) { setError('Le nom ne doit pas contenir / ni \\'); return; }
+  const rename = (e: WorkspaceEntry) => { setRenameTarget(e); setRenameName(e.name); setError(null); };
+  const submitRename = () => {
+    const e = renameTarget, name = renameName.trim();
+    if (!e || !name || name === e.name) { setRenameTarget(null); return; }
+    if (/[\\\\/]/.test(name)) { setError('Le nom ne doit pas contenir / ni \\\\'); return; }
     api.renameFile(e.path, [parent(e.path), name].filter(Boolean).join('/'))
-      .then(({ path }) => { if (selected?.path === e.path) setSelected({ ...e, name, path }); return load(); }).catch((x: Error) => setError(x.message));
+      .then(({ path }) => { if (selected?.path === e.path) setSelected({ ...e, name, path }); setRenameTarget(null); return load(); })
+      .catch((x: Error) => setError(x.message));
   };
-  const remove = (e: WorkspaceEntry) => {
-    if (!confirm(e.isDir ? `Supprimer le dossier « ${e.name} » et tout son contenu ? Cette action est définitive.` : `Supprimer « ${e.name} » ? Cette action est définitive.`)) return;
-    api.deleteFile(e.path).then(() => { if (selected && (selected.path === e.path || selected.path.startsWith(e.path + '/'))) setSelected(null); return load(); })
+  const remove = (e: WorkspaceEntry) => setDeleteTarget(e);
+  const submitDelete = () => {
+    const e = deleteTarget; if (!e) return;
+    api.deleteFile(e.path).then(() => { if (selected && (selected.path === e.path || selected.path.startsWith(e.path + '/'))) setSelected(null); setDeleteTarget(null); return load(); })
       .catch((x: Error) => setError(x.message));
   };
 
@@ -71,6 +78,12 @@ export function FilesPage() {
           ))}
         </ul>
       </section>
+      <Dialog open={!!renameTarget} title="Renommer" description={renameTarget?.isDir ? "Choisis un nouveau nom pour ce dossier." : "Choisis un nouveau nom pour ce fichier."} onClose={() => setRenameTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setRenameTarget(null)}>Annuler</button><button type="button" className="primary" disabled={!renameName.trim()} onClick={submitRename}>Renommer</button></>}>
+        <label className="dialog-field">Nouveau nom<input autoFocus value={renameName} onChange={(e) => setRenameName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") submitRename(); }} /></label>
+      </Dialog>
+      <Dialog open={!!deleteTarget} title={deleteTarget?.isDir ? "Supprimer le dossier" : "Supprimer le fichier"} description="Cette action est définitive." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={submitDelete}>Supprimer</button></>}>
+        <p>{deleteTarget?.isDir ? "Supprimer « " + deleteTarget.name + " » et tout son contenu ?" : "Supprimer « " + (deleteTarget?.name ?? "") + " » ?"}</p>
+      </Dialog>
       {selected && (
         <section className="file-preview" aria-label={`Aperçu de ${selected.name}`}>
           <header>
