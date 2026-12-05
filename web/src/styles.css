@@ -615,3 +615,9 @@ body{font-size:14px;line-height:1.65}
  .tasks-page>.memory-list li>button:not(.icon-btn){flex:1 1 auto}
 }
 @media(prefers-reduced-motion:reduce){.gauge-fill{transition:none}}
+
+
+.page-heading{flex:none;padding:26px clamp(18px,4vw,48px) 0}
+.page-eyebrow{display:block;color:var(--faint);font-size:10px;font-weight:650;letter-spacing:.13em;text-transform:uppercase}
+.page-heading h1{margin:5px 0 0;color:var(--text);font-size:clamp(23px,2.4vw,29px);font-weight:570;letter-spacing:-.04em;line-height:1.2}
+@media(max-width:767px){.page-heading{padding:20px 14px 0}.page-heading h1{font-size:24px}}
