@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as api from '../api.ts';
+import { Dialog } from './Dialog.tsx';
 
 type Fact = { text: string; keep: boolean };
 
@@ -13,7 +14,10 @@ export function MemorySuggestions({ conversationId }: { conversationId: string }
   const suggest = () => {
     setState('loading'); setMessage(null); setFacts(null);
     api.suggestMemories(conversationId)
-      .then(({ facts: f }) => { if (f.length) setFacts(f.map((text) => ({ text, keep: true }))); else setMessage('Rien de nouveau à mémoriser dans cette conversation.'); })
+      .then(({ facts: f }) => {
+        if (f.length) setFacts(f.map((text) => ({ text, keep: true })));
+        else setMessage('Rien de nouveau à mémoriser dans cette conversation.');
+      })
       .catch((e: Error) => setMessage(e.message)).finally(() => setState('idle'));
   };
   const save = async () => {
@@ -26,7 +30,7 @@ export function MemorySuggestions({ conversationId }: { conversationId: string }
       setMessage(saved ? `${saved} souvenir${saved > 1 ? 's' : ''} enregistré${saved > 1 ? 's' : ''}.` : 'Aucun souvenir enregistré.');
     } catch (e) {
       const done = chosen.slice(0, saved);
-      setFacts((fs) => fs && fs.filter((f) => !done.includes(f))); // keep what was not saved, to retry
+      setFacts((fs) => fs && fs.filter((f) => !done.includes(f)));
       setMessage(`${saved} enregistré(s), puis erreur : ${e instanceof Error ? e.message : String(e)}`);
     } finally { setState('idle'); }
   };
@@ -39,21 +43,18 @@ export function MemorySuggestions({ conversationId }: { conversationId: string }
         {state === 'loading' ? 'Analyse…' : '🧠 Mémoriser des faits'}
       </button>
       {message && <span className="hint" role="status">{message}</span>}
-      {facts && (
-        <div className="memory-suggest" role="group" aria-label="Faits à mémoriser">
-          <p>Faits repérés : cochez ceux à garder, corrigez-les si besoin.</p>
+      <Dialog open={!!facts} title="Faits à mémoriser" description="Vérifie les informations proposées par Marion. Tu peux les corriger ou décocher celles que tu ne souhaites pas conserver." onClose={() => { if (state !== 'saving') setFacts(null); }}
+        actions={<><button type="button" className="secondary" disabled={state === 'saving'} onClick={() => setFacts(null)}>Ignorer</button><button type="button" className="primary" onClick={() => void save()} disabled={state === 'saving' || count === 0}>{state === 'saving' ? 'Enregistrement…' : `Enregistrer (${count})`}</button></>}>
+        {facts && <div className="memory-suggest" role="group" aria-label="Faits à mémoriser">
+          <div className="memory-suggest-summary"><strong>{count} / {facts.length}</strong><span>faits sélectionnés</span></div>
           {facts.map((f, i) => (
-            <label key={i}>
-              <input type="checkbox" checked={f.keep} onChange={(e) => update(i, { keep: e.target.checked })} aria-label={`Garder le fait ${i + 1}`} />
-              <input value={f.text} onChange={(e) => update(i, { text: e.target.value })} aria-label={`Fait ${i + 1}`} disabled={!f.keep} />
-            </label>
+            <div className="memory-fact" key={i}>
+              <label><input type="checkbox" checked={f.keep} onChange={(e) => update(i, { keep: e.target.checked })} /><span>Conserver ce fait</span></label>
+              <textarea rows={2} value={f.text} onChange={(e) => update(i, { text: e.target.value })} aria-label={`Modifier le fait ${i + 1}`} disabled={!f.keep} />
+            </div>
           ))}
-          <div className="prompt-form-actions">
-            <button type="button" onClick={() => setFacts(null)} disabled={state === 'saving'}>Ignorer</button>
-            <button type="button" className="primary" onClick={() => void save()} disabled={state === 'saving' || count === 0}>Enregistrer ({count})</button>
-          </div>
-        </div>
-      )}
+        </div>}
+      </Dialog>
     </>
   );
 }
