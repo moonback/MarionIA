@@ -34,7 +34,7 @@ export function McpServers({ value, onChange, version }: { value: McpServerConfi
           <div className="mcp-server" key={i} role="group" aria-labelledby={`${id}-title`}>
             <div className="mcp-head">
               <strong id={`${id}-title`}>{s.name || 'sans nom'}</strong>
-              {st && <span className={`mcp-status ${st.status}`}>{STATUS[st.status]}{st.status === 'ready' && ` · ${st.tools.length} outil${st.tools.length > 1 ? 's' : ''}`}</span>}
+              {st && <span className={`mcp-status ${st.status}`} role="status" aria-live="polite">{STATUS[st.status]}{st.status === 'ready' && ` · ${st.tools.length} outil${st.tools.length > 1 ? 's' : ''}`}</span>}
               <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label={`Retirer le serveur ${s.name}`}>Retirer</button>
             </div>
             {st?.error && <div className="field-error" role="alert">{st.error}</div>}
