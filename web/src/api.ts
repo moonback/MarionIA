@@ -6,6 +6,7 @@ import type { SearchHit } from '../../server/src/conversations.ts';
 import type { Backup } from '../../server/src/backup.ts';
 import type { McpStatus } from '../../server/src/mcp.ts';
 import type { Variants } from '../../server/src/variants.ts';
+import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -73,3 +74,7 @@ export const createBackup = () => fetch('/api/backups', send('POST')).then((r) =
 export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, send('POST')).then((r) => json<{ restored: string; safety: Backup }>(r));
 export const deleteBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}`, send('DELETE')).then((r) => json<void>(r));
 export const getMcpStatus = () => fetch('/api/mcp').then((r) => json<McpStatus[]>(r));
+export const listPrompts = () => fetch('/api/prompts').then((r) => json<SavedPrompt[]>(r));
+export const createPrompt = (name: string, content: string) => fetch('/api/prompts', send('POST', { name, content })).then((r) => json<SavedPrompt>(r));
+export const updatePrompt = (id: number, name: string, content: string) => fetch(`/api/prompts/${id}`, send('PUT', { name, content })).then((r) => json<SavedPrompt>(r));
+export const deletePrompt = (id: number) => fetch(`/api/prompts/${id}`, send('DELETE')).then((r) => json<void>(r));

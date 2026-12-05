@@ -1,8 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fileToDataUrl, MAX_IMAGES, toContent } from '../images.ts';
 import { extractText, kindOf, MAX_FILE_BYTES, MAX_FILES, toAttachment, type Attachment } from '../files.ts';
 import type { Voice } from '../hooks/useVoice.ts';
 import type { ContentPart } from '../../../server/src/types.ts';
+import type { SavedPrompt } from '../../../server/src/routes/prompts.ts';
+import { filterPrompts, slashQuery } from '../prompts.ts';
+import * as api from '../api.ts';
 
 type Props = { busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void };
 
@@ -17,6 +20,16 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
   const [dragging, setDragging] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState('');
+  // "/" at the start of the message opens the saved prompts menu
+  const [prompts, setPrompts] = useState<SavedPrompt[]>([]);
+  const [active, setActive] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
+  const query = slashQuery(text);
+  const menuOpen = query !== null && !dismissed;
+  const matches = menuOpen ? filterPrompts(prompts, query) : [];
+  useEffect(() => { if (query !== null) api.listPrompts().then(setPrompts).catch(() => {}); }, [query !== null]); // fresh list each time it opens
+  const area = useRef<HTMLTextAreaElement>(null);
+  const pick = (p: SavedPrompt) => { setText(p.content); setDismissed(true); area.current?.focus(); };
   const blocked = images.length > 0 && !vision; // model switched to a non-vision one after attaching
   const canSend = (!!text.trim() || images.length > 0 || files.length > 0) && !blocked && reading === 0;
   const submit = async () => {
@@ -104,11 +117,33 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
         onClick={() => file.current?.click()}
       >📎</button>
       <input ref={file} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
+      {menuOpen && (
+        <ul className="slash-menu" id="slash-menu" role="listbox" aria-label="Prompts favoris">
+          {matches.length === 0 && <li className="slash-empty">{prompts.length ? 'Aucun prompt ne correspond' : 'Aucun prompt : créez-en dans la page Prompts'}</li>}
+          {matches.map((p, i) => (
+            <li key={p.id} id={`slash-${p.id}`} role="option" aria-selected={i === active} className={i === active ? 'active' : undefined}
+              onMouseDown={(e) => { e.preventDefault(); pick(p); }} onMouseEnter={() => setActive(i)}>
+              <strong>/{p.name}</strong><span>{p.content}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <textarea
-        rows={1} value={text} placeholder="Écrire à Marion… (glissez un PDF, DOCX ou fichier texte ici)" aria-label="Message"
-        onChange={(e) => setText(e.target.value)}
+        ref={area} rows={1} value={text} placeholder="Écrire à Marion… (/ pour un prompt favori, glissez un PDF, DOCX ou fichier texte ici)" aria-label="Message"
+        role="combobox" aria-autocomplete="list" aria-expanded={menuOpen} aria-controls={menuOpen ? 'slash-menu' : undefined}
+        aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : undefined}
+        onChange={(e) => { setText(e.target.value); setDismissed(false); setActive(0); }}
         onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } }}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
+        onKeyDown={(e) => {
+          if (menuOpen && e.key === 'Escape') { e.preventDefault(); setDismissed(true); return; }
+          if (matches.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setActive((active + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length);
+            return;
+          }
+          if (matches.length && (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) && !e.nativeEvent.isComposing) { e.preventDefault(); pick(matches[Math.min(active, matches.length - 1)]); return; }
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); }
+        }}
       />
       {voice.supported && (
         <button

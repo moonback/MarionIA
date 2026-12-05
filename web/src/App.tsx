@@ -6,6 +6,7 @@ import * as api from './api.ts';
 import { Sidebar, type Page } from './components/Sidebar.tsx';
 import { ChatView } from './components/ChatView.tsx';
 import { MemoryPage } from './pages/Memory.tsx';
+import { PromptsPage } from './pages/Prompts.tsx';
 import { TasksPage } from './pages/Tasks.tsx';
 import { JobsPage } from './pages/Jobs.tsx';
 import { UsagePage } from './pages/Usage.tsx';
@@ -117,6 +118,7 @@ export function App() {
         {page === 'chat'
           ? activeId && <ChatView key={activeId} id={activeId} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh} />
           : page === 'memory' ? <MemoryPage />
+          : page === 'prompts' ? <PromptsPage />
           : page === 'tasks' ? <TasksPage />
           : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'usage' ? <UsagePage />
@@ -129,5 +131,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  chat: 'Conversation', memory: 'Mémoire', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
 };

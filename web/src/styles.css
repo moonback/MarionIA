@@ -308,3 +308,19 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 @media (hover: none) { .conv-pin, .conv-archive { opacity: 1; } }
 .variant-bar { display: flex; align-items: center; gap: 8px; margin-top: -6px; }
 .variant-nav { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.composer { position: relative; }
+.slash-menu { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 6px); z-index: 20; list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+.slash-menu li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; }
+.slash-menu li.active { background: var(--accent-soft); }
+.slash-menu li strong { font-size: 13.5px; }
+.slash-menu li span, .prompt-preview { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.slash-menu .slash-empty { color: var(--muted); cursor: default; font-size: 13px; }
+.prompts-page .hint { color: var(--muted); margin: 0; font-size: 13.5px; }
+.prompts-page kbd { font: 12px var(--mono); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; background: var(--raised); }
+.prompt-form { flex-direction: column; align-items: stretch; }
+.memory-add.prompt-form input, .memory-add.prompt-form textarea { flex: none; width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 12px; }
+.prompt-form textarea:focus { border-color: var(--accent); outline: 0; box-shadow: 0 0 0 3px var(--accent-soft); }
+.prompt-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.prompt-form .secondary { background: var(--raised); color: var(--text); border: 1px solid var(--line); }
+.prompts-page .memory-list li > div { min-width: 0; }
+.prompts-page .memory-list li.editing { border-color: var(--accent); }

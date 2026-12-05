@@ -47,6 +47,7 @@ export const MIGRATIONS: string[] = [
   `CREATE TABLE answer_variants (id INTEGER PRIMARY KEY, conversation_id TEXT REFERENCES conversations(id) ON DELETE CASCADE,
     anchor_id TEXT NOT NULL, n INTEGER NOT NULL, messages_json TEXT NOT NULL, created_at TEXT);
   CREATE INDEX answer_variants_anchor ON answer_variants(anchor_id);`,
+  `CREATE TABLE prompts (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, content TEXT NOT NULL, created_at TEXT);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
