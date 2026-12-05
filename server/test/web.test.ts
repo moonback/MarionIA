@@ -19,7 +19,7 @@ const html = (body: string, status = 200, headers: Record<string, string> = { 'c
 
 test('isPrivateHost', () => {
   for (const h of ['localhost', 'api.localhost', '127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.1.10', '169.254.1.1', '::1', '[::1]', '0.0.0.0',
-    '::ffff:127.0.0.1', '::ffff:7f00:1', '[::ffff:7f00:1]', '::', 'fd12::1', 'fe80::1', '100.64.0.1', '100.127.255.255'])
+    '::ffff:127.0.0.1', '::ffff:7f00:1', '[::ffff:7f00:1]', '::', 'fd12::1', 'fe80::1', '100.64.0.1', 'localhost.', '127.0.0.1.', '::7f00:1', '::127.0.0.1', '100.127.255.255'])
     expect(isPrivateHost(h), h).toBe(true);
   for (const h of ['8.8.8.8', 'example.com', '172.32.0.1', '100.128.0.1', '::ffff:8.8.8.8', '2606:4700::1111'])
     expect(isPrivateHost(h), h).toBe(false);
@@ -111,4 +111,24 @@ test('web_search maps url_citation annotations to sources and records usage', as
   expect(requests[0]).toMatchObject({ model: 'anthropic/claude-haiku-5.5', plugins: [{ id: 'web', max_results: 5 }], messages: [{ role: 'user', content: 'météo' }] });
   expect(db.prepare('SELECT cost FROM usage').get()).toEqual({ cost: 0.002 });
   expect(buildToolset('autonomous').map((t) => t.name)).toEqual(expect.arrayContaining(['web_search', 'fetch_url']));
+});
+
+test('htmlToText is linear on hostile input and survives bad numeric entities', () => {
+  for (const evil of ['<'.repeat(2_000_000), '<script'.repeat(30_000), '<title'.repeat(40_000), '<p '.repeat(60_000), '&#'.repeat(100_000)]) {
+    const t0 = performance.now();
+    htmlToText(evil);
+    expect(performance.now() - t0).toBeLessThan(1000);
+  }
+  expect(htmlToText('a &#99999999; b &#x110000; c &#xZ; d')).toBe('a � b � c &#xZ; d');
+  expect(htmlToText('x<scr')).toBe('x<scr');
+});
+
+test('fetch_url rethrows timeouts in French', async () => {
+  fetchSpy.mockRejectedValueOnce(Object.assign(new Error('The operation was aborted'), { name: 'TimeoutError' }));
+  await expect(fetchUrlTool.run({ url: 'https://example.com/' }, ctx())).rejects.toThrow('Délai dépassé');
+});
+
+test('web_search tolerates missing annotations', async () => {
+  const client: any = { async complete() { return { content: 'ok', usage: { promptTokens: 0, completionTokens: 0, cost: 0 } }; } };
+  expect(((await webSearchTool.run({ query: 'q' }, { db, client, conversationId: null } as any)) as any).sources).toEqual([]);
 });

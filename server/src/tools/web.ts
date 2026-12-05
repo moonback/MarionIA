@@ -15,16 +15,19 @@ function isPrivateV4(h: string): boolean {
 }
 
 export function isPrivateHost(hostname: string): boolean {
-  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase().replace(/\.$/, '');
   if (h === 'localhost' || h.endsWith('.localhost')) return true;
   if (isIP(h) === 4) return isPrivateV4(h);
   if (isIP(h) !== 6) return false;
-  const mapped = h.match(/^::ffff:(.+)$/);
+  const mapped = h.match(/^::(?:ffff:)?(.+)$/); // IPv4-mapped and IPv4-compatible
   if (mapped) {
     const m = mapped[1];
     if (isIP(m) === 4) return isPrivateV4(m);
-    const [hi, lo] = m.split(':').map((x) => parseInt(x, 16));
-    return isPrivateV4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    const g = m.split(':').map((x) => parseInt(x, 16));
+    if (g.length <= 2 && g.every((n) => n >= 0)) {
+      const [hi, lo] = g.length === 2 ? g : [0, g[0]];
+      return isPrivateV4(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
   }
   if (h === '::' || h === '::1') return true;
   const first = parseInt(h.split(':')[0] || '0', 16);
@@ -43,15 +46,47 @@ async function assertPublic(url: URL): Promise<void> {
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' };
+const MAX_HTML = 500_000;
+const RAW_TAGS = new Set(['script', 'style', 'noscript', 'title']);
+const BLOCK_TAGS = new Set(['p', 'div', 'br', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr']);
 
+const codePoint = (n: number) => (Number.isNaN(n) || n > 0x10ffff ? '�' : String.fromCodePoint(n));
+// ASCII-only lowering keeps indices aligned with the original string.
+const asciiLower = (s: string) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+// Single linear pass: no regex can rescan, so hostile input ("<<<<", "<script<script") stays O(n).
 export function htmlToText(html: string): string {
-  return html
-    .replace(/<(script|style|noscript|title)\b[\s\S]*?<\/\1\s*>/gi, '')
-    .replace(/<\/?(p|div|br|li|h[1-6]|tr)\b[^>]*>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|nbsp));/gi, (m, dec, hex, name) =>
-      dec ? String.fromCodePoint(+dec) : hex ? String.fromCodePoint(parseInt(hex, 16)) : ENTITIES[name.toLowerCase()])
+  const src = html.slice(0, MAX_HTML);
+  const low = asciiLower(src);
+  const out: string[] = [];
+  let i = 0;
+  while (i < src.length) {
+    const lt = src.indexOf('<', i);
+    if (lt < 0) { out.push(src.slice(i)); break; }
+    out.push(src.slice(i, lt));
+    let j = lt + 1;
+    while (j < src.length && src[j] !== '<' && src[j] !== '>') j++;
+    if (src[j] !== '>') { out.push('<'); i = lt + 1; continue; } // stray "<": literal text
+    const name = /^\/?([a-z][a-z0-9]*)/.exec(low.slice(lt + 1, j))?.[1] ?? '';
+    i = j + 1;
+    if (RAW_TAGS.has(name) && src[lt + 1] !== '/') {
+      const close = low.indexOf('</' + name, i);
+      const end = close < 0 ? -1 : low.indexOf('>', close);
+      i = end < 0 ? src.length : end + 1;
+    } else if (BLOCK_TAGS.has(name)) out.push('\n');
+  }
+  return out.join('')
+    .replace(/&(?:#(\d{1,10})|#x([0-9a-f]{1,8})|(amp|lt|gt|quot|nbsp));/gi, (m, dec, hex, name) =>
+      dec ? codePoint(+dec) : hex ? codePoint(parseInt(hex, 16)) : ENTITIES[name.toLowerCase()])
     .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
+}
+
+function extractTitle(raw: string): string {
+  const low = asciiLower(raw.slice(0, MAX_HTML));
+  const open = low.indexOf('<title');
+  const gt = open < 0 ? -1 : low.indexOf('>', open);
+  const close = gt < 0 ? -1 : low.indexOf('</title', gt);
+  return close < 0 ? '' : htmlToText(raw.slice(gt + 1, close));
 }
 
 async function readCapped(res: Response): Promise<string> {
@@ -69,6 +104,11 @@ async function readCapped(res: Response): Promise<string> {
   return Buffer.concat(chunks).subarray(0, MAX_BYTES).toString('utf8');
 }
 
+function frenchNetError(e: any): never {
+  if (e?.name === 'TimeoutError' || e?.name === 'AbortError') throw new Error(`Délai dépassé (${TIMEOUT_MS / 1000} s).`);
+  throw new Error(`Échec du téléchargement : ${e?.cause?.code ?? e?.message ?? e}`);
+}
+
 export const fetchUrlTool: ToolDef = {
   name: 'fetch_url', autonomousSafe: true,
   description: "Télécharge une page web publique (http/https) et renvoie son titre et son texte.",
@@ -78,7 +118,8 @@ export const fetchUrlTool: ToolDef = {
     try { url = new URL(String(args?.url ?? '')); } catch { throw new Error('URL invalide.'); }
     for (let redirects = 0; ; redirects++) {
       await assertPublic(url);
-      const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': 'Marion/1.0' } });
+      const signal = AbortSignal.timeout(TIMEOUT_MS);
+      const res = await fetch(url, { redirect: 'manual', signal, headers: { 'User-Agent': 'Marion/1.0' } }).catch(frenchNetError);
       const location = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
       if (location) {
         await res.body?.cancel().catch(() => {});
@@ -87,7 +128,7 @@ export const fetchUrlTool: ToolDef = {
         continue;
       }
       if (!res.ok) { await res.body?.cancel().catch(() => {}); throw new Error(`La page a répondu ${res.status}.`); }
-      const raw = await readCapped(res);
+      const raw = await readCapped(res).catch(frenchNetError);
       const isHtml = (res.headers.get('content-type') ?? '').includes('html');
       const title = isHtml ? htmlToText(raw.match(/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i)?.[1] ?? '') : '';
       return { url: url.href, title, text: (isHtml ? htmlToText(raw) : raw).slice(0, MAX_TEXT) };
@@ -106,7 +147,7 @@ export const webSearchTool: ToolDef = {
     const r = await ctx.client.complete({ model, plugins: [{ id: 'web', max_results: 5 }], messages: [{ role: 'user', content: query }] });
     recordUsage(ctx.db, { conversationId: ctx.conversationId, model, ...r.usage });
     const sources = new Map<string, { title: string; url: string }>();
-    for (const a of r.annotations as any[]) {
+    for (const a of (r.annotations ?? []) as any[]) {
       const c = a?.type === 'url_citation' ? a.url_citation : null;
       if (c?.url && !sources.has(c.url)) sources.set(c.url, { title: c.title ?? c.url, url: c.url });
     }
