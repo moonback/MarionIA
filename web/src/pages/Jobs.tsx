@@ -53,13 +53,13 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
   const showRuns = (job: Job) => api.listJobRuns(job.id).then((items) => setRuns({ job, items })).catch((e: Error) => setError(e.message));
 
   return (
-    <div className="tasks-page">
+    <div className="tasks-page jobs-page">
       {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
       <div className="routines" role="group" aria-label="Routines prêtes à l'emploi">
         <span className="hint">Routines :</span>
         {ROUTINES.map((r) => <button key={r.name} type="button" className="copy-btn" onClick={() => pickRoutine(r)} title={`${r.name} : ${scheduleLabel(r.schedule).toLowerCase()}`}>{r.name}</button>)}
       </div>
-      <form className="memory-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+      <form className="memory-add jobs-create" aria-label="Créer une tâche planifiée" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom" aria-label="Nom du job" />
         <input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ce que Marion doit faire…" aria-label="Instruction" />
         <select value={type} onChange={(e) => setType(e.target.value as Schedule['type'])} aria-label="Type de planning">
@@ -72,7 +72,7 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
         <button type="submit" disabled={!name.trim() || !prompt.trim() || (type === 'once' && !at) || ((type === 'daily' || type === 'weekly') && !time)}>Créer</button>
       </form>
       {jobs.length === 0 && <p className="empty">Aucune tâche planifiée.</p>}
-      <ul className="memory-list">
+      <ul className="memory-list jobs-list">
         {jobs.map((j) => (
           <li key={j.id}>
             <div>
@@ -88,7 +88,7 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
         ))}
       </ul>
       {runs && (
-        <section>
+        <section className="jobs-history">
           <h3>Historique : {runs.job.name} <button className="icon-btn" aria-label="Fermer l'historique" onClick={() => setRuns(null)}>×</button></h3>
           {runs.items.length === 0 && <p className="empty">Aucune exécution.</p>}
           <ul className="memory-list">
