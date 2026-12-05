@@ -40,6 +40,15 @@ export function SettingsPage() {
       </label>
       <div>Modèle par défaut <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}</div>
       <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
+      <label>Modèle d'embeddings (recherche par le sens dans la mémoire)
+        <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
+          placeholder="vide = recherche par mots seulement" aria-invalid={!!errors.embeddingModel} />
+        <datalist id="embedding-models">
+          {['openai/text-embedding-3-small', 'qwen/qwen3-embedding-8b', 'baai/bge-m3', 'nvidia/nemotron-3.5-embed-1b:free'].map((m) => <option key={m} value={m} />)}
+        </datalist>
+        {err('embeddingModel')}
+        <small>Laisser vide pour ne chercher que par mots-clés. Les souvenirs sont envoyés au modèle choisi pour être indexés.</small>
+      </label>
       <label>Température : {s.temperature}
         <input type="range" min={0} max={2} step={0.1} value={s.temperature} onChange={(e) => set('temperature', Number(e.target.value))} />
         {err('temperature')}

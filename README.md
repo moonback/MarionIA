@@ -66,7 +66,7 @@ Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » 
 
 - Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`
 - Web : `fetch_url`, `web_search`
-- Mémoire : `remember`, `recall`, `forget`
+- Mémoire : `remember`, `recall`, `forget` (`recall` cherche par mots-clés et par le sens, avec le modèle d'embeddings choisi dans Réglages ; vide = mots-clés seulement)
 - Tâches : `task_add`, `task_list`, `task_complete`
 - Tâches planifiées : `schedule_job`, `cancel_job`, `list_jobs`
 - Notifications : `notify`

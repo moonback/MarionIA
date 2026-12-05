@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ToolDef } from '../types.ts';
+import { getSettings } from '../db.ts';
+import type { LlmClient, ToolDef } from '../types.ts';
 
 export type Memory = { id: number; content: string; tags: string; createdAt: string };
 
@@ -19,17 +20,66 @@ export function deleteMemory(db: DatabaseSync, id: number): boolean {
   return Number(db.prepare('DELETE FROM memories WHERE id = ?').run(id).changes) > 0;
 }
 
+// Words that match almost every memory and would push unrelated ones up.
+const STOPWORDS = new Set(('le la les un une des de du au aux et ou en est sont son sa ses mon ma mes ton ta tes leur leurs ce cet cette ces qui que quoi '
+  + 'dans pour par sur avec sans pas ne plus il elle ils elles je tu nous vous on se me te lui moi toi quel quelle quels quelles comment').split(' '));
+
 export function searchMemories(db: DatabaseSync, query: string, limit = 5): Memory[] {
-  const terms = query.match(/[\p{L}\p{N}]{2,}/gu);
-  if (!terms) return [];
+  const terms = query.match(/[\p{L}\p{N}]{2,}/gu)?.filter((t) => !STOPWORDS.has(t.toLowerCase()));
+  if (!terms?.length) return [];
   const match = terms.map((t) => `"${t}"`).join(' OR ');
   return db.prepare(
     'SELECT m.* FROM memories_fts JOIN memories m ON m.id = memories_fts.rowid WHERE memories_fts MATCH ? ORDER BY bm25(memories_fts) LIMIT ?',
   ).all(match, limit).map(toMemory);
 }
 
-export function memoryContext(db: DatabaseSync, text: string): string {
-  const found = searchMemories(db, text);
+// shortcut: one threshold, measured on openai/text-embedding-3-small (related 0.32-0.45, unrelated under 0.27); other models score higher overall (qwen3 ~0.45 for unrelated), make it per model if they are used.
+const MIN_SIMILARITY = 0.3;
+const RRF_K = 60; // reciprocal rank fusion constant
+const MAX_BACKFILL = 200; // memories embedded per search, at most
+
+const toVector = (b: Uint8Array) => new Float32Array(new Uint8Array(b).buffer); // copy: the blob may not be 4-byte aligned
+function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  if (a.length !== b.length) return 0;
+  let dot = 0, na = 0, nb = 0;
+  for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
+  return na && nb ? dot / Math.sqrt(na * nb) : 0;
+}
+
+/** Ids of the memories closest in meaning to the query. Embeds, in the same call, the memories that have no vector for the model yet. */
+async function semanticIds(db: DatabaseSync, client: LlmClient, query: string, limit: number): Promise<number[]> {
+  const model = getSettings(db).embeddingModel;
+  if (!model || !client.embed || !query.trim()) return [];
+  const missing = db.prepare(`SELECT m.id, m.content, m.tags FROM memories m LEFT JOIN memory_vectors v ON v.memory_id = m.id AND v.model = ?
+    WHERE v.memory_id IS NULL LIMIT ?`).all(model, MAX_BACKFILL) as { id: number; content: string; tags: string }[];
+  const vectors = await client.embed(model, [query.slice(0, 4000), ...missing.map((m) => [m.content, m.tags].filter(Boolean).join(' — '))]);
+  const save = db.prepare('INSERT OR REPLACE INTO memory_vectors (memory_id, model, vector) VALUES (?,?,?)');
+  missing.forEach((m, i) => save.run(m.id, model, new Uint8Array(new Float32Array(vectors[i + 1]).buffer)));
+  const q = vectors[0];
+  return (db.prepare('SELECT memory_id, vector FROM memory_vectors WHERE model = ?').all(model) as { memory_id: number; vector: Uint8Array }[])
+    .map((r) => ({ id: Number(r.memory_id), s: cosine(q, toVector(r.vector)) }))
+    .filter((x) => x.s >= MIN_SIMILARITY).sort((a, b) => b.s - a.s).slice(0, limit).map((x) => x.id);
+}
+
+/** Word search and search by meaning, merged by rank. Without an embeddings model, or when it fails, words only. */
+export async function findMemories(db: DatabaseSync, client: LlmClient | undefined, query: string, limit = 5): Promise<Memory[]> {
+  const words = searchMemories(db, query, limit);
+  let meaning: number[] = [];
+  if (client) {
+    try { meaning = await semanticIds(db, client, query, limit); } catch (e) { console.warn('Recherche par le sens indisponible :', e instanceof Error ? e.message : e); }
+  }
+  if (!meaning.length) return words;
+  const score = new Map<number, number>();
+  const add = (id: number, rank: number) => score.set(id, (score.get(id) ?? 0) + 1 / (RRF_K + rank));
+  words.forEach((m, i) => add(m.id, i));
+  meaning.forEach((id, i) => add(id, i));
+  const ids = [...score].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([id]) => id);
+  const byId = new Map((db.prepare(`SELECT * FROM memories WHERE id IN (${ids.map(() => '?').join(',')})`).all(...ids)).map(toMemory).map((m) => [m.id, m]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
+export async function memoryContext(db: DatabaseSync, text: string, client?: LlmClient): Promise<string> {
+  const found = await findMemories(db, client, text);
   if (!found.length) return '';
   return `Ce que tu sais déjà de l'utilisatrice (mémoire) :\n${found.map((m) => `- [${m.id}] ${m.content}`).join('\n')}`;
 }
@@ -48,10 +98,10 @@ export const memoryTools: ToolDef[] = [
   },
   {
     name: 'recall', autonomousSafe: true,
-    description: 'Cherche dans la mémoire long terme par mots-clés.',
+    description: 'Cherche dans la mémoire long terme, par mots-clés et par le sens.',
     parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
     async run(args, ctx) {
-      const found = searchMemories(ctx.db, String(args?.query ?? ''), 10);
+      const found = await findMemories(ctx.db, ctx.client, String(args?.query ?? ''), 10);
       return found.length ? found.map((m) => `[${m.id}] ${m.content}`).join('\n') : 'Aucun souvenir trouvé.';
     },
   },

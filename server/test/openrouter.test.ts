@@ -79,3 +79,15 @@ test('streamTurn error carries the usage already received', async () => {
   const err: any = await client.streamTurn({ model: 'm', messages: [] }, () => {}).catch((e) => e);
   expect(err.partialUsage).toEqual({ promptTokens: 10, completionTokens: 1, cost: 0.01 });
 });
+
+test('embed posts to /embeddings and returns vectors in input order', async () => {
+  let url = '', body: any;
+  const client = createOpenRouterClient({ apiKey: 'k', fetchImpl: (async (u: any, i: any) => {
+    url = String(u); body = JSON.parse(i.body);
+    return new Response(JSON.stringify({ data: [{ index: 1, embedding: [2] }, { index: 0, embedding: [1] }] }), { status: 200 });
+  }) as typeof fetch });
+  expect(await client.embed!('m', ['a', 'b'])).toEqual([[1], [2]]);
+  expect(url).toMatch(/\/embeddings$/);
+  expect(body).toEqual({ model: 'm', input: ['a', 'b'] });
+  await expect(client.embed!('m', ['a', 'b', 'c'])).rejects.toThrow(/embeddings inattendue/);
+});

@@ -40,7 +40,7 @@ export async function runJob(deps: SchedulerDeps, job: Job): Promise<'ok' | 'err
       await runAgent({
         db, client, conversationId, model: conv.model, tools: buildToolset('autonomous'),
         ctx: { db, client, mode: 'autonomous', conversationId, bus, workspaceDir, now },
-        extra: [memoryContext(db, job.prompt)], onEvent: () => {},
+        extra: [await memoryContext(db, job.prompt, client)], onEvent: () => {},
       });
       const last = getMessages(db, conversationId).filter((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim()).at(-1);
       notify(db, bus, { title: job.name, body: ((last?.content as string | undefined) ?? '(aucune réponse)').slice(0, 300), conversationId });

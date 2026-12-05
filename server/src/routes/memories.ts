@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { addMemory, deleteMemory, listMemories, searchMemories } from '../tools/memory.ts';
+import { addMemory, deleteMemory, findMemories, listMemories } from '../tools/memory.ts';
 
-export function register(app: FastifyInstance, { db }: AppDeps): void {
+export function register(app: FastifyInstance, { db, client }: AppDeps): void {
   app.get('/api/memories', async (req) => {
     const { q } = req.query as { q?: string };
-    return q?.trim() ? searchMemories(db, q, 50) : listMemories(db);
+    return q?.trim() ? findMemories(db, client, q, 50) : listMemories(db);
   });
   app.post('/api/memories', async (req, reply) => {
     const { content, tags } = (req.body ?? {}) as { content?: unknown; tags?: unknown };

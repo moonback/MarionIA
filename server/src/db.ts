@@ -50,6 +50,8 @@ export const MIGRATIONS: string[] = [
   `CREATE TABLE prompts (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, content TEXT NOT NULL, created_at TEXT);`,
   `CREATE TABLE personas (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, instructions TEXT NOT NULL, model TEXT, tools_json TEXT, created_at TEXT);
   ALTER TABLE conversations ADD COLUMN persona_id INTEGER REFERENCES personas(id) ON DELETE SET NULL;`,
+  `CREATE TABLE memory_vectors (memory_id INTEGER PRIMARY KEY REFERENCES memories(id) ON DELETE CASCADE, model TEXT NOT NULL, vector BLOB NOT NULL);
+  CREATE TRIGGER memory_vectors_au AFTER UPDATE OF content, tags ON memories BEGIN DELETE FROM memory_vectors WHERE memory_id = old.id; END;`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

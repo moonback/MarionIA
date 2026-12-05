@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
-import { addMemory, deleteMemory, listMemories, memoryContext, searchMemories } from '../src/tools/memory.ts';
+import { addMemory, deleteMemory, findMemories, listMemories, memoryContext, searchMemories } from '../src/tools/memory.ts';
+import { setSettings } from '../src/db.ts';
+import type { LlmClient } from '../src/types.ts';
 import { buildToolset } from '../src/tools/index.ts';
 import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
@@ -21,6 +23,8 @@ test('FTS special characters never throw', () => {
   for (const q of ['"', 'a AND', '*', 'NEAR(', "l'été", '', '-x']) expect(() => searchMemories(db, q)).not.toThrow();
   expect(searchMemories(db, '')).toEqual([]);
   expect(searchMemories(db, '*')).toEqual([]);
+  addMemory(db, 'boit de la limonade avec son frère');
+  expect(searchMemories(db, 'de la son')).toEqual([]); // stopwords alone match nothing
 });
 
 test('deleting a memory removes it from search', () => {
@@ -31,10 +35,10 @@ test('deleting a memory removes it from search', () => {
   expect(deleteMemory(db, m.id)).toBe(false);
 });
 
-test('memoryContext is empty when nothing matches, lists ids otherwise', () => {
-  expect(memoryContext(db, 'xyz')).toBe('');
+test('memoryContext is empty when nothing matches, lists ids otherwise', async () => {
+  expect(await memoryContext(db, 'xyz')).toBe('');
   const m = addMemory(db, 'aime le jazz');
-  expect(memoryContext(db, 'mets du jazz')).toBe(`Ce que tu sais déjà de l'utilisatrice (mémoire) :\n- [${m.id}] aime le jazz`);
+  expect(await memoryContext(db, 'mets du jazz')).toBe(`Ce que tu sais déjà de l'utilisatrice (mémoire) :\n- [${m.id}] aime le jazz`);
 });
 
 test('memory tools are autonomous-safe and work', async () => {
@@ -68,4 +72,65 @@ test('chat route injects matching memories into the system prompt', async () => 
   const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
   await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'mets du jazz' } });
   expect((client.requests[0].messages[0] as any).content).toContain('aime le jazz');
+});
+
+// Fake embeddings: one axis per theme, plus a small constant so no vector is zero.
+const THEMES = [/chat|félin|animal|chien/i, /café|thé|boisson/i, /musique|jazz|concert/i];
+function embedClient(opts: { fail?: boolean } = {}) {
+  const inputs: string[][] = [];
+  const client = { ...fakeClient([]), async embed(_model: string, input: string[]) {
+    inputs.push(input);
+    if (opts.fail) throw new Error('OpenRouter 500: boom');
+    return input.map((t) => [...THEMES.map((r) => (r.test(t) ? 1 : 0)), 0.05]);
+  } } as LlmClient;
+  return { client, inputs };
+}
+
+test('search by meaning finds a memory sharing no word with the query, and skips unrelated ones', async () => {
+  const cat = addMemory(db, 'adore les félins');
+  addMemory(db, 'boit du café le matin');
+  const { client, inputs } = embedClient();
+  expect(searchMemories(db, 'un animal de compagnie')).toEqual([]);
+  expect((await findMemories(db, client, 'un animal de compagnie')).map((m) => m.id)).toEqual([cat.id]);
+  expect(inputs[0]).toHaveLength(3); // the query and both memories
+  await findMemories(db, client, 'un animal');
+  expect(inputs[1]).toEqual(['un animal']); // vectors are kept
+  const jazz = addMemory(db, 'aime le jazz');
+  expect((await findMemories(db, client, 'un concert de musique')).map((m) => m.id)).toEqual([jazz.id]);
+  expect(inputs[2]).toEqual(['un concert de musique', 'aime le jazz']); // only the new memory is embedded
+});
+
+test('word and meaning results are merged; a failure or no model falls back to words', async () => {
+  const jazz = addMemory(db, 'aime le jazz');
+  const cat = addMemory(db, 'adore les félins');
+  const { client } = embedClient();
+  expect((await findMemories(db, client, 'jazz et animal')).map((m) => m.id).sort()).toEqual([jazz.id, cat.id].sort());
+  expect((await findMemories(db, embedClient({ fail: true }).client, 'jazz et animal')).map((m) => m.id)).toEqual([jazz.id]);
+  setSettings(db, { embeddingModel: '' });
+  const off = embedClient();
+  expect((await findMemories(db, off.client, 'un animal')).map((m) => m.id)).toEqual([]);
+  expect(off.inputs).toEqual([]);
+});
+
+test('changing the model re-embeds; deleting or editing a memory drops its vector', async () => {
+  const cat = addMemory(db, 'adore les félins');
+  const { client, inputs } = embedClient();
+  await findMemories(db, client, 'animal');
+  setSettings(db, { embeddingModel: 'autre/modele' });
+  await findMemories(db, client, 'animal');
+  expect(inputs[1]).toEqual(['animal', 'adore les félins']);
+  db.prepare('UPDATE memories SET content = ? WHERE id = ?').run('adore les chiens', cat.id);
+  expect(db.prepare('SELECT count(*) AS n FROM memory_vectors').get()).toEqual({ n: 0 });
+  await findMemories(db, client, 'animal');
+  deleteMemory(db, cat.id);
+  expect(db.prepare('SELECT count(*) AS n FROM memory_vectors').get()).toEqual({ n: 0 });
+});
+
+test('settings: embeddingModel accepts a model id or empty, nothing else', async () => {
+  const app = buildApp({ db, client: fakeClient([]), bus, workspaceDir: '' });
+  const put = (v: unknown) => app.inject({ method: 'PUT', url: '/api/settings', payload: { embeddingModel: v } });
+  expect((await put('')).statusCode).toBe(200);
+  expect((await put('qwen/qwen3-embedding-8b')).statusCode).toBe(200);
+  expect((await put('a b')).statusCode).toBe(400);
+  expect((await put(3)).statusCode).toBe(400);
 });

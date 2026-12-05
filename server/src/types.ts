@@ -13,6 +13,8 @@ export type Settings = {
   mcpServers: McpServerConfig[];
   /** Tools never offered to the model (built-in names or mcp__server__tool). */
   disabledTools: string[];
+  /** OpenRouter embeddings model for searching the memory by meaning; empty = word search only. */
+  embeddingModel: string;
 };
 
 /** env lines are NAME=value. confirm: every tool of this server waits for the user's approval. */
@@ -30,6 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
   mcpServers: [],
   disabledTools: [],
+  embeddingModel: 'openai/text-embedding-3-small',
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
@@ -45,6 +48,8 @@ export interface LlmClient {
   streamTurn(req: ChatRequest, onDelta: (text: string) => void, signal?: AbortSignal): Promise<TurnResult>;
   complete(req: ChatRequest, signal?: AbortSignal): Promise<{ content: string; annotations: unknown[]; usage: Usage }>;
   listModels(): Promise<ModelInfo[]>;
+  /** One vector per input, in order. */
+  embed?(model: string, input: string[], signal?: AbortSignal): Promise<number[][]>;
 }
 
 export type ToolCtx = {

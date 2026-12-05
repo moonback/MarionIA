@@ -70,7 +70,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       const reason = await runAgent({
         db, client, conversationId: id, model: model ?? conv.model, tools: allowedTools([...buildToolset('interactive'), ...(mcp?.tools() ?? [])], persona), persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now },
-        extra: [memoryContext(db, userText)],
+        extra: [await memoryContext(db, userText, client)],
         onEvent: send, signal: ac.signal,
         approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
           if (ac.signal.aborted) return resolve(false);

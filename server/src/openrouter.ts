@@ -74,6 +74,13 @@ export function createOpenRouterClient(opts: { apiKey: string; fetchImpl?: typeo
       return { content: msg.content ?? '', annotations: msg.annotations ?? [], usage: toUsage(json.usage) };
     },
 
+    async embed(model, input, signal) {
+      const json: any = await (await call('/embeddings', { method: 'POST', signal, body: JSON.stringify({ model, input }) })).json();
+      const data = json.data as { index: number; embedding: number[] }[] | undefined;
+      if (!Array.isArray(data) || data.length !== input.length) throw new Error("OpenRouter : réponse d'embeddings inattendue");
+      return [...data].sort((a, b) => a.index - b.index).map((d) => d.embedding);
+    },
+
     async listModels() {
       if (modelsCache && Date.now() - modelsCache.at < MODELS_TTL_MS) return modelsCache.list;
       const json: any = await (await call('/models', { method: 'GET' })).json();
