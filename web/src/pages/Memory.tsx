@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Memory } from '../../../server/src/tools/memory.ts';
 import * as api from '../api.ts';
+import { Dialog } from '../components/Dialog.tsx';
 
 export function MemoryPage() {
   const [items, setItems] = useState<Memory[]>([]);
@@ -8,6 +9,7 @@ export function MemoryPage() {
   const [content, setContent] = useState('');
   const [tags, setTags] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Memory | null>(null);
 
   const load = useCallback(() => api.listMemories(q).then(setItems).catch((e: Error) => setError(e.message)), [q]);
   useEffect(() => { load(); }, [load]);
@@ -31,10 +33,13 @@ export function MemoryPage() {
         {items.map((m) => (
           <li key={m.id}>
             <div><div>{m.content}</div>{m.tags && <small>{m.tags}</small>}</div>
-            <button className="icon-btn" aria-label="Oublier ce souvenir" onClick={() => api.deleteMemory(m.id).then(load).catch((e: Error) => setError(e.message))}>×</button>
+            <button type="button" className="icon-btn" aria-label="Oublier ce souvenir" onClick={() => setDeleteTarget(m)}>×</button>
           </li>
         ))}
       </ul>
+      <Dialog open={!!deleteTarget} title="Supprimer ce souvenir" description="Ce souvenir sera retiré de la mémoire de Marion." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) api.deleteMemory(deleteTarget.id).then(load).catch((e: Error) => setError(e.message)); setDeleteTarget(null); }}>Supprimer</button></>}>
+        <p>Supprimer ce souvenir ?</p><blockquote>{deleteTarget?.content}</blockquote>
+      </Dialog>
     </div>
   );
 }
