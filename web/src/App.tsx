@@ -55,6 +55,9 @@ export function App() {
 
   const [notifs, setNotifs] = useState<AppNotification[]>([]);
   const [bellOpen, setBellOpen] = useState(false);
+  const bellButtonRef = useRef<HTMLButtonElement>(null);
+  const bellPanelRef = useRef<HTMLUListElement>(null);
+  const wasBellOpen = useRef(false);
   useEvents((e) => {
     if (e.type === 'job_finished') { void refreshJobs(); setJobsTick((n) => n + 1); return; }
     if (e.type !== 'notification') return;
@@ -88,6 +91,16 @@ export function App() {
     wasNavOpen.current = navOpen;
   }, [navOpen]);
 
+  useEffect(() => {
+    if (bellOpen) {
+      const firstNotification = bellPanelRef.current?.querySelector<HTMLButtonElement>('button:not([disabled])');
+      (firstNotification ?? bellPanelRef.current)?.focus();
+    } else if (wasBellOpen.current) {
+      bellButtonRef.current?.focus();
+    }
+    wasBellOpen.current = bellOpen;
+  }, [bellOpen]);
+
   const unread = notifs.filter((n) => !n.read).length;
   const toggleBell = () => {
     if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
@@ -112,11 +125,11 @@ export function App() {
         }))}
       />
       <div className="bell">
-        <button className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
+        <button ref={bellButtonRef} className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls="notification-panel" onClick={toggleBell}>
           🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
         </button>
         {bellOpen && (
-          <ul className="bell-panel" id="notification-panel" aria-label="Liste des notifications">
+          <ul ref={bellPanelRef} className="bell-panel" id="notification-panel" aria-label="Liste des notifications" tabIndex={-1}>
             {notifs.length === 0 && <li className="bell-empty" role="status">Aucune notification</li>}
             {notifs.map((n) => (
               <li key={n.id}>
