@@ -140,6 +140,12 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
           {theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐'} Thème : {THEME_LABEL[theme]}
         </button>
       </nav>
-      <Dialog open={goalOpen} title="Lancer un objectif autonome" description="Décris le résultat attendu. Marion exécutera cette tâche et te notifiera à la fin." onClose={() => setGoalOpen(false)} actions={<><button type="button" className="secondary" onClick={() => setGoalOpen(false)}>Annuler</button><button type="button" className="primary" disabled={!goalText.trim()} onClick={() => { const value = goalText.trim(); setGoalOpen(false); onGoal(value); }}>Lancer l’objectif</button></>}>\n        <textarea rows={4} value={goalText} onChange={(e) => setGoalText(e.target.value)} placeholder="Décris ton objectif…" />\n      </Dialog>\n      <Dialog open={!!deleteTarget} title="Supprimer cette conversation" description="Cette action est définitive." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) { onDelete(deleteTarget.id); if (archives) setArchives(archives.filter((x) => x.id !== deleteTarget.id)); } setDeleteTarget(null); }}>Supprimer</button></>}>\n        <p>Supprimer « {deleteTarget?.title ?? 'Nouvelle conversation'} » ?</p>\n      </Dialog>\n    </aside>
+      <Dialog open={goalOpen} title="Lancer un objectif autonome" description="Décris le résultat attendu. Marion exécutera cette tâche et te notifiera à la fin." onClose={() => setGoalOpen(false)} actions={<><button type="button" className="secondary" onClick={() => setGoalOpen(false)}>Annuler</button><button type="button" className="primary" disabled={!goalText.trim()} onClick={() => { const value = goalText.trim(); setGoalOpen(false); onGoal(value); }}>Lancer l’objectif</button></>}>
+        <textarea rows={4} value={goalText} onChange={(e) => setGoalText(e.target.value)} placeholder="Décris ton objectif…" />
+      </Dialog>
+      <Dialog open={!!deleteTarget} title="Supprimer cette conversation" description="Cette action est définitive." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) { onDelete(deleteTarget.id); if (archives) setArchives(archives.filter((x) => x.id !== deleteTarget.id)); } setDeleteTarget(null); }}>Supprimer</button></>}>
+        <p>Supprimer « {deleteTarget?.title ?? 'Nouvelle conversation'} » ?</p>
+      </Dialog>
+    </aside>
   );
 }
