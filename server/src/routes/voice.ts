@@ -36,9 +36,9 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
   const { db, client, bus, workspaceDir } = deps;
   const now = deps.now ?? (() => new Date());
 
-  app.get('/api/voice/session', async (req, reply) => {
+  app.post('/api/voice/session', async (req, reply) => {
     if (!deps.geminiApiKey) return reply.code(503).send({ error: 'GEMINI_API_KEY absent. Ajoutez-la dans .env puis redémarrez Marion.' });
-    const { conversationId } = req.query as { conversationId?: string };
+    const { conversationId } = (req.body ?? {}) as { conversationId?: string };
     if (!conversationId) return reply.code(400).send({ error: 'conversationId requis' });
     const conversation = getConversation(db, conversationId);
     if (!conversation || conversation.kind !== 'chat') return reply.code(404).send({ error: 'Conversation introuvable' });

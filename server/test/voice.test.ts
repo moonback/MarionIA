@@ -13,7 +13,7 @@ afterEach(() => db.close());
 test('voice session is disabled cleanly when GEMINI_API_KEY is absent', async () => {
   const app = buildApp({ db, client: fakeClient([]), bus, workspaceDir: '' });
   const conversation = createConversation(db, { kind: 'chat', model: 'test' });
-  const response = await app.inject(`/api/voice/session?conversationId=${conversation.id}`);
+  const response = await app.inject({ method: 'POST', url: '/api/voice/session', payload: { conversationId: conversation.id } });
   expect(response.statusCode).toBe(503);
   expect(response.json().error).toContain('GEMINI_API_KEY');
 });

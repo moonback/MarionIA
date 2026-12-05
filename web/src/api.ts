@@ -95,7 +95,7 @@ export const renameFile = (from: string, to: string) => fetch('/api/files/rename
 export const deleteFile = (path: string) => fetch('/api/files?path=' + encodeURIComponent(path), send('DELETE')).then((r) => json<void>(r));
 
 export const createVoiceSession = (conversationId: string) =>
-  fetch('/api/voice/session?' + new URLSearchParams({ conversationId })).then((r) => json<{ token: string; model: string; setup: Record<string, unknown>; expiresInSeconds: number }>(r));
+  fetch('/api/voice/session', send('POST', { conversationId })).then((r) => json<{ token: string; model: string; setup: Record<string, unknown>; expiresInSeconds: number }>(r));
 export const saveVoiceTranscript = (conversationId: string, role: 'user' | 'assistant', text: string) =>
   fetch('/api/voice/transcript', send('POST', { conversationId, role, text })).then((r) => json<{ id: string; createdAt: string }>(r));
 export const executeVoiceTool = (conversationId: string, id: string, name: string, args: Record<string, unknown>) =>
