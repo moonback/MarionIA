@@ -112,3 +112,20 @@ button { cursor: pointer; }
 .bell-empty { padding: 8px 10px; }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--raised); border: 1px solid var(--line); padding: 10px 16px; border-radius: 10px; z-index: 50; }
 .muted { color: var(--muted); padding: 6px 10px 0; }
+
+.usage-page h3, .settings-page label { margin: 0 0 6px; }
+.gauge { height: 12px; border-radius: 6px; background: var(--raised); overflow: hidden; }
+.gauge-fill { height: 100%; background: var(--accent); }
+.gauge.over .gauge-fill { background: var(--danger); }
+.gauge-text { margin: 6px 0 0; } .gauge.over + .gauge-text { color: var(--danger); }
+.bars { width: 100%; height: auto; display: block; }
+.bars .bar { fill: var(--accent); } .bars g:hover .bar { fill: var(--text); }
+.bars .axis { stroke: var(--line); } .bars .axis-label { fill: var(--muted); font-size: 11px; }
+.usage-table { width: 100%; border-collapse: collapse; }
+.usage-table th, .usage-table td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px 8px; }
+.settings-page label { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.settings-page textarea, .settings-page input[type=number] { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.settings-page [aria-invalid=true] { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: 13px; }
+.settings-page button { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 6px 14px; }
+.settings-page button.primary { background: var(--accent); color: var(--accent-ink); border: 0; font-weight: 600; }

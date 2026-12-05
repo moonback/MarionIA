@@ -8,6 +8,8 @@ import { ChatView } from './components/ChatView.tsx';
 import { MemoryPage } from './pages/Memory.tsx';
 import { TasksPage } from './pages/Tasks.tsx';
 import { JobsPage } from './pages/Jobs.tsx';
+import { UsagePage } from './pages/Usage.tsx';
+import { SettingsPage } from './pages/Settings.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('chat');
@@ -117,6 +119,8 @@ export function App() {
           : page === 'memory' ? <MemoryPage />
           : page === 'tasks' ? <TasksPage />
           : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
+          : page === 'usage' ? <UsagePage />
+          : page === 'settings' ? <SettingsPage />
           : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}

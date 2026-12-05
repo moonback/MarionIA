@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react';
+import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
+import * as api from '../api.ts';
+import { ModelPicker } from '../components/ModelPicker.tsx';
+
+export function SettingsPage() {
+  const [s, setS] = useState<Settings | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
+  const [general, setGeneral] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => { api.getSettings().then(setS).catch((e: Error) => setGeneral(e.message)); }, []);
+  if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
+
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { setS({ ...s, [k]: v }); setSaved(false); };
+  const err = (k: string) => errors[k] && <div className="field-error" role="alert">{errors[k]}</div>;
+  const save = () => {
+    setErrors({}); setGeneral(null);
+    api.putSettings(s).then((r) => { setS(r); setSaved(true); }).catch((e: Error & { field?: string }) => {
+      if (e.field) setErrors({ [e.field]: e.message }); else setGeneral(e.message);
+    });
+  };
+
+  return (
+    <form className="memory-page settings-page" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      {general && <div className="banner" role="alert">{general}</div>}
+      <label>Personnalité
+        <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
+        {err('persona')}
+        <button type="button" onClick={() => set('persona', DEFAULT_SETTINGS.persona)}>Réinitialiser</button>
+      </label>
+      <div>Modèle par défaut <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}</div>
+      <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
+      <label>Température : {s.temperature}
+        <input type="range" min={0} max={2} step={0.1} value={s.temperature} onChange={(e) => set('temperature', Number(e.target.value))} />
+        {err('temperature')}
+      </label>
+      <label>Plafond de coût journalier (USD)
+        <input type="number" min={0} step={0.1} value={s.dailyCostCap} onChange={(e) => set('dailyCostCap', Number(e.target.value))} aria-invalid={!!errors.dailyCostCap} />
+        {err('dailyCostCap')}
+      </label>
+      <div><button type="submit" className="primary">Enregistrer</button> {saved && <span role="status">Enregistré</span>}</div>
+    </form>
+  );
+}

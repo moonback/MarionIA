@@ -5,8 +5,8 @@ import type { AppNotification } from '../../server/src/events.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? res.statusText);
+    const body = (await res.json().catch(() => ({}))) as { error?: string; field?: string };
+    throw Object.assign(new Error(body.error ?? res.statusText), { field: body.field });
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
@@ -48,4 +48,9 @@ export const createJob = (job: { name: string; prompt: string; schedule: Schedul
 export const setJobEnabled = (id: number, enabled: boolean) => fetch(`/api/jobs/${id}`, send('PATCH', { enabled })).then((r) => json<Job>(r));
 export const deleteJob = (id: number) => fetch(`/api/jobs/${id}`, send('DELETE')).then((r) => json<void>(r));
 export const runJob = (id: number) => fetch(`/api/jobs/${id}/run`, send('POST')).then((r) => json<{ started: true }>(r));
-export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
+export type UsageSummary = {
+  today: number; total: number; cap: number;
+  byDay: { day: string; cost: number }[]; byModel: { model: string; cost: number; calls: number }[];
+};
+export const getUsage = (days = 30) => fetch(`/api/usage?days=${days}`).then((r) => json<UsageSummary>(r));
+export const listJobRuns =(id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
