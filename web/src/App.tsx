@@ -118,6 +118,12 @@ export function App() {
           <span className="topbar-title">{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
         </header>
         {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
+        {page !== 'chat' && (
+          <div className="page-heading">
+            <span className="page-eyebrow">MARIONIA / ESPACE DE TRAVAIL</span>
+            <h1>{PAGE_LABELS[page]}</h1>
+          </div>
+        )}
         {page === 'chat'
           ? activeId && <ChatView key={activeId} id={activeId} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh} />
           : page === 'memory' ? <MemoryPage />
