@@ -17,7 +17,7 @@ import type { Persona } from '../../../server/src/personas.ts';
 import { Dialog } from './Dialog.tsx';
 import { IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
-export function ChatView({ id, title, onTitle }: { id: string; title: string; onTitle(): Promise<unknown> }) {
+export function ChatView({ id, title, onTitle, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; reloadKey?: number }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,6 +45,12 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
       .catch((e: Error) => setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]));
     return () => { abort.current?.abort(); voice.cancelSpeak(); live.stop(); };
   }, [id, voice.cancelSpeak, live.stop]);
+
+  // Messages added from elsewhere (Telegram): reload, unless this page is itself streaming an answer.
+  useEffect(() => {
+    if (!reloadKey || busy) return;
+    api.getConversation(id).then(({ messages, variants }) => { setMessages(fromStored(messages)); setVariants(variants); }).catch(() => {});
+  }, [reloadKey]);
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'end' }); }, [messages]);
 

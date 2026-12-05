@@ -21,6 +21,8 @@ export function App() {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [jobConvs, setJobConvs] = useState<Conversation[]>([]);
   const [jobsTick, setJobsTick] = useState(0);
+  // Bumped when the open conversation changes elsewhere (a Telegram message).
+  const [chatReload, setChatReload] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   const [toast, setToast] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
@@ -62,6 +64,7 @@ export function App() {
   const wasBellOpen = useRef(false);
   useEvents((e) => {
     if (e.type === 'job_finished') { void refreshJobs(); setJobsTick((n) => n + 1); return; }
+    if (e.type === 'conversation_updated') { void refresh(); setChatReload({ id: e.conversationId, n: Date.now() }); return; }
     if (e.type !== 'notification') return;
     setNotifs((l) => [e.notification, ...l]);
     if ('Notification' in window && Notification.permission === 'granted') {
@@ -171,7 +174,7 @@ export function App() {
           </div>
         )}
         {page === 'chat'
-          ? activeId && <ChatView key={activeId} id={activeId} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh} />
+          ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh} />
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />
