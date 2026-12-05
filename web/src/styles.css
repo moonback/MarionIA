@@ -148,7 +148,7 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .m-price, .m-none { color: var(--muted); font-size: 12px; }
 
 /* Mobile */
-.scrim { display: none; }
+.scrim { display: none; border: 0; padding: 0; width: 100%; height: 100%; cursor: pointer; }
 @media (max-width: 767px) {
   .app { grid-template-columns: 1fr; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 85vw); z-index: 20; transform: translateX(-100%); transition: transform .25s var(--ease); box-shadow: 24px 0 48px #0008; }
