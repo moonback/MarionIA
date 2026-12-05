@@ -125,7 +125,7 @@ export function App() {
         }))}
       />
       <div className="bell">
-        <button ref={bellButtonRef} className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls="notification-panel" onClick={toggleBell}>
+        <button ref={bellButtonRef} className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
           🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
         </button>
         {bellOpen && (
