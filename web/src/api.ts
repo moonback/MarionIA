@@ -11,8 +11,9 @@ async function json<T>(res: Response): Promise<T> {
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
-const send = (method: string, body?: unknown) => ({
-  method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+// content-type only with a body: Fastify rejects an empty body that claims to be JSON (400).
+export const send = (method: string, body?: unknown) => ({
+  method, ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
 });
 
 export const listConversations = (kind?: 'chat' | 'job') =>
