@@ -11,7 +11,7 @@ type Props = {
 };
 
 export function Dialog({ open, title, description, onClose, children, actions }: Props) {
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
