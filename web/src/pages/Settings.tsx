@@ -30,8 +30,8 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="memory-page settings-page">
-    <form className="settings-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+    <div className="memory-page settings-page app-settings-page">
+    <form className="settings-form" aria-label="Réglages de Marion" onSubmit={(e) => { e.preventDefault(); save(); }}>
       {general && <div className="banner" role="alert">{general}</div>}
       <label>Personnalité
         <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
