@@ -806,3 +806,27 @@ body{font-size:14px;line-height:1.65}
  .mcp-head button{margin-left:auto}
  .mcp-grid{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* Outils, consommation et notifications */
+.tools-page{min-width:0}
+.tools-page .memory-list>li{align-items:flex-start;gap:12px}
+.tools-page .tool-toggle{min-width:0;flex:1}
+.tools-page .tool-toggle>span{overflow-wrap:anywhere}
+.tools-page .tool-history h3{flex-wrap:wrap;justify-content:space-between}
+.tools-page .tool-history li>div{min-width:0;width:100%}
+.tools-page .tool-history pre{max-width:100%;overflow:auto;overflow-wrap:anywhere}
+.usage-page{min-width:0}
+.usage-page section{min-width:0}
+.usage-page details{margin-top:12px}
+.usage-page details>summary{cursor:pointer;color:var(--accent-text);font-size:13px;padding:8px 0}
+.usage-table{display:block;max-width:100%;overflow-x:auto}
+.bell-panel{overscroll-behavior:contain}
+.bell-panel button:focus-visible,.bell>.icon-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:640px){
+ .tools-page .memory-list>li{flex-wrap:wrap}
+ .tools-page .tool-history h3{align-items:flex-start}
+ .usage-page .gauge-text{line-height:1.6}
+ .bell{right:10px;top:8px}
+ .bell-panel{max-height:min(65vh,520px)}
+}
