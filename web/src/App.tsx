@@ -23,6 +23,8 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const wasNavOpen = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -81,6 +83,11 @@ export function App() {
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [bellOpen, navOpen]);
 
+  useEffect(() => {
+    if (wasNavOpen.current && !navOpen) menuButtonRef.current?.focus();
+    wasNavOpen.current = navOpen;
+  }, [navOpen]);
+
   const unread = notifs.filter((n) => !n.read).length;
   const toggleBell = () => {
     if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
@@ -93,7 +100,7 @@ export function App() {
   return (
     <div className={'app' + (navOpen ? ' nav-open' : '')}>
       <Sidebar
-        convs={convs} jobConvs={jobConvs} activeId={activeId} page={page}
+        convs={convs} jobConvs={jobConvs} activeId={activeId} page={page} navOpen={navOpen}
         onNew={() => guard(create())}
         onGoal={(g) => guard(api.createJob({ name: g.slice(0, 60), prompt: g, schedule: { type: 'once', at: new Date().toISOString() } }).then(() => setToast('Objectif lancé : le résultat arrivera par notification.')))}
         onSelect={(id) => { setActiveId(id); setPage('chat'); setNavOpen(false); }}
@@ -125,7 +132,7 @@ export function App() {
       {navOpen && <button type="button" className="scrim" aria-label="Fermer le menu" onClick={() => setNavOpen(false)} />}
       <main className="main">
         <header className="topbar">
-          <button className="icon-btn menu-btn" aria-label="Ouvrir le menu" aria-expanded={navOpen} aria-controls="app-sidebar" onClick={() => setNavOpen(true)}>☰</button>
+          <button ref={menuButtonRef} className="icon-btn menu-btn" aria-label="Ouvrir le menu" aria-expanded={navOpen} aria-controls="app-sidebar" onClick={() => setNavOpen(true)}>☰</button>
           <span className="topbar-title">{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
         </header>
         {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
