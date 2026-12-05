@@ -71,11 +71,15 @@ export function App() {
     })).catch((e) => setError(e.message));
   });
   useEffect(() => {
-    if (!bellOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setBellOpen(false); };
+    if (!bellOpen && !navOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setBellOpen(false);
+      setNavOpen(false);
+    };
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [bellOpen]);
+  }, [bellOpen, navOpen]);
 
   const unread = notifs.filter((n) => !n.read).length;
   const toggleBell = () => {
@@ -118,10 +122,10 @@ export function App() {
           </ul>
         )}
       </div>
-      {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
+      {navOpen && <button type="button" className="scrim" aria-label="Fermer le menu" onClick={() => setNavOpen(false)} />}
       <main className="main">
         <header className="topbar">
-          <button className="icon-btn menu-btn" aria-label="Ouvrir le menu" onClick={() => setNavOpen(true)}>☰</button>
+          <button className="icon-btn menu-btn" aria-label="Ouvrir le menu" aria-expanded={navOpen} aria-controls="app-sidebar" onClick={() => setNavOpen(true)}>☰</button>
           <span className="topbar-title">{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
         </header>
         {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
