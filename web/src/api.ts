@@ -5,6 +5,7 @@ import type { AppNotification } from '../../server/src/events.ts';
 import type { SearchHit } from '../../server/src/conversations.ts';
 import type { Backup } from '../../server/src/backup.ts';
 import type { McpStatus } from '../../server/src/mcp.ts';
+import type { Variants } from '../../server/src/variants.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -24,15 +25,19 @@ export const listConversations = (kind?: 'chat' | 'job', archived = false) =>
 export const createConversation = (model?: string) =>
   fetch('/api/conversations', send('POST', model ? { model } : {})).then((r) => json<Conversation>(r));
 export const getConversation = (id: string) =>
-  fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[] }>(r));
+  fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[]; variants: Variants }>(r));
+export const showVariant = (id: string, n: number) =>
+  fetch(`/api/conversations/${id}/variants/${n}`, send('POST')).then((r) => json<{ messages: StoredMessage[]; variants: Variants }>(r));
 export type ConversationPatch = { title?: string; pinned?: boolean; archived?: boolean };
 export const updateConversation = (id: string, patch: ConversationPatch) =>
   fetch(`/api/conversations/${id}`, send('PATCH', patch)).then((r) => json<Conversation>(r));
 export const deleteConversation = (id: string) =>
   fetch(`/api/conversations/${id}`, send('DELETE')).then((r) => json<void>(r));
 // The caller reads the stream with readSSE; a non-ok response is turned into an Error here.
-export async function sendMessage(id: string, content: string | ContentPart[], model: string, signal: AbortSignal, editIndex?: number): Promise<Response> {
-  const res = await fetch(`/api/conversations/${id}/messages`, { ...send('POST', { content, model, editIndex }), signal });
+// content null: a new answer to the last user message (the current one is kept as a variant).
+export async function sendMessage(id: string, content: string | ContentPart[] | null, model: string, signal: AbortSignal, editIndex?: number): Promise<Response> {
+  const body = content === null ? { regenerate: true, model } : { content, model, editIndex };
+  const res = await fetch(`/api/conversations/${id}/messages`, { ...send('POST', body), signal });
   if (!res.ok) await json(res);
   return res;
 }

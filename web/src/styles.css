@@ -306,3 +306,5 @@ select, input[type=date], input[type=time], input[type=datetime-local] { backgro
 .archives-toggle { background: none; border: 0; color: var(--muted); font-size: 12.5px; text-align: left; padding: 6px 10px; border-radius: var(--radius-sm); }
 .archives-toggle:hover { color: var(--text); background: var(--raised); }
 @media (hover: none) { .conv-pin, .conv-archive { opacity: 1; } }
+.variant-bar { display: flex; align-items: center; gap: 8px; margin-top: -6px; }
+.variant-nav { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }

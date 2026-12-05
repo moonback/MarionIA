@@ -9,6 +9,7 @@ import { useVoice } from '../hooks/useVoice.ts';
 import { toSpeechText } from '../speech.ts';
 import { download, fileName, toMarkdown } from '../exportChat.ts';
 import type { ContentPart, ModelInfo } from '../../../server/src/types.ts';
+import type { Variants } from '../../../server/src/variants.ts';
 
 export function ChatView({ id, title, onTitle }: { id: string; title: string; onTitle(): Promise<unknown> }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -16,6 +17,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   const [busy, setBusy] = useState(false);
   const [readOnly, setReadOnly] = useState(false); // job runs are not chats: no composer
   const [models, setModels] = useState<ModelInfo[]>([]);
+  const [variants, setVariants] = useState<Variants>({ index: 1, count: 1 });
   const voice = useVoice();
   const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('marion.speak') === '1'; } catch { return false; } });
   const toggleSpeak = (on: boolean) => { setAutoSpeak(on); if (!on) voice.cancelSpeak(); try { localStorage.setItem('marion.speak', on ? '1' : '0'); } catch { /* storage unavailable */ } };
@@ -25,7 +27,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
   latest.current = messages;
 
   useEffect(() => {
-    api.getConversation(id).then(({ conversation, messages }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); })
+    api.getConversation(id).then(({ conversation, messages, variants }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); })
       .catch((e: Error) => setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]));
     return () => { abort.current?.abort(); voice.cancelSpeak(); };
   }, [id, voice.cancelSpeak]);
@@ -34,15 +36,19 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
 
   const refresh = () => { onTitle().catch(() => {}); };
 
-  async function send(content: string | ContentPart[], editIndex?: number): Promise<boolean> {
+  /** content null regenerates the last answer. */
+  async function send(content: string | ContentPart[] | null, editIndex?: number): Promise<boolean> {
     voice.cancelSpeak();
     let spoken = '';
     const ac = new AbortController();
     abort.current = ac;
     setBusy(true);
     const before = latest.current;
-    const user: UiMessage = { id: `local-${crypto.randomUUID()}`, conversationId: id, role: 'user', content, createdAt: new Date().toISOString() };
-    setMessages([...(editIndex === undefined ? before : truncateAtUser(before, editIndex)), user]);
+    if (content === null) setMessages(before.slice(0, before.findLastIndex((m) => m.role === 'user') + 1));
+    else {
+      const user: UiMessage = { id: `local-${crypto.randomUUID()}`, conversationId: id, role: 'user', content, createdAt: new Date().toISOString() };
+      setMessages([...(editIndex === undefined ? before : truncateAtUser(before, editIndex)), user]);
+    }
     let res: Response;
     try {
       res = await api.sendMessage(id, content, model, ac.signal, editIndex);
@@ -64,10 +70,17 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
       setMessages((m) => applyEvent(m, { type: 'done', reason: 'stop' })); // clears pending after abort / dropped stream
       setBusy(false);
       refresh();
+      api.getConversation(id).then((r) => setVariants(r.variants)).catch(() => {});
       if (autoSpeak && !ac.signal.aborted) voice.speak(toSpeechText(spoken));
     }
     return true;
   }
+
+  const switchVariant = (n: number) => {
+    voice.cancelSpeak();
+    api.showVariant(id, n).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); })
+      .catch((e: Error) => setMessages((m) => applyEvent(m, { type: 'error', message: e.message })));
+  };
 
   let userIndex = -1;
   return (
@@ -86,6 +99,18 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
           return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)}
             onEdit={index >= 0 && !busy && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
         })}
+        {!readOnly && !busy && messages.at(-1)?.role === 'assistant' && messages.some((m) => m.role === 'user') && (
+          <div className="variant-bar">
+            {variants.count > 1 && (
+              <span className="variant-nav" role="group" aria-label="Variantes de la réponse">
+                <button type="button" className="copy-btn" aria-label="Variante précédente" disabled={variants.index <= 1} onClick={() => switchVariant(variants.index - 1)}>‹</button>
+                <span aria-live="polite">{variants.index}/{variants.count}</span>
+                <button type="button" className="copy-btn" aria-label="Variante suivante" disabled={variants.index >= variants.count} onClick={() => switchVariant(variants.index + 1)}>›</button>
+              </span>
+            )}
+            <button type="button" className="copy-btn" onClick={() => void send(null)}>↻ Régénérer</button>
+          </div>
+        )}
         <div ref={bottom} />
       </div>
       {!readOnly && <Composer busy={busy} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send} onStop={() => abort.current?.abort()} />}

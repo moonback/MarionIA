@@ -5,6 +5,7 @@ import { addMessage, getConversation, getMessages, renameConversation, truncateA
 import { getSettings, recordUsage } from '../db.ts';
 import { memoryContext } from '../tools/memory.ts';
 import { buildToolset } from '../tools/index.ts';
+import { clearVariants, stashAnswer } from '../variants.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
 
 const validContent = (c: unknown): c is string | ContentPart[] =>
@@ -36,20 +37,25 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
   app.post('/api/conversations/:id/messages', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const { content, model, editIndex } = (req.body ?? {}) as { content?: unknown; model?: unknown; editIndex?: unknown };
+    const { content, model, editIndex, regenerate } = (req.body ?? {}) as { content?: unknown; model?: unknown; editIndex?: unknown; regenerate?: unknown };
     const conv = getConversation(db, id);
     if (!conv) return reply.code(404).send({ error: 'Conversation introuvable' });
-    if (!validContent(content)) return reply.code(400).send({ error: 'content ne doit pas être vide' });
-    if (!validImages(content)) return reply.code(400).send({ error: `Contenu invalide : parties text ou image_url (data:image/), au plus ${MAX_IMAGES} images` });
+    if (regenerate !== undefined && (regenerate !== true || content !== undefined || editIndex !== undefined || conv.kind !== 'chat'))
+      return reply.code(400).send({ error: 'regenerate : true, sans content ni editIndex' });
+    if (!regenerate && !validContent(content)) return reply.code(400).send({ error: 'content ne doit pas être vide' });
+    if (!regenerate && !validImages(content as string | ContentPart[])) return reply.code(400).send({ error: `Contenu invalide : parties text ou image_url (data:image/), au plus ${MAX_IMAGES} images` });
     if (model !== undefined && (typeof model !== 'string' || !model.trim())) return reply.code(400).send({ error: 'model invalide' });
     if (editIndex !== undefined && (conv.kind !== 'chat' || !Number.isInteger(editIndex) || (editIndex as number) < 0)) return reply.code(400).send({ error: 'editIndex invalide' });
     // Last check, as it mutates: editing a message drops it and everything after it, then the run starts over from there.
     if (editIndex !== undefined && !truncateAtUserMessage(db, id, editIndex as number)) return reply.code(400).send({ error: 'Message à modifier introuvable' });
+    // Regenerating keeps the current answer as a variant; a new or edited message starts a new turn.
+    if (regenerate && !stashAnswer(db, id)) return reply.code(400).send({ error: 'Aucune réponse à régénérer' });
 
     if (model && model !== conv.model) db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(model, id);
-    addMessage(db, { conversationId: id, role: 'user', content });
+    if (!regenerate) { clearVariants(db, id); addMessage(db, { conversationId: id, role: 'user', content: content as string | ContentPart[] }); }
 
-    const userText = typeof content === 'string' ? content : content.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
+    const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
+    const userText = typeof asked === 'string' ? asked : asked.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
 
     reply.hijack();
     const raw = reply.raw;

@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations, setConversationFlags } from '../conversations.ts';
 import { getSettings } from '../db.ts';
+import { showVariant, variantInfo } from '../variants.ts';
 
 export function register(app: FastifyInstance, { db }: AppDeps): void {
   app.get('/api/conversations', async (req, reply) => {
@@ -24,7 +25,14 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
   app.get('/api/conversations/:id', async (req, reply) => {
     const conversation = getConversation(db, (req.params as { id: string }).id);
     if (!conversation) return reply.code(404).send({ error: 'Conversation introuvable' });
-    return { conversation, messages: getMessages(db, conversation.id) };
+    return { conversation, messages: getMessages(db, conversation.id), variants: variantInfo(db, conversation.id) };
+  });
+
+  app.post('/api/conversations/:id/variants/:n', async (req, reply) => {
+    const { id, n } = req.params as { id: string; n: string };
+    if (!getConversation(db, id)) return reply.code(404).send({ error: 'Conversation introuvable' });
+    if (!/^\d{1,4}$/.test(n) || !showVariant(db, id, Number(n))) return reply.code(404).send({ error: 'Variante introuvable' });
+    return { messages: getMessages(db, id), variants: variantInfo(db, id) };
   });
 
   app.patch('/api/conversations/:id', async (req, reply) => {

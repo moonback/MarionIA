@@ -44,6 +44,9 @@ export const MIGRATIONS: string[] = [
   INSERT INTO messages_fts(text, message_id) SELECT ${msgText('content_json')}, id FROM messages WHERE role IN ('user','assistant');`,
   `ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE conversations ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;`,
+  `CREATE TABLE answer_variants (id INTEGER PRIMARY KEY, conversation_id TEXT REFERENCES conversations(id) ON DELETE CASCADE,
+    anchor_id TEXT NOT NULL, n INTEGER NOT NULL, messages_json TEXT NOT NULL, created_at TEXT);
+  CREATE INDEX answer_variants_anchor ON answer_variants(anchor_id);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
