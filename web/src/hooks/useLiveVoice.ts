@@ -61,6 +61,9 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
   const playAt = useRef(0);
   const inputTranscript = useRef('');
   const outputTranscript = useRef('');
+  const audioChunkCount = useRef(0);
+  const firstOutputTranscriptLogged = useRef(false);
+  const firstAudioLogged = useRef(false);
   const stopping = useRef(false);
   const messageHandler = useRef<((event: MessageEvent) => void) | null>(null);
   const rejectPendingSetup = useRef<((error: Error) => void) | null>(null);
@@ -111,6 +114,9 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
     if (status !== 'idle' && status !== 'error') return;
     stopping.current = false; setError(null); setStatus('connecting');
     inputTranscript.current = ''; outputTranscript.current = '';
+    audioChunkCount.current = 0;
+    firstOutputTranscriptLogged.current = false;
+    firstAudioLogged.current = false;
     const diagnosticId = typeof crypto !== 'undefined' && 'randomUUID' in crypto
       ? crypto.randomUUID()
       : `voice-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
@@ -252,7 +258,13 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           sources.current.clear(); playAt.current = audio.current?.currentTime ?? 0; setStatus('listening');
         }
         if (content?.inputTranscription?.text) inputTranscript.current += content.inputTranscription.text;
-        if (content?.outputTranscription?.text) outputTranscript.current += content.outputTranscription.text;
+        if (content?.outputTranscription?.text) {
+          outputTranscript.current += content.outputTranscription.text;
+          if (!firstOutputTranscriptLogged.current) {
+            firstOutputTranscriptLogged.current = true;
+            log('audio_diagnostic.first_output_transcription', { textLength: content.outputTranscription.text.length });
+          }
+        }
         for (const part of content?.modelTurn?.parts ?? []) {
           if (!part.inlineData?.data || !audio.current) continue;
           const samples = decodePcm(part.inlineData.data);
@@ -262,12 +274,28 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           source.buffer = buffer; source.connect(audio.current.destination);
           source.onended = () => sources.current.delete(source);
           const at = Math.max(audio.current.currentTime, playAt.current);
+          const queueAheadMs = Math.max(0, at - audio.current.currentTime) * 1000;
+          audioChunkCount.current += 1;
+          if (!firstAudioLogged.current || audioChunkCount.current <= 3 || audioChunkCount.current % 20 === 0) {
+            const firstChunk = !firstAudioLogged.current;
+            firstAudioLogged.current = true;
+            log(firstChunk ? 'audio_diagnostic.first_audio_chunk' : 'audio_diagnostic.audio_chunk', {
+              chunk: audioChunkCount.current,
+              durationMs: Math.round(buffer.duration * 1000),
+              queueAheadMs: Math.round(queueAheadMs),
+              audioContextTime: Math.round(audio.current.currentTime * 1000),
+            });
+          }
           source.start(at); playAt.current = at + buffer.duration;
           sources.current.add(source); setStatus('speaking');
         }
         if (content?.turnComplete) {
           const user = inputTranscript.current.trim(), assistant = outputTranscript.current.trim();
           inputTranscript.current = ''; outputTranscript.current = '';
+          log('audio_diagnostic.turn_complete', {
+            audioChunksReceived: audioChunkCount.current,
+            queuedAudioMs: audio.current ? Math.max(0, playAt.current - audio.current.currentTime) * 1000 : 0,
+          });
           if (user) onTranscript('user', user);
           if (assistant) onTranscript('assistant', assistant);
           void (async () => {
