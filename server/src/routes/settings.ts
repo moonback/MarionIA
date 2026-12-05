@@ -24,6 +24,7 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   dailyCostCap: [num(0, Infinity), 'dailyCostCap doit être ≥ 0'],
   confirmTools: [(v) => Array.isArray(v) && v.every((n) => registry.some((t) => t.name === n)), 'confirmTools : liste de noms d’outils connus'],
   embeddingModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'embeddingModel : identifiant de modèle (ou vide)'],
+  liveModel: [(v) => typeof v === 'string' && /^[\w.-]{1,100}$/.test(v), 'liveModel : identifiant de modèle Gemini Live'],
   disabledTools: [(v) => isStrings(v) && v.every((n) => n.startsWith('mcp__') || registry.some((t) => t.name === n)), 'disabledTools : liste de noms d’outils connus'],
   mcpServers: [mcpServers, 'mcpServers : nom (lettres, chiffres, - ou _, unique), commande, arguments et variables NOM=valeur'],
 };

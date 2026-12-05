@@ -21,7 +21,7 @@ class StdioClient {
 
   constructor(cfg: McpServerConfig, onExit: (why: string) => void) {
     const env: NodeJS.ProcessEnv = { ...process.env };
-    for (const k of Object.keys(env)) if (/^(OPENROUTER|MARION)_/.test(k)) delete env[k]; // Marion's own secrets stay here
+    for (const k of Object.keys(env)) if (/^(OPENROUTER|MARION|GEMINI)_/.test(k)) delete env[k]; // Marion's own secrets stay here
     for (const line of cfg.env) { const i = line.indexOf('='); env[line.slice(0, i)] = line.slice(i + 1); }
     const win = process.platform === 'win32';
     // npx & co are .cmd files on Windows: they need a shell, given one quoted command line.

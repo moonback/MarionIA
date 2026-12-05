@@ -30,7 +30,7 @@ async function main() {
   void mcp.sync(getSettings(db).mcpServers);
   process.on('exit', () => mcp.stopAll());
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => process.exit(0)); // so 'exit' runs and the MCP servers stop
-  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, webDist: existsSync(webDist) ? webDist : undefined }, logger);
+  const app = buildApp({ db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiKey: cfg.geminiKey, webDist: existsSync(webDist) ? webDist : undefined }, logger);
   await app.listen({ host: '127.0.0.1', port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });

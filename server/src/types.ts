@@ -15,6 +15,8 @@ export type Settings = {
   disabledTools: string[];
   /** OpenRouter embeddings model for searching the memory by meaning; empty = word search only. */
   embeddingModel: string;
+  /** Gemini Live model for the voice conversation. */
+  liveModel: string;
 };
 
 /** env lines are NAME=value. confirm: every tool of this server waits for the user's approval. */
@@ -33,6 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mcpServers: [],
   disabledTools: [],
   embeddingModel: 'openai/text-embedding-3-small',
+  liveModel: 'gemini-3.8-live',
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
