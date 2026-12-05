@@ -64,6 +64,14 @@ powershell -ExecutionPolicy Bypass -File C:\chemin\vers\MarionIA\scripts\uninsta
 
 Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » > « Installer Marion » (Edge) ou l'icône d'installation dans la barre d'adresse (Chrome).
 
+## Conversation vocale
+
+Dans une conversation, clique sur **Conversation vocale** pour parler à Marion en continu. Le microphone est converti en PCM mono 16 kHz ; Gemini Live renvoie de l'audio PCM 24 kHz. La détection automatique des tours permet les interruptions (barge-in), et les transcriptions des deux côtés sont enregistrées dans l'historique.
+
+Le backend demande à Google un jeton Live éphémère à usage unique, limité à `gemini-3.8-live` et à la configuration de la session. Le navigateur reçoit ce jeton temporaire, jamais `GEMINI_API_KEY`, puis se connecte directement à Google pour réduire la latence. Le jeton permet de démarrer une session pendant une minute et reste valable au maximum 30 minutes. Une nouvelle session nécessite de relancer le mode vocal.
+
+Les outils intégrés autorisés par la persona sont disponibles, à l'exception de ceux qui demandent une approbation. Les serveurs MCP et les outils soumis à confirmation sont exclus du mode vocal tant qu'une validation explicite n'est pas disponible dans cette interface. La facturation Gemini est indépendante du plafond OpenRouter et apparaît sur le compte Google.
+
 ## Outils
 
 - Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`
