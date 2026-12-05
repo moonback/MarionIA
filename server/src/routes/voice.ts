@@ -10,6 +10,15 @@ import type { ToolCall, ToolDef } from '../types.ts';
 const MODEL = 'gemini-3.8-live';
 const MAX_TRANSCRIPT = 20_000;
 
+function redactGeminiDetail(value: string): string {
+  return value
+    .replace(/(AIza[0-9A-Za-z_-]{20,})/g, '[REDACTED_API_KEY]')
+    .replace(/(Bearer\\s+)[^\\s"']+/gi, '$1[REDACTED]')
+    .replace(/("(?:access_token|token|name)"\\s*:\\s*")[^"]+/gi, '$1[REDACTED]')
+    .replace(/(key=)[^&\\s]+/gi, '$1[REDACTED]')
+    .slice(0, 2000);
+}
+
 function geminiSchema(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(geminiSchema);
   if (!value || typeof value !== 'object') return value;
@@ -37,7 +46,14 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
   const now = deps.now ?? (() => new Date());
 
   app.post('/api/voice/session', async (req, reply) => {
-    if (!deps.geminiApiKey) return reply.code(503).send({ error: 'GEMINI_API_KEY absent. Ajoutez-la dans .env puis redémarrez Marion.' });
+    const diagnosticId = req.id;
+    const startedAt = Date.now();
+    const logContext = { diagnosticId, route: '/api/voice/session' };
+    req.log.info(logContext, 'Gemini Live session provisioning started');
+    if (!deps.geminiApiKey) {
+      req.log.error(logContext, 'Gemini Live provisioning failed: GEMINI_API_KEY is not configured');
+      return reply.code(503).send({ error: 'GEMINI_API_KEY absent. Ajoutez-la dans .env puis redémarrez Marion.' });
+    }
     const { conversationId } = (req.body ?? {}) as { conversationId?: string };
     if (!conversationId) return reply.code(400).send({ error: 'conversationId requis' });
     const conversation = getConversation(db, conversationId);
@@ -75,25 +91,86 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       realtimeInputConfig: { automaticActivityDetection: {} },
       ...(safeTools.length ? { tools: [{ functionDeclarations: declarations(safeTools) }] } : {}),
     };
+    req.log.info({
+      ...logContext,
+      model: MODEL,
+      setupKeys: Object.keys(setup),
+      toolCount: safeTools.length,
+      toolNames: safeTools.map((tool) => tool.name),
+      hasSystemInstruction: Boolean(systemInstruction),
+      recentMessageCount: messages.length,
+      elapsedMs: Date.now() - startedAt,
+    }, 'Gemini Live setup prepared; sensitive prompt and conversation content omitted');
+
     const issuedAt = Date.now();
-    const tokenResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
-      method: 'POST',
-      headers: { 'x-goog-api-key': deps.geminiApiKey, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        uses: 1,
-        expireTime: new Date(issuedAt + 30 * 60_000).toISOString(),
-        newSessionExpireTime: new Date(issuedAt + 60_000).toISOString(),
-        bidiGenerateContentSetup: setup,
-      }),
-    });
+    let tokenResponse: Response;
+    try {
+      req.log.info({ ...logContext, model: MODEL, endpoint: 'generativelanguage.googleapis.com/v1beta/auth_tokens' }, 'Gemini ephemeral token request started');
+      tokenResponse = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+        method: 'POST',
+        headers: { 'x-goog-api-key': deps.geminiApiKey, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          uses: 1,
+          expireTime: new Date(issuedAt + 30 * 60_000).toISOString(),
+          newSessionExpireTime: new Date(issuedAt + 60_000).toISOString(),
+          bidiGenerateContentSetup: setup,
+        }),
+      });
+    } catch (error) {
+      req.log.error({
+        ...logContext,
+        elapsedMs: Date.now() - startedAt,
+        error: error instanceof Error ? error.message : String(error),
+      }, 'Gemini ephemeral token request threw before receiving an HTTP response');
+      return reply.code(502).send({ error: 'Impossible de contacter le service de jetons Gemini Live. Consultez les journaux serveur.' });
+    }
+    req.log.info({
+      ...logContext,
+      httpStatus: tokenResponse.status,
+      ok: tokenResponse.ok,
+      elapsedMs: Date.now() - startedAt,
+      responseHeaders: {
+        contentType: tokenResponse.headers.get('content-type'),
+        requestId: tokenResponse.headers.get('x-request-id') ?? tokenResponse.headers.get('x-goog-request-id'),
+      },
+    }, 'Gemini ephemeral token response received');
     if (!tokenResponse.ok) {
       const detail = await tokenResponse.text().catch(() => '');
-      req.log.error({ status: tokenResponse.status, detail: detail.slice(0, 1000) }, 'Gemini token provisioning failed');
-      return reply.code(502).send({ error: `Gemini n’a pas pu créer la session vocale (HTTP ${tokenResponse.status}). Vérifiez la clé et son accès à Live API.` });
+      req.log.error({
+        ...logContext,
+        httpStatus: tokenResponse.status,
+        detail: redactGeminiDetail(detail),
+        elapsedMs: Date.now() - startedAt,
+      }, 'Gemini token provisioning rejected by Google');
+      return reply.code(502).send({
+        error: `Gemini n’a pas pu créer la session vocale (HTTP ${tokenResponse.status}). Consultez les journaux serveur pour le diagnostic détaillé.`,
+        diagnosticId,
+      });
     }
-    const token = await tokenResponse.json() as { name?: string };
-    if (!token.name) return reply.code(502).send({ error: 'Gemini a renvoyé un jeton de session invalide.' });
-    return { token: token.name, setup, model: MODEL, expiresInSeconds: 1800 };
+    let token: { name?: string };
+    try {
+      token = await tokenResponse.json() as { name?: string };
+    } catch (error) {
+      req.log.error({
+        ...logContext,
+        elapsedMs: Date.now() - startedAt,
+        error: error instanceof Error ? error.message : String(error),
+      }, 'Gemini token response was not valid JSON');
+      return reply.code(502).send({ error: 'Gemini a renvoyé une réponse de jeton illisible.', diagnosticId });
+    }
+    if (!token.name) {
+      req.log.error({ ...logContext, responseKeys: Object.keys(token), elapsedMs: Date.now() - startedAt }, 'Gemini token response did not contain a token name');
+      return reply.code(502).send({ error: 'Gemini a renvoyé un jeton de session invalide.', diagnosticId });
+    }
+    req.log.info({
+      ...logContext,
+      model: MODEL,
+      tokenIssued: true,
+      tokenValueLogged: false,
+      expiresInSeconds: 1800,
+      elapsedMs: Date.now() - startedAt,
+    }, 'Gemini ephemeral token provisioned successfully');
+    return { token: token.name, setup, model: MODEL, expiresInSeconds: 1800, diagnosticId };
   });
 
   app.post('/api/voice/transcript', async (req, reply) => {
