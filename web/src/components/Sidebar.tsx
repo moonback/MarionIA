@@ -26,7 +26,13 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [archives, setArchives] = useState<Conversation[] | null>(null); // null: archive view closed
-  const loadArchives = () => api.listConversations('chat', true).then(setArchives).catch(() => {});
+  const [archivesLoading, setArchivesLoading] = useState(false);
+  const loadArchives = async () => {
+    setArchivesLoading(true);
+    try { setArchives(await api.listConversations('chat', true)); }
+    catch { setArchives([]); }
+    finally { setArchivesLoading(false); }
+  };
   const update = (id: string, patch: api.ConversationPatch) => onUpdate(id, patch).then(() => { if (archives) void loadArchives(); });
   useEffect(() => {
     if (!q.trim()) { setHits(null); return; }
@@ -43,6 +49,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
         onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />}
       {q.trim() ? (
         <nav className="conv-list" aria-label="Résultats de recherche" aria-busy={hits === null}>
+          {hits === null && <p className="search-empty" role="status">Recherche en cours…</p>}
           {hits?.length === 0 && <p className="search-empty">Aucun résultat</p>}
           {hits?.map(({ conversation: c, snippet }) => (
             <button key={c.id} className={'hit' + (c.id === activeId && page === 'chat' ? ' active' : '')} onClick={() => onSelect(c.id)}>
@@ -51,8 +58,9 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
             </button>
           ))}
         </nav>
-      ) : <nav className="conv-list" aria-label={archives ? 'Conversations archivées' : 'Conversations'}>
-        {archives && <p className="search-empty">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
+      ) : <nav className="conv-list" id="conversation-list" aria-label={archives ? 'Conversations archivées' : 'Conversations'} aria-busy={archivesLoading}>
+        {archivesLoading && <p className="search-empty" role="status">Chargement des archives…</p>}
+        {archives && !archivesLoading && <p className="search-empty">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
         {(archives ?? convs).map((c) => (
           <div key={c.id} className={'conv' + (c.id === activeId && page === 'chat' ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')}>
             {editing === c.id ? (
@@ -78,7 +86,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
         ))}
       </nav>}
       {!q.trim() && !collapsed && (
-        <button className="archives-toggle" aria-pressed={!!archives} onClick={() => (archives ? setArchives(null) : void loadArchives())}>
+        <button className="archives-toggle" aria-pressed={!!archives} aria-expanded={!!archives} aria-controls="conversation-list" onClick={() => (archives ? setArchives(null) : void loadArchives())}>
           {archives ? '← Conversations' : '📦 Archives'}
         </button>
       )}
@@ -95,7 +103,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, onNew, onGoal, onSele
       )}
       <nav className="page-links" aria-label="Pages">
         {LINKS.map(([p, label], i) => (
-          <button key={p} className={p === page ? 'active' : ''} onClick={() => onPage(p)} title={collapsed ? label : undefined}><span className="nav-glyph" aria-hidden="true">{['◈','✧','◎','▤','⌘','✓','◷','◫','⚙'][i]}</span>{!collapsed && <span>{label}</span>}</button>
+          <button key={p} className={p === page ? 'active' : ''} aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)} title={collapsed ? label : undefined}><span className="nav-glyph" aria-hidden="true">{['◈','✧','◎','▤','⌘','✓','◷','◫','⚙'][i]}</span>{!collapsed && <span>{label}</span>}</button>
         ))}
         <button onClick={() => setTheme(NEXT_THEME[theme])} aria-label={`Thème : ${THEME_LABEL[theme]}. Cliquer pour changer`}>
           {theme === 'light' ? '☀' : theme === 'dark' ? '☾' : '◐'} Thème : {THEME_LABEL[theme]}
