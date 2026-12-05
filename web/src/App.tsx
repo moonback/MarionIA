@@ -114,7 +114,19 @@ export function App() {
       {navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
       <main className="main">
         <header className="topbar">
-          <button className="icon-btn menu-btn" aria-label="Ouvrir le menu" onClick={() => setNavOpen(true)}>☰</button>
+          <button className="icon-btn menu-btn" aria-label="Afficher les conversations" onClick={() => setNavOpen(true)}>☰</button>
+          <div className="topbar-brand" aria-label="MarionIA">
+            <span className="brand-mark">M</span>
+            <span className="brand-name">Marion<span>IA</span></span>
+          </div>
+          <nav className="workspace-tabs" aria-label="Navigation principale">
+            {(Object.entries(PAGE_LABELS) as [Page, string][]).map(([p, label]) => (
+              <button key={p} type="button" className={p === page ? 'active' : ''} aria-current={p === page ? 'page' : undefined}
+                onClick={() => { setPage(p); setNavOpen(false); }}>
+                <span className="tab-icon" aria-hidden="true">{TAB_ICONS[p]}</span><span>{label}</span>
+              </button>
+            ))}
+          </nav>
           <span className="topbar-title">{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
         </header>
         {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
@@ -137,5 +149,10 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers du workspace', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  chat: 'Chat', memory: 'Mémoire', prompts: 'Prompts', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Planifiées', usage: 'Usage', settings: 'Réglages',
+};
+
+const TAB_ICONS: Record<Page, string> = {
+  chat: '✳', memory: '◈', prompts: '⌘', personas: '◎', files: '▤',
+  tools: '⌁', tasks: '✓', jobs: '◷', usage: '▥', settings: '⚙',
 };
