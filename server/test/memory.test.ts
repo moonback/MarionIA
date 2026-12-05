@@ -134,3 +134,36 @@ test('settings: embeddingModel accepts a model id or empty, nothing else', async
   expect((await put('a b')).statusCode).toBe(400);
   expect((await put(3)).statusCode).toBe(400);
 });
+
+test('memory suggestions: new durable facts only, nothing saved, usage recorded', async () => {
+  addMemory(db, 'aime le jazz');
+  let prompt = '';
+  let reply = '```json\n["L\'utilisatrice a un chat nommé Caramel", "aime le jazz", "  ", 3, "L\'utilisatrice a un chat nommé Caramel"]\n```';
+  const client = { ...fakeClient([]), async complete(req: { messages: { content: string }[] }) {
+    prompt = req.messages[0].content;
+    return { content: reply, annotations: [], usage: { promptTokens: 10, completionTokens: 5, cost: 0.001 } };
+  } } as unknown as LlmClient;
+  const app = buildApp({ db, client, bus, workspaceDir: '' });
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  const suggest = () => app.inject({ method: 'POST', url: `/api/conversations/${id}/memory-suggestions` });
+
+  expect((await suggest()).json()).toEqual({ facts: [] }); // empty conversation: the model is not called
+  expect(prompt).toBe('');
+  const { addMessage } = await import('../src/conversations.ts');
+  addMessage(db, { conversationId: id, role: 'user', content: "Mon chat Caramel a vomi, que faire ?" });
+  addMessage(db, { conversationId: id, role: 'tool', content: 'secret-tool-output', toolCallId: 'x' });
+  addMessage(db, { conversationId: id, role: 'assistant', content: 'Réponse de Marion' });
+  expect((await suggest()).json()).toEqual({ facts: ["L'utilisatrice a un chat nommé Caramel"] });
+  expect(prompt).toContain('- Mon chat Caramel a vomi');
+  expect(prompt).toContain('- aime le jazz');
+  expect(prompt).not.toContain('secret-tool-output');
+  expect(prompt).not.toContain('Réponse de Marion');
+  expect(listMemories(db)).toHaveLength(1);
+  expect(db.prepare('SELECT sum(cost) AS c FROM usage WHERE conversation_id = ?').get(id)).toEqual({ c: 0.001 });
+
+  reply = 'Je ne sais pas [oups';
+  expect((await suggest()).json()).toEqual({ facts: [] });
+  reply = '[pas du json]';
+  expect((await suggest()).statusCode).toBe(502);
+  expect((await app.inject({ method: 'POST', url: '/api/conversations/nope/memory-suggestions' })).statusCode).toBe(404);
+});

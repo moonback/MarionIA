@@ -66,7 +66,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
 | 29 | ✅ Mémoire sémantique | Recherche par sens (embeddings) en plus de la recherche par mots. | P1 | M |
-| 30 | Extraction automatique | Proposer de mémoriser les faits importants en fin de conversation (avec validation). | P1 | M |
+| 30 | ✅ Extraction automatique | Proposer de mémoriser les faits importants en fin de conversation (avec validation). | P1 | M |
 | 31 | Plans multi-étapes visibles | Afficher le plan de l'agent, cocher les étapes au fil de l'exécution. | P1 | M |
 | 32 | ✅ Validation humaine | Mode « demander avant d'agir » pour les outils sensibles, avec boutons Approuver / Refuser. | P0 | M |
 | 33 | Reprise après erreur | Relancer une exécution autonome interrompue depuis la dernière étape réussie. | P2 | M |

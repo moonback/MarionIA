@@ -50,6 +50,7 @@ export const getSettings = () => fetch('/api/settings').then((r) => json<Setting
 export const putSettings = (patch: Partial<Settings>) => fetch('/api/settings', send('PUT', patch)).then((r) => json<Settings>(r));
 export const listMemories = (q = '') => fetch('/api/memories?q=' + encodeURIComponent(q)).then((r) => json<Memory[]>(r));
 export const addMemory = (content: string, tags: string) => fetch('/api/memories', send('POST', { content, tags })).then((r) => json<Memory>(r));
+export const suggestMemories = (conversationId: string) => fetch(`/api/conversations/${conversationId}/memory-suggestions`, send('POST')).then((r) => json<{ facts: string[] }>(r));
 export const deleteMemory = (id: number) => fetch(`/api/memories/${id}`, send('DELETE')).then((r) => json<void>(r));
 export const listTasks = (includeDone: boolean) => fetch('/api/tasks' + (includeDone ? '?includeDone=1' : '')).then((r) => json<Task[]>(r));
 export const addTask = (title: string, dueAt: string | null) => fetch('/api/tasks', send('POST', { title, dueAt })).then((r) => json<Task>(r));

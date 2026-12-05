@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { getSettings } from '../db.ts';
+import { getSettings, recordUsage } from '../db.ts';
+import { getMessages } from '../conversations.ts';
 import type { LlmClient, ToolDef } from '../types.ts';
 
 export type Memory = { id: number; content: string; tags: string; createdAt: string };
@@ -82,6 +83,39 @@ export async function memoryContext(db: DatabaseSync, text: string, client?: Llm
   const found = await findMemories(db, client, text);
   if (!found.length) return '';
   return `Ce que tu sais déjà de l'utilisatrice (mémoire) :\n${found.map((m) => `- [${m.id}] ${m.content}`).join('\n')}`;
+}
+
+const MAX_SUGGESTIONS = 8;
+
+/** Durable facts about the user found in a conversation and not yet in memory, for her to validate. Nothing is saved here. */
+export async function suggestMemories(db: DatabaseSync, client: LlmClient, conversationId: string): Promise<string[]> {
+  const transcript = getMessages(db, conversationId)
+    .filter((m) => m.role === 'user') // facts about her come from her own words; Marion's answers only add noise
+    .map((m) => `- ${typeof m.content === 'string' ? m.content : m.content.map((p) => (p.type === 'text' ? p.text : '[image]')).join(' ')}`)
+    .join('\n').slice(-12000); // the end of a long conversation matters most
+  if (!transcript.trim()) return [];
+  const known = listMemories(db).slice(0, 200).map((m) => m.content);
+  const model = getSettings(db).utilityModel;
+  const r = await client.complete({ model, temperature: 0, messages: [{ role: 'user', content:
+    `Voici les messages de l'utilisatrice à son assistante Marion :\n${transcript}\n\n`
+    + `Ce que Marion sait déjà :\n${known.map((k) => `- ${k}`).join('\n') || '(rien)'}\n\n`
+    + `Liste les faits DURABLES et nouveaux sur l'utilisatrice (préférences, projets, proches, habitudes, contraintes) qui méritent d'être mémorisés. `
+    + `Ignore ce qui est déjà su et les demandes du moment. Une phrase courte par fait, à la troisième personne (« L'utilisatrice… »). `
+    + `Exemple : « Je suis végétarienne, trouve-moi un restaurant ce soir » donne ["L'utilisatrice est végétarienne."], pas « cherche un restaurant ». `
+    + `Réponds uniquement par un tableau JSON de chaînes, au plus ${MAX_SUGGESTIONS}, ou [] s'il n'y a rien.` }] });
+  recordUsage(db, { conversationId, model, ...r.usage });
+  const json = r.content.match(/\[[\s\S]*\]/)?.[0];
+  let parsed: unknown = [];
+  try { parsed = json ? JSON.parse(json) : []; } catch { throw new Error("Le modèle utilitaire n'a pas renvoyé une liste lisible"); }
+  const seen = new Set(known.map((k) => k.trim().toLowerCase()));
+  const out: string[] = [];
+  for (const f of Array.isArray(parsed) ? parsed : []) {
+    const fact = typeof f === 'string' ? f.trim().slice(0, 300) : '';
+    if (!fact || seen.has(fact.toLowerCase())) continue;
+    seen.add(fact.toLowerCase());
+    out.push(fact);
+  }
+  return out.slice(0, MAX_SUGGESTIONS);
 }
 
 export const memoryTools: ToolDef[] = [

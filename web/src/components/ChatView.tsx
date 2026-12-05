@@ -5,6 +5,7 @@ import { applyEvent, fromStored, truncateAtUser, withText, type UiMessage } from
 import { MessageItem } from './MessageItem.tsx';
 import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
+import { MemorySuggestions } from './MemorySuggestions.tsx';
 import { useVoice } from '../hooks/useVoice.ts';
 import { toSpeechText } from '../speech.ts';
 import { download, fileName, toMarkdown } from '../exportChat.ts';
@@ -126,6 +127,7 @@ export function ChatView({ id, title, onTitle }: { id: string; title: string; on
               </span>
             )}
             <button type="button" className="copy-btn" onClick={() => void send(null)}>↻ Régénérer</button>
+            <MemorySuggestions conversationId={id} />
           </div>
         )}
         <div ref={bottom} />
