@@ -70,6 +70,13 @@ export function App() {
       return [...cur.filter((n) => !ids.has(n.id)), ...list].sort((a, b) => b.id - a.id);
     })).catch((e) => setError(e.message));
   });
+  useEffect(() => {
+    if (!bellOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setBellOpen(false); };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [bellOpen]);
+
   const unread = notifs.filter((n) => !n.read).length;
   const toggleBell = () => {
     if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
@@ -94,7 +101,7 @@ export function App() {
         }))}
       />
       <div className="bell">
-        <button className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls="notification-panel" onClick={toggleBell}>
+        <button className="icon-btn" aria-label="Notifications" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
           🔔{unread > 0 && <span className="bell-badge">{unread}</span>}
         </button>
         {bellOpen && (
