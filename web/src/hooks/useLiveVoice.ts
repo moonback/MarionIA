@@ -30,6 +30,13 @@ const decodePcm = (data: string) => {
   return out;
 };
 
+const redactDiagnosticText = (value: string) => value
+  .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[REDACTED_API_KEY]')
+  .replace(/(Bearer\\s+)[^\\s"']+/gi, '$1[REDACTED]')
+  .replace(/([?&]access_token=)[^&\\s]+/gi, '$1[REDACTED]')
+  .replace(/("(?:access_token|token)"\\s*:\\s*")[^"]+/gi, '$1[REDACTED]')
+  .slice(0, 1000);
+
 export type LiveVoiceStatus = 'idle' | 'connecting' | 'listening' | 'speaking' | 'error';
 
 export function useLiveVoice({ conversationId, onTranscript }: { conversationId: string; onTranscript(role: Role, text: string): void }) {
@@ -142,7 +149,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           rejectPendingSetup.current = null;
           window.clearTimeout(timeout);
           if (error) {
-            errorLog('setup.failed', { message: error.message, readyState: ws.readyState });
+            errorLog('setup.failed', { message: redactDiagnosticText(error.message), readyState: ws.readyState });
             reject(error);
           } else {
             setupCompleted = true;
@@ -163,7 +170,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
             ws.send(JSON.stringify({ setup: session.setup }));
             log('setup.sent', { model: session.setup?.model ?? 'unknown', setupKeys: Object.keys(session.setup ?? {}) });
           } catch (e) {
-            errorLog('setup.send.failed', { message: e instanceof Error ? e.message : String(e) });
+            errorLog('setup.send.failed', { message: redactDiagnosticText(e instanceof Error ? e.message : String(e)) });
             finish(new Error('Impossible d’initialiser la session Gemini Live.'));
           }
         };
@@ -186,7 +193,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
               errorLog('gemini.error', {
                 code: geminiError.code ?? null,
                 status: geminiError.status ?? null,
-                message: typeof geminiError.message === 'string' ? geminiError.message.slice(0, 1000) : 'Gemini returned an error without a message',
+                message: typeof geminiError.message === 'string' ? redactDiagnosticText(geminiError.message) : 'Gemini returned an error without a message',
               });
             }
             if (message.setupComplete) finish();
@@ -197,7 +204,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
         ws.onclose = (event) => {
           const detail = event.reason?.trim();
           const diagnostic = `code ${event.code}${detail ? ` — ${detail}` : ''}`;
-          errorLog('websocket.closed', { phase: setupCompleted ? 'after_setup' : 'during_setup', code: event.code, reason: detail || null, wasClean: event.wasClean, readyState: ws.readyState, bufferedAmount: ws.bufferedAmount });
+          errorLog('websocket.closed', { phase: setupCompleted ? 'after_setup' : 'during_setup', code: event.code, reason: detail ? redactDiagnosticText(detail) : null, wasClean: event.wasClean, readyState: ws.readyState, bufferedAmount: ws.bufferedAmount });
           if (!setupCompleted) finish(new Error(`Connexion Gemini Live fermée pendant l’initialisation (${diagnostic}).`));
           if (!stopping.current) {
             stop();
@@ -226,7 +233,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
           errorLog('gemini.error.after_setup', {
             code: msg.error.code ?? null,
             status: msg.error.status ?? null,
-            message: typeof msg.error.message === 'string' ? msg.error.message.slice(0, 1000) : 'Gemini returned an error without a message',
+            message: typeof msg.error.message === 'string' ? redactDiagnosticText(msg.error.message) : 'Gemini returned an error without a message',
           });
         }
         const content = msg.serverContent;
@@ -317,7 +324,7 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
       setStatus('listening');
       log('session.ready');
     } catch (e) {
-      errorLog('session.failed', { message: e instanceof Error ? e.message : String(e) });
+      errorLog('session.failed', { message: redactDiagnosticText(e instanceof Error ? e.message : String(e)) });
       stop(); setStatus('error'); setError(e instanceof Error ? e.message : String(e));
     }
   }, [conversationId, onTranscript, status, stop]);
