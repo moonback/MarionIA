@@ -81,6 +81,13 @@ export function createOpenRouterClient(opts: { apiKey: string; fetchImpl?: typeo
       return [...data].sort((a, b) => a.index - b.index).map((d) => d.embedding);
     },
 
+    async generateImage(model, prompt, signal) {
+      const json: any = await (await post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, false, signal)).json();
+      const dataUrl = json.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) throw new Error("OpenRouter : aucune image dans la réponse (ce modèle sait-il générer des images ?)");
+      return { dataUrl, usage: toUsage(json.usage) };
+    },
+
     async listModels() {
       if (modelsCache && Date.now() - modelsCache.at < MODELS_TTL_MS) return modelsCache.list;
       const json: any = await (await call('/models', { method: 'GET' })).json();

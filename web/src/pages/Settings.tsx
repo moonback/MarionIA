@@ -231,6 +231,11 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
               </datalist>
               {err('embeddingModel')}
             </Row>
+            <Row title="Génération d'images" help="Modèle OpenRouter capable de créer des images, par ex. google/gemini-2.5-flash-image. Vide = désactivée. Facturé et compté dans le plafond journalier.">
+              <input value={s.imageModel} onChange={(e) => set('imageModel', e.target.value.trim())}
+                placeholder="vide = désactivée" aria-invalid={!!errors.imageModel} />
+              {err('imageModel')}
+            </Row>
             <Row title={<>Température <output className="setting-value">{s.temperature}</output></>} help="Bas : réponses précises et constantes. Haut : plus créatives.">
               <input type="range" min={0} max={2} step={0.1} value={s.temperature} onChange={(e) => set('temperature', Number(e.target.value))} />
               {err('temperature')}

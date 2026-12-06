@@ -39,6 +39,7 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   telegramEnabled: [(v) => typeof v === 'boolean', 'telegramEnabled doit être un booléen'],
   telegramModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'telegramModel : identifiant de modèle (ou vide)'],
   telegramTranscriptionModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'telegramTranscriptionModel : identifiant de modèle (ou vide)'],
+  imageModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'imageModel : identifiant de modèle (ou vide)'],
   telegramChats: [telegramChats, 'telegramChats : liste de discussions appairées'],
   mcpServers: [mcpServers, 'mcpServers : nom (lettres, chiffres, - ou _, unique), commande, arguments et variables NOM=valeur'],
 };
