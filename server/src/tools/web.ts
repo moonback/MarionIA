@@ -181,7 +181,7 @@ export const webResearchTool: ToolDef = {
       catch (error) { return { query, answer: '', sources: [], error: error instanceof Error ? error.message : String(error) }; }
     }));
 
-    const unique = new Map<string, { title: string; url: string; queries: string[] }>();
+    const unique = new Map<string, { title: string; url: string; domain: string; queries: string[] }>();
     for (const search of searches) for (const source of search.sources) {
       let url: URL;
       try { if (typeof source.url !== 'string' || source.url.length > 2048) continue; url = new URL(source.url); } catch { continue; }
@@ -190,10 +190,22 @@ export const webResearchTool: ToolDef = {
       const key = url.href;
       const existing = unique.get(key);
       if (existing) { if (!existing.queries.includes(search.query)) existing.queries.push(search.query); }
-      else unique.set(key, { title: typeof source.title === 'string' && source.title ? source.title : key, url: key, queries: [search.query] });
+      else unique.set(key, { title: typeof source.title === 'string' && source.title ? source.title : key, url: key, domain: url.hostname.toLowerCase(), queries: [search.query] });
     }
 
-    const selected = [...unique.values()].slice(0, maxSources);
+    const ranked = [...unique.values()].sort((a, b) => b.queries.length - a.queries.length);
+    const selected: typeof ranked = [];
+    const domains = new Set<string>();
+    for (const source of ranked) {
+      if (selected.length >= maxSources) break;
+      if (domains.has(source.domain)) continue;
+      selected.push(source);
+      domains.add(source.domain);
+    }
+    for (const source of ranked) {
+      if (selected.length >= maxSources) break;
+      if (!selected.some((item) => item.url === source.url)) selected.push(source);
+    }
     const consultedAt = ctx.now().toISOString();
     const sources = await Promise.all(selected.map(async (source) => {
       try {
