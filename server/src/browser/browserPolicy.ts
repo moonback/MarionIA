@@ -30,10 +30,10 @@ export function isNonPublicAddress(address: string): boolean {
   // Browser navigation only accepts globally-routable unicast IPv6. This
   // intentionally rejects mapped, loopback, link-local, ULA, multicast,
   // documentation, transition and unspecified ranges.
-  if (!host.startsWith('2')) return true;
+  if (!host.startsWith('2') && !host.startsWith('3')) return true;
   const first = parseInt(host.split(':')[0] || '0', 16);
   if ((first & 0xe000) !== 0x2000) return true;
-  return host.startsWith('2001:db8:') || host.startsWith('2001:0:') || host.startsWith('2002:');
+  return host.startsWith('2001:db8:') || host.startsWith('2001:0:') || host.startsWith('2002:') || host.startsWith('3fff:');
 }
 
 export async function validateBrowserUrl(input: unknown): Promise<string> {
@@ -57,6 +57,5 @@ export async function validateBrowserUrl(input: unknown): Promise<string> {
       throw new Error('La destination résout vers une adresse IP privée ou spéciale.');
     }
   }
-  url.hash = url.hash; // Preserve fragment while returning normalized URL.
   return url.href;
 }
