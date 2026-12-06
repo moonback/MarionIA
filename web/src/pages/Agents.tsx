@@ -40,6 +40,12 @@ export function AgentsPage() {
     return () => window.clearInterval(timer);
   }, [runs, reload]);
 
+  useEffect(() => {
+    if (!selectedRun || (selectedRun.status !== 'queued' && selectedRun.status !== 'running')) return;
+    const timer = window.setInterval(() => { void api.getAgentRun(selectedRun.id).then(setSelectedRun).catch(() => {}); }, 1500);
+    return () => window.clearInterval(timer);
+  }, [selectedRun?.id, selectedRun?.status]);
+
   const withBusy = async (fn: () => Promise<unknown>) => {
     setBusy(true); setError(null);
     try { await fn(); await reload(); }
