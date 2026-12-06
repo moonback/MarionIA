@@ -70,7 +70,7 @@ describe('BrowserManager', () => {
     expect(host.closed).toContain(tab.id);
     await manager.shutdown();
     expect(host.disposed).toBe(true);
-    await expect(manager.createSession()).toThrow('arrêté');
+    expect(() => manager.createSession()).toThrow('arrêté');
   });
 
   it('aborts a navigation that exceeds its timeout', async () => {
