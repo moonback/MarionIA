@@ -118,10 +118,9 @@ Créer `server/src/routes/browser.ts` :
 - `POST /api/browser/tabs/:tabId/reload`.
 - `DELETE /api/browser/tabs/:tabId`.
 - `POST /api/browser/tabs/:tabId/snapshot`.
-- `POST /api/browser/tabs/:tabId/actions` : action structurée validée.
 - `GET /api/browser/events` : SSE, si le bus d'événements actuel n'expose pas déjà un canal adapté.
 
-Toutes les routes doivent vérifier les identifiants, schémas, limites et origine locale. Ne pas accepter de code JavaScript, d'expression arbitraire, de sélecteur sans limite ou de chemin local fourni par le modèle.
+Toutes les routes doivent vérifier les identifiants, schémas, limites et origine locale. Ne pas accepter de code JavaScript, d'expression arbitraire, de sélecteur sans limite ou de chemin local fourni par le modèle. Les mutations DOM restent appelées par les outils agent après le mécanisme de confirmation ; aucune route HTTP générique ne permet de contourner cette approbation.
 
 ### 4.2 Contrat de snapshot
 
