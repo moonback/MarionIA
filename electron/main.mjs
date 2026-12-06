@@ -52,6 +52,7 @@ app.whenReady().then(async () => {
     height: 860,
     autoHideMenuBar: true,
     title: 'Marion',
+    icon: fileURLToPath(new URL('./icon.png', import.meta.url)),
     webPreferences: {
       preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true,

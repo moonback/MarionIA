@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type SVGProps } from 'react';
+import type { ReactNode, SVGProps } from 'react';
 
 /** Small stroke icon set (24px grid), decorative by default. */
 type P = SVGProps<SVGSVGElement> & { size?: number };
@@ -59,16 +59,5 @@ export const IconList = make(<><path d="M9 6h12M9 12h12M9 18h12" /><circle cx="4
 
 /** MarionIA brand mark. */
 export function Logo({ size = 28 }: { size?: number }) {
-  const id = 'mrn-g' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden focusable={false} className="logo-mark">
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="var(--brand-1)" /><stop offset="1" stopColor="var(--brand-2)" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${id})`} />
-      <path d="M9 22V10.5l7 7.5 7-7.5V22" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  return <img src="/icon-mark.png" width={size} height={size} alt="" aria-hidden className="logo-mark" draggable={false} />;
 }
