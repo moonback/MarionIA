@@ -41,6 +41,8 @@ export interface BrowserHost {
   reload(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
   snapshot?(tabId: string): Promise<Omit<BrowserSnapshot, 'tabId' | 'capturedAt'>>;
   action?(tabId: string, action: BrowserAction): Promise<BrowserActionResult>;
+  snapshot?(tabId: string): Promise<Omit<BrowserSnapshot, 'tabId' | 'capturedAt'>>;
+  action?(tabId: string, action: BrowserAction): Promise<BrowserActionResult>;
   switchTab?(tabId: string): void;
   setOnTabUpdated?(listener: (tabId: string, update: BrowserHostTabUpdate) => void): void;
   closeTab(tabId: string): Promise<void>;
