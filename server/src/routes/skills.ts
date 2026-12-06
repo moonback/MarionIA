@@ -84,7 +84,7 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
           ? [key + ':', ...value.map((item) => '  - ' + JSON.stringify(item))]
           : value && typeof value === 'object' ? [] : [key + ': ' + JSON.stringify(value)];
         if (!output.length) throw new Error(key + ' doit être un scalaire ou une liste.');
-        lines.splice(lines.length - 2, 0, ...output);
+        lines.splice(lines.lastIndexOf('---'), 0, ...output);
       };
       setYaml('description', description);
       for (const key of allowedKeys) {
@@ -230,16 +230,13 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
 
   app.post('/api/skills/:name/validate', async (req, reply) => {
     const name = (req.params as { name: string }).name;
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return reply.code(400).send({ valid: false, errors: ['Nom de skill invalide.'] });
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name))
+      return reply.code(400).send({ valid: false, errors: ['Nom de skill invalide.'] });
     try {
-      const root = await skillsRoot(workspaceDir), dir = path.join(root, name), file = path.join(dir, 'SKILL.md');
-      const realDir = await fs.realpath(dir), realFile = await fs.realpath(file);
-      if (!realDir.startsWith(root + path.sep) || !realFile.startsWith(realDir + path.sep)) throw new Error('Chemin de skill hors de la racine autorisée.');
-      const stat = await fs.stat(realFile);
-      if (!stat.isFile() || stat.size > 200 * 1024) throw new Error('SKILL.md absent ou supérieur à 200 Ko.');
-      const parsed = parseSkillFrontmatter(await fs.readFile(realFile, 'utf8'));
-      const errors = validateSkill(parsed.metadata, name);
-      return { valid: errors.length === 0, errors, metadata: parsed.metadata };
-    } catch (e) { return reply.code(400).send({ valid: false, errors: [e instanceof Error ? e.message : String(e)] }); }
+      const skill = await getSkill(workspaceDir, name);
+      return { valid: true, errors: [], metadata: skill.info.metadata };
+    } catch (error) {
+      return { valid: false, errors: [error instanceof Error ? error.message : String(error)] };
+    }
   });
 }
