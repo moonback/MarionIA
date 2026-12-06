@@ -4,6 +4,7 @@ import * as api from '../api.ts';
 import { cleanMcp, parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
 import { Backups } from '../components/Backups.tsx';
+import { Knowledge } from '../components/Knowledge.tsx';
 import { McpServers } from '../components/McpServers.tsx';
 import { TelegramSettings } from '../components/TelegramSettings.tsx';
 
@@ -12,6 +13,7 @@ const SECTIONS = [
   ['settings-voice', 'Voix'],
   ['settings-telegram', 'Telegram'],
   ['settings-advanced', 'Modèles et coûts'],
+  ['settings-knowledge', 'Base de connaissances'],
   ['settings-integrations', 'Outils et intégrations'],
   ['settings-backups', 'Sauvegardes'],
 ] as const;
@@ -71,7 +73,7 @@ export function SettingsPage() {
     if ('error' in cap) { setErrors({ dailyCostCap: cap.error }); return; }
     // telegramChats is managed by the Telegram panel (pairing, removal): never resend a stale copy.
     const { telegramChats: _chats, ...rest } = s;
-    api.putSettings({ ...rest, dailyCostCap: cap.value, mcpServers: cleanMcp(s.mcpServers) }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); setDirty(false); setVersion((v) => v + 1); }).catch((e: Error & { field?: string }) => {
+    api.putSettings({ ...rest, dailyCostCap: cap.value, mcpServers: cleanMcp(s.mcpServers), knowledgeDir: s.knowledgeDir.trim() }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); setDirty(false); setVersion((v) => v + 1); }).catch((e: Error & { field?: string }) => {
       if (e.field) setErrors({ [e.field]: e.message }); else setGeneral(e.message);
     });
   };
@@ -186,6 +188,15 @@ export function SettingsPage() {
               </span>
               {err('dailyCostCap')}
             </Row>
+          </Section>
+
+          <Section id="settings-knowledge" title="Base de connaissances" intro="Marion cherche dans les documents d'un dossier local (textes, Markdown, PDF, Word…) et cite ses sources.">
+            <Row title="Dossier" help="Chemin complet, par exemple C:\Users\moi\Documents\Notes. Les passages sont envoyés au modèle d'embeddings pour être indexés (5 000 passages max). Vide = désactivée.">
+              <input value={s.knowledgeDir} onChange={(e) => set('knowledgeDir', e.target.value)} placeholder="vide = désactivée"
+                spellCheck={false} aria-invalid={!!errors.knowledgeDir} />
+              {err('knowledgeDir')}
+            </Row>
+            <Knowledge dirty={dirty} version={version} />
           </Section>
 
           <Section id="settings-integrations" title="Outils et intégrations" intro="Les outils qui demandent ton accord et les serveurs MCP connectés.">

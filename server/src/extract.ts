@@ -12,7 +12,8 @@ export function docKind(name: string, mime = ''): DocKind | null {
   return null;
 }
 
-export async function extractDocument(kind: DocKind, bytes: Uint8Array): Promise<string> {
+/** maxChars only bounds PDFs (read page by page); other formats are read whole. */
+export async function extractDocument(kind: DocKind, bytes: Uint8Array, maxChars = MAX_DOC_CHARS): Promise<string> {
   if (kind === 'text') return new TextDecoder('utf-8').decode(bytes);
   if (kind === 'docx') {
     const mammoth = (await import('mammoth')).default;
@@ -23,7 +24,7 @@ export async function extractDocument(kind: DocKind, bytes: Uint8Array): Promise
   try {
     const doc = await task.promise;
     let out = '';
-    for (let p = 1; p <= doc.numPages && out.length <= MAX_DOC_CHARS; p++) {
+    for (let p = 1; p <= doc.numPages && out.length <= maxChars; p++) {
       const { items } = await (await doc.getPage(p)).getTextContent();
       out += items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join('') + '\n\n';
     }

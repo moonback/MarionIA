@@ -55,6 +55,14 @@ export const MIGRATIONS: string[] = [
   `ALTER TABLE conversations ADD COLUMN channel TEXT NOT NULL DEFAULT 'web';
   CREATE TABLE telegram_links (chat_id INTEGER PRIMARY KEY, conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, updated_at TEXT);
   CREATE TABLE telegram_state (key TEXT PRIMARY KEY, value TEXT);`,
+  `CREATE TABLE kb_files (id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, mtime REAL NOT NULL, size INTEGER NOT NULL);
+  CREATE TABLE kb_chunks (id INTEGER PRIMARY KEY, file_id INTEGER NOT NULL REFERENCES kb_files(id) ON DELETE CASCADE, ord INTEGER NOT NULL, text TEXT NOT NULL);
+  CREATE INDEX kb_chunks_file ON kb_chunks(file_id);
+  CREATE TABLE kb_vectors (chunk_id INTEGER PRIMARY KEY REFERENCES kb_chunks(id) ON DELETE CASCADE, model TEXT NOT NULL, vector BLOB NOT NULL);
+  CREATE VIRTUAL TABLE kb_fts USING fts5(text, content='kb_chunks', content_rowid='id', tokenize='unicode61 remove_diacritics 2');
+  CREATE TRIGGER kb_chunks_ai AFTER INSERT ON kb_chunks BEGIN INSERT INTO kb_fts(rowid, text) VALUES (new.id, new.text); END;
+  CREATE TRIGGER kb_chunks_ad AFTER DELETE ON kb_chunks BEGIN INSERT INTO kb_fts(kb_fts, rowid, text) VALUES ('delete', old.id, old.text); END;
+  CREATE TABLE kb_state (key TEXT PRIMARY KEY, value TEXT);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

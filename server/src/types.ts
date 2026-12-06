@@ -27,6 +27,8 @@ export type Settings = {
   voiceEndSensitivity: 'LOW' | 'HIGH';
   /** OpenRouter embeddings model for searching the memory by meaning; empty = word search only. */
   embeddingModel: string;
+  /** Absolute path of the local folder indexed as the knowledge base (needs embeddingModel); empty = off. */
+  knowledgeDir: string;
   /** Telegram bot on/off (it also needs TELEGRAM_BOT_TOKEN in .env). */
   telegramEnabled: boolean;
   /** Private Telegram chats paired with Marion; any other chat is ignored. */
@@ -72,6 +74,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceStartSensitivity: 'LOW',
   voiceEndSensitivity: 'LOW',
   embeddingModel: 'openai/text-embedding-3-small',
+  knowledgeDir: '',
   telegramEnabled: true,
   telegramChats: [],
   telegramModel: '',

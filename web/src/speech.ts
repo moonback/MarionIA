@@ -3,6 +3,7 @@ export function toSpeechText(markdown: string): string {
   return markdown
     .replace(/```[\s\S]*?(```|$)/g, ' ')
     .replace(/`[^`]*`/g, '')
+    .replace(/\[\d{1,2}\](?!\()/g, '') // source references [1]: not read aloud
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/https?:\/\/\S*[^\s.,;:!?)]/g, '')

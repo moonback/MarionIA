@@ -38,10 +38,28 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   );
 }
 
+type MdNode = { type: string; value?: string; url?: string; children?: MdNode[] };
+/** Source references [1], [2]… in prose become citation links, rendered as chips below. Code and links are left alone. */
+export function remarkCitations() {
+  const walk = (node: MdNode) => {
+    if (!node.children || node.type === 'link') return;
+    node.children = node.children.flatMap((c): MdNode[] => {
+      if (c.type !== 'text') { walk(c); return [c]; }
+      const parts = (c.value ?? '').split(/\[(\d{1,2})\]/);
+      return parts.length === 1 ? [c] : parts.flatMap((p, i): MdNode[] => i % 2
+        ? [{ type: 'link', url: `#source-${p}`, children: [{ type: 'text', value: p }] }]
+        : p ? [{ type: 'text', value: p }] : []);
+    });
+  };
+  return walk;
+}
+
 // Remote images from model output are an exfiltration vector: show alt text instead.
 const MD: Components = {
   img: ({ alt }) => <span>{alt ? `[image : ${alt}]` : '[image]'}</span>,
-  a: ({ node: _n, ...p }) => <a {...p} target="_blank" rel="noreferrer" />,
+  a: ({ node: _n, href, children, ...p }) => href?.startsWith('#source-')
+    ? <sup className="cite" title={`Source ${href.slice(8)}`}>{children}</sup>
+    : <a href={href} {...p} target="_blank" rel="noreferrer">{children}</a>,
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
 };
 
@@ -96,7 +114,7 @@ export function MessageItem({ m, onEdit, onDecide, onBranch }: { m: UiMessage; o
             {(text || images.length > 0) && <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>}
             {(onEdit || onBranch) && <div className="msg-actions"><CopyButton get={() => text} />{onEdit && <button type="button" className="copy-btn" onClick={() => setEditing(true)}><span className="copy-icon" aria-hidden><IconEdit size={15} /></span><span>Modifier</span></button>}{onBranch && <BranchButton onBranch={onBranch} />}</div>}
           </div>
-        : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '') + (m.pending && !text ? ' thinking' : '')}><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
+        : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '') + (m.pending && !text ? ' thinking' : '')}><Markdown remarkPlugins={[remarkGfm, remarkCitations]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
       {m.role === 'assistant' && text && !m.pending && <div className="msg-actions"><CopyButton get={() => text} />{onBranch && <BranchButton onBranch={onBranch} />}</div>}
       </div>
     </article>

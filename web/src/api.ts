@@ -4,6 +4,7 @@ import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
 import type { SearchHit } from '../../server/src/conversations.ts';
 import type { Backup } from '../../server/src/backup.ts';
+import type { IndexResult, KnowledgeStatus } from '../../server/src/knowledge.ts';
 import type { McpStatus } from '../../server/src/mcp.ts';
 import type { Variants } from '../../server/src/variants.ts';
 import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
@@ -79,6 +80,8 @@ export const toolsOverview = () => fetch('/api/tools/overview').then((r) => json
 export const toolHistory = (name?: string) => fetch('/api/tools/history' + (name ? '?name=' + encodeURIComponent(name) : '')).then((r) => json<ToolHistoryEntry[]>(r));
 export const listTools = () => fetch('/api/tools').then((r) => json<{ name: string; description: string }[]>(r));
 export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));
+export const getKnowledge = () => fetch('/api/knowledge').then((r) => json<KnowledgeStatus>(r));
+export const reindexKnowledge = () => fetch('/api/knowledge/reindex', send('POST')).then((r) => json<IndexResult & { status: KnowledgeStatus }>(r));
 export const listBackups = () => fetch('/api/backups').then((r) => json<Backup[]>(r));
 export const createBackup = () => fetch('/api/backups', send('POST')).then((r) => json<Backup>(r));
 export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, send('POST')).then((r) => json<{ restored: string; safety: Backup }>(r));

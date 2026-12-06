@@ -25,22 +25,28 @@ export function deleteMemory(db: DatabaseSync, id: number): boolean {
 const STOPWORDS = new Set(('le la les un une des de du au aux et ou en est sont son sa ses mon ma mes ton ta tes leur leurs ce cet cette ces qui que quoi '
   + 'dans pour par sur avec sans pas ne plus il elle ils elles je tu nous vous on se me te lui moi toi quel quelle quels quelles comment').split(' '));
 
-export function searchMemories(db: DatabaseSync, query: string, limit = 5): Memory[] {
+/** FTS5 query matching any meaningful word of the text; null when there is none. */
+export function ftsAnyWord(query: string): string | null {
   const terms = query.match(/[\p{L}\p{N}]{2,}/gu)?.filter((t) => !STOPWORDS.has(t.toLowerCase()));
-  if (!terms?.length) return [];
-  const match = terms.map((t) => `"${t}"`).join(' OR ');
+  return terms?.length ? terms.map((t) => `"${t}"`).join(' OR ') : null;
+}
+
+export function searchMemories(db: DatabaseSync, query: string, limit = 5): Memory[] {
+  const match = ftsAnyWord(query);
+  if (!match) return [];
   return db.prepare(
     'SELECT m.* FROM memories_fts JOIN memories m ON m.id = memories_fts.rowid WHERE memories_fts MATCH ? ORDER BY bm25(memories_fts) LIMIT ?',
   ).all(match, limit).map(toMemory);
 }
 
 // shortcut: one threshold, measured on openai/text-embedding-3-small (related 0.32-0.45, unrelated under 0.27); other models score higher overall (qwen3 ~0.45 for unrelated), make it per model if they are used.
-const MIN_SIMILARITY = 0.3;
-const RRF_K = 60; // reciprocal rank fusion constant
+export const MIN_SIMILARITY = 0.3;
+export const RRF_K = 60; // reciprocal rank fusion constant
 const MAX_BACKFILL = 200; // memories embedded per search, at most
 
-const toVector = (b: Uint8Array) => new Float32Array(new Uint8Array(b).buffer); // copy: the blob may not be 4-byte aligned
-function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
+export const toVector = (b: Uint8Array) => new Float32Array(new Uint8Array(b).buffer); // copy: the blob may not be 4-byte aligned
+export const toBlob = (v: number[]) => new Uint8Array(new Float32Array(v).buffer);
+export function cosine(a: ArrayLike<number>, b: ArrayLike<number>): number {
   if (a.length !== b.length) return 0;
   let dot = 0, na = 0, nb = 0;
   for (let i = 0; i < a.length; i++) { dot += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; }
@@ -55,7 +61,7 @@ async function semanticIds(db: DatabaseSync, client: LlmClient, query: string, l
     WHERE v.memory_id IS NULL LIMIT ?`).all(model, MAX_BACKFILL) as { id: number; content: string; tags: string }[];
   const vectors = await client.embed(model, [query.slice(0, 4000), ...missing.map((m) => [m.content, m.tags].filter(Boolean).join(' — '))]);
   const save = db.prepare('INSERT OR REPLACE INTO memory_vectors (memory_id, model, vector) VALUES (?,?,?)');
-  missing.forEach((m, i) => save.run(m.id, model, new Uint8Array(new Float32Array(vectors[i + 1]).buffer)));
+  missing.forEach((m, i) => save.run(m.id, model, toBlob(vectors[i + 1])));
   const q = vectors[0];
   return (db.prepare('SELECT memory_id, vector FROM memory_vectors WHERE model = ?').all(model) as { memory_id: number; vector: Uint8Array }[])
     .map((r) => ({ id: Number(r.memory_id), s: cosine(q, toVector(r.vector)) }))

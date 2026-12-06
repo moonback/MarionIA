@@ -7,9 +7,10 @@ import { notifyTools } from './notify.ts';
 import { jobTools } from './jobs.ts';
 import { planTools } from './plan.ts';
 import { telegramTools } from './telegram.ts';
+import { knowledgeTools } from '../knowledge.ts';
 
 // Later tasks push their tools here.
-export const registry: ToolDef[] = [...memoryTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools, ...telegramTools];
+export const registry: ToolDef[] = [...memoryTools, ...knowledgeTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools, ...telegramTools];
 
 export function buildToolset(mode: 'interactive' | 'autonomous'): ToolDef[] {
   const ready = registry.filter((t) => t.available?.() ?? true);

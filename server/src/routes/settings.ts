@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { getSettings, setSettings } from '../db.ts';
@@ -27,6 +28,7 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   dailyCostCap: [num(0, Infinity), 'dailyCostCap doit être ≥ 0'],
   confirmTools: [(v) => Array.isArray(v) && v.every((n) => registry.some((t) => t.name === n)), 'confirmTools : liste de noms d’outils connus'],
   embeddingModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'embeddingModel : identifiant de modèle (ou vide)'],
+  knowledgeDir: [(v) => typeof v === 'string' && v.length <= 1000 && (v === '' || path.isAbsolute(v)), 'knowledgeDir : chemin absolu d’un dossier (ou vide)'],
   liveVoiceModel: [(v) => v === 'gemini-3.8-live' || v === 'gemini-4-live', 'liveVoiceModel : gemini-3.8-live ou gemini-4-live attendu'],
   liveVoiceName: [(v) => ["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"].includes(String(v)), 'liveVoiceName : voix Gemini Live inconnue'],
   voiceInstructions: [(v) => nonEmpty(v) && (v as string).length <= 20_000, 'voiceInstructions : texte non vide (20 000 caractères max)'],
