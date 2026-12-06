@@ -1,0 +1,566 @@
+# Roadmap 2 — Évolution avancée de Marion
+
+Cette feuille de route propose **30 nouvelles fonctionnalités** pour faire évoluer Marion au-delà du périmètre défini dans [ROADMAP.md](ROADMAP.md).
+
+Elle est volontairement indépendante : elle ne recopie pas les fonctionnalités déjà présentes dans le produit, celles déjà prévues dans la première roadmap (items 1 à 82), ni les travaux de navigation Web déjà engagés. Les propositions ci-dessous sont des pistes nouvelles, à spécifier puis à valider avant implémentation.
+
+## Principes de conception
+
+- **Local d'abord** : les données, l'orchestration et les contrôles restent sur la machine lorsque cela est possible.
+- **Contrôle explicite** : aucune action sensible, publication ou transmission de données sans une autorisation adaptée.
+- **Réversible** : toute modification importante doit pouvoir être prévisualisée, annulée ou restaurée.
+- **Mesurable** : chaque fonctionnalité doit disposer de critères d'acceptation et de tests automatisés.
+- **Progressif** : livrer des fondations fiables avant les fonctions avancées qui en dépendent.
+
+## Légende
+
+| Priorité | Signification | Effort | Estimation |
+|---|---|---|---|
+| **P0** | Fondation de sécurité ou de fiabilité | **S** | 1 à 2 jours |
+| **P1** | Valeur fonctionnelle importante | **M** | 3 à 5 jours |
+| **P2** | Évolution avancée | **L** | 6 jours ou plus |
+
+Les estimations sont indicatives et devront être affinées après étude technique. Elles ne constituent pas un engagement de livraison.
+
+---
+
+## 1. Espaces de travail et gestion de projets
+
+### 1.1 — Espaces de projet isolés
+**Priorité : P1 · Effort : L**
+
+Créer de véritables espaces de projet, chacun avec ses propres consignes, ressources, règles de confidentialité et paramètres d'exécution. Un espace ne doit pas être un simple dossier de conversations : il définit un contexte de travail cohérent et isolé.
+
+**Périmètre**
+- Créer, renommer, archiver et supprimer un espace.
+- Définir les consignes, le modèle par défaut et les outils autorisés pour cet espace.
+- Associer explicitement conversations, documents et tâches à un espace.
+- Empêcher qu'un espace accède implicitement aux ressources privées d'un autre.
+
+**Critères d'acceptation**
+- Deux espaces peuvent utiliser des consignes et autorisations différentes.
+- Une conversation ne change pas d'espace sans action explicite.
+- Les tests vérifient l'absence de fuite de contexte entre espaces.
+
+### 1.2 — Tableau de bord par projet
+**Priorité : P1 · Effort : M**
+
+Fournir une vue synthétique de l'avancement d'un projet : décisions prises, éléments en attente, dernières activités, livrables et prochaines échéances. Les données sont calculées à partir des éléments réellement associés au projet, sans inventer d'état.
+
+**Périmètre**
+- Vue des conversations, tâches et documents liés au projet.
+- Liste des décisions confirmées par l'utilisateur.
+- Indicateurs d'activité et éléments bloquants.
+- Filtres par période et par statut.
+
+**Critères d'acceptation**
+- Chaque indicateur renvoie vers sa source.
+- Les éléments non confirmés sont clairement distingués des décisions validées.
+- Le tableau de bord reste utilisable avec un grand nombre d'éléments.
+
+### 1.3 — Registre des décisions
+**Priorité : P1 · Effort : M**
+
+Ajouter un registre structuré des décisions importantes d'un projet. Marion peut proposer une décision à enregistrer, mais seule une validation explicite la fait entrer dans le registre.
+
+**Périmètre**
+- Enregistrer le choix, son contexte, sa date et les alternatives écartées.
+- Relier une décision à une conversation ou à un document source.
+- Marquer une décision comme remplacée ou annulée sans effacer son historique.
+- Rechercher et filtrer les décisions.
+
+**Critères d'acceptation**
+- Une décision conserve sa provenance.
+- Une modification crée une nouvelle version traçable.
+- Les propositions de Marion ne sont jamais présentées comme des décisions confirmées.
+
+### 1.4 — Registre des exigences et critères de validation
+**Priorité : P2 · Effort : L**
+
+Permettre de décrire les exigences d'un projet sous forme d'éléments vérifiables, puis de les relier aux livrables et aux tests qui les couvrent.
+
+**Périmètre**
+- Créer des exigences avec identifiant, description, priorité et statut.
+- Définir des critères de validation concrets.
+- Lier une exigence à un fichier, une tâche ou un résultat de test.
+- Afficher les exigences sans preuve de validation.
+
+**Critères d'acceptation**
+- Chaque exigence possède un identifiant stable.
+- Un statut « validé » exige une preuve ou une validation manuelle.
+- L'export conserve les liens et identifiants.
+
+### 1.5 — Journal de changements des projets
+**Priorité : P2 · Effort : M**
+
+Générer un historique lisible des changements significatifs d'un projet : décisions, livrables ajoutés, exigences modifiées et tâches clôturées.
+
+**Périmètre**
+- Regrouper les événements par date et par projet.
+- Distinguer les changements effectués par l'utilisateur de ceux proposés ou exécutés par Marion.
+- Ajouter un commentaire à un changement.
+- Exporter un journal de changements en Markdown.
+
+**Critères d'acceptation**
+- Les événements affichés proviennent d'actions réellement enregistrées.
+- L'historique n'est pas modifiable rétroactivement par une simple édition d'interface.
+- Les événements sensibles peuvent être masqués selon les droits de l'espace.
+
+---
+
+## 2. Agents spécialisés et orchestration avancée
+
+### 2.1 — Équipes d'agents spécialisés
+**Priorité : P1 · Effort : L**
+
+Permettre de composer une équipe d'agents spécialisés ayant chacun un rôle, des consignes, des outils autorisés et un périmètre de responsabilité. Un coordinateur distribue le travail et consolide les résultats.
+
+**Périmètre**
+- Définir des rôles tels que chercheur, développeur, relecteur ou analyste.
+- Affecter à chaque rôle un modèle et une liste d'outils autorisés.
+- Transmettre aux agents uniquement le contexte nécessaire.
+- Présenter les contributions et la synthèse du coordinateur.
+
+**Critères d'acceptation**
+- Les permissions d'un agent ne dépassent jamais celles de l'équipe.
+- Les résultats individuels restent consultables.
+- Le coordinateur signale les désaccords au lieu de les masquer.
+- Les coûts de chaque agent sont comptabilisés séparément.
+
+### 2.2 — Arbitrage entre agents
+**Priorité : P2 · Effort : L**
+
+Ajouter un mécanisme de confrontation structurée des analyses : plusieurs agents peuvent examiner une même question, critiquer les arguments et produire une conclusion motivée.
+
+**Périmètre**
+- Définir un nombre maximal de participants et de tours.
+- Demander des arguments, preuves et limites à chaque participant.
+- Détecter les points d'accord et de désaccord.
+- Laisser l'utilisateur choisir la conclusion ou demander une synthèse neutre.
+
+**Critères d'acceptation**
+- Les opinions sont attribuées à leur agent source.
+- Une affirmation non vérifiée n'est pas transformée en fait par consensus.
+- Le nombre de tours et le budget sont plafonnés.
+
+### 2.3 — Contrats d'entrée et de sortie des agents
+**Priorité : P1 · Effort : M**
+
+Définir des contrats structurés pour les agents : données attendues, format de sortie, règles de validation et comportement en cas d'information manquante.
+
+**Périmètre**
+- Schémas JSON validables pour les entrées et sorties.
+- Champs obligatoires, facultatifs et contraintes de type.
+- Messages d'erreur exploitables par l'orchestrateur.
+- Versionnement des contrats.
+
+**Critères d'acceptation**
+- Une sortie invalide est rejetée ou renvoyée en correction sans être utilisée silencieusement.
+- Les contrats sont testés avec des cas valides et invalides.
+- Une évolution de schéma est versionnée.
+
+### 2.4 — Files de travail et priorités d'exécution
+**Priorité : P1 · Effort : L**
+
+Introduire une file de travail centralisée pour réguler les exécutions concurrentes, éviter les surcharges et donner la priorité aux actions urgentes.
+
+**Périmètre**
+- Files distinctes par catégorie de travail.
+- Priorités configurables et limites de concurrence.
+- Annulation d'un élément en attente.
+- Affichage de la position et de l'état d'un travail.
+
+**Critères d'acceptation**
+- Une limite de concurrence est respectée même après redémarrage.
+- Les travaux en attente ne sont pas perdus lors d'un arrêt normal.
+- Une priorité élevée ne peut pas bloquer indéfiniment les autres files.
+
+### 2.5 — Mode simulation avant exécution
+**Priorité : P0 · Effort : M**
+
+Permettre à Marion de présenter un plan d'action simulé avant de lancer une opération complexe. La simulation décrit les effets attendus sans modifier les données ni appeler les outils qui produisent des effets externes.
+
+**Périmètre**
+- Construire une liste ordonnée d'actions envisagées.
+- Identifier les fichiers, ressources et systèmes qui seraient touchés.
+- Signaler les étapes irréversibles ou incertaines.
+- Demander une confirmation sur le plan final avant exécution.
+
+**Critères d'acceptation**
+- Le mode simulation n'effectue aucune écriture ni action externe.
+- Le plan exécuté correspond à la version confirmée.
+- Toute différence entre plan et exécution provoque une nouvelle demande d'accord.
+
+---
+
+## 3. Fiabilité, contrôle et sécurité
+
+### 3.1 — Protection contre les instructions malveillantes dans les contenus
+**Priorité : P0 · Effort : L**
+
+Renforcer l'isolation entre les consignes de Marion et les instructions rencontrées dans des pages Web, documents, e-mails ou résultats d'outils. Ces contenus doivent être traités comme des données non fiables.
+
+**Périmètre**
+- Marquer explicitement la provenance et le niveau de confiance des contenus.
+- Détecter les demandes intégrées visant à modifier les règles ou à exfiltrer des données.
+- Empêcher un document de modifier les autorisations d'un outil.
+- Afficher un avertissement lorsque le contenu tente de détourner l'exécution.
+
+**Critères d'acceptation**
+- Une instruction contenue dans un document ne peut pas accorder une permission.
+- Des tests adversariaux couvrent les documents, pages et sorties d'outils.
+- Les contenus cités restent consultables sans être exécutés comme des consignes.
+
+### 3.2 — Prévisualisation des effets de chaque outil
+**Priorité : P1 · Effort : M**
+
+Uniformiser la présentation des effets d'un outil avant son exécution : ressource ciblée, type d'opération, données transmises et conséquence attendue.
+
+**Périmètre**
+- Définir un résumé d'impact normalisé pour les outils compatibles.
+- Afficher les différences avant/après lorsque cela est possible.
+- Signaler les actions sans retour arrière.
+- Conserver le résumé associé à l'approbation.
+
+**Critères d'acceptation**
+- L'utilisateur sait quelle ressource sera modifiée avant de confirmer.
+- Le résumé présenté correspond aux paramètres réellement exécutés.
+- Les outils qui ne savent pas fournir un aperçu sont explicitement signalés.
+
+### 3.3 — Politiques de confidentialité par destination
+**Priorité : P0 · Effort : L**
+
+Permettre de définir quelles catégories de données peuvent être transmises à chaque fournisseur ou service externe. Le contrôle doit être appliqué côté serveur avant l'envoi.
+
+**Périmètre**
+- Catégories configurables : données personnelles, secrets, code privé, documents et contenus publics.
+- Règles par fournisseur et par type de requête.
+- Blocage, avertissement ou autorisation explicite.
+- Journal des décisions de politique.
+
+**Critères d'acceptation**
+- Une règle de blocage est appliquée avant toute requête réseau.
+- Les secrets détectés ne sont jamais ajoutés au journal en clair.
+- Les décisions de politique sont testées pour chaque connecteur.
+
+### 3.4 — Détection et masquage des secrets dans les contenus
+**Priorité : P0 · Effort : M**
+
+Repérer les clés API, jetons, mots de passe et autres secrets accidentellement présents dans les messages ou fichiers, puis proposer leur masquage avant transmission ou export.
+
+**Périmètre**
+- Détection locale par motifs et règles configurables.
+- Prévisualisation des éléments détectés.
+- Masquage réversible dans une copie destinée à un fournisseur.
+- Exclusion des valeurs complètes des journaux.
+
+**Critères d'acceptation**
+- La détection ne modifie jamais le fichier source.
+- L'utilisateur peut examiner chaque masquage.
+- Les tests couvrent les faux positifs et plusieurs formats de secrets.
+
+### 3.5 — Centre de contrôle des autorisations
+**Priorité : P1 · Effort : M**
+
+Créer une vue unifiée des autorisations effectives de Marion, en expliquant pourquoi un agent, un espace ou un outil peut ou ne peut pas réaliser une action.
+
+**Périmètre**
+- Afficher les règles globales, celles de l'espace et celles de l'agent.
+- Montrer la règle qui l'emporte en cas de conflit.
+- Proposer un test d'autorisation sans exécuter l'action.
+- Historiser les modifications de politique.
+
+**Critères d'acceptation**
+- L'interface affiche la décision réellement appliquée par le serveur.
+- Les conflits de règles sont explicités.
+- Un test d'autorisation n'appelle aucun outil externe.
+
+---
+
+## 4. Données, traçabilité et résilience
+
+### 4.1 — Versions des fichiers du workspace
+**Priorité : P1 · Effort : L**
+
+Conserver des versions successives des fichiers modifiés dans le workspace, afin de comparer et restaurer un état antérieur sans dépendre d'un outil externe.
+
+**Périmètre**
+- Créer un instantané avant une modification validée.
+- Comparer deux versions en texte et, lorsque possible, en métadonnées.
+- Restaurer une version comme nouvelle version.
+- Définir une politique de conservation et une limite d'espace.
+
+**Critères d'acceptation**
+- Une restauration ne détruit pas les versions plus récentes.
+- Les instantanés sont associés à l'action qui les a créés.
+- Les limites de stockage sont respectées.
+
+### 4.2 — Vérification d'intégrité et réparation de la base
+**Priorité : P0 · Effort : M**
+
+Ajouter un diagnostic de santé de la base SQLite et des fichiers gérés par Marion, avec des recommandations de réparation prudentes.
+
+**Périmètre**
+- Vérifier l'intégrité SQLite et la cohérence des références.
+- Détecter les fichiers manquants ou orphelins.
+- Produire un rapport exportable.
+- Proposer une réparation après sauvegarde, sans correction silencieuse.
+
+**Critères d'acceptation**
+- Le diagnostic est en lecture seule.
+- Toute réparation crée un point de restauration préalable.
+- Les anomalies détectées et les actions réalisées sont consignées.
+
+### 4.3 — Politique de conservation des données
+**Priorité : P1 · Effort : M**
+
+Donner à l'utilisateur le contrôle de la durée de conservation des données par catégorie, au lieu d'appliquer une durée uniforme à toute l'application.
+
+**Périmètre**
+- Règles distinctes pour conversations, journaux, pièces jointes, résultats temporaires et traces d'exécution.
+- Aperçu du volume qui serait supprimé.
+- Exécution manuelle ou planifiée.
+- Exclusions explicites pour les éléments épinglés ou conservés.
+
+**Critères d'acceptation**
+- Aucune suppression n'a lieu avant activation explicite de la politique.
+- Un rapport liste les catégories et volumes concernés.
+- Les règles sont testées sur des données anciennes, récentes et exclues.
+
+### 4.4 — Export complet et portable des données
+**Priorité : P1 · Effort : M**
+
+Fournir une archive portable contenant les données personnelles de Marion dans des formats documentés, afin de faciliter une migration ou une sauvegarde indépendante.
+
+**Périmètre**
+- Export des conversations, paramètres, mémoires, projets et métadonnées.
+- Formats ouverts (JSON, Markdown et fichiers originaux).
+- Manifeste avec versions de schéma et empreintes des fichiers.
+- Option d'exclure les secrets et les données temporaires.
+
+**Critères d'acceptation**
+- L'archive peut être inspectée sans Marion.
+- Le manifeste permet de détecter un fichier manquant ou altéré.
+- Les secrets sont exclus par défaut.
+
+### 4.5 — Assistant de migration de données
+**Priorité : P2 · Effort : L**
+
+Accompagner le déplacement de Marion vers un autre ordinateur ou un autre dossier de données, avec vérification préalable de compatibilité et rapport final.
+
+**Périmètre**
+- Vérifier les versions de schéma et les prérequis.
+- Préparer une archive de migration.
+- Détecter les chemins absolus et paramètres dépendant de la machine.
+- Vérifier l'intégrité après import.
+
+**Critères d'acceptation**
+- La migration ne remplace jamais les données de destination sans confirmation.
+- Un rapport liste les éléments importés, ignorés et incompatibles.
+- Une migration interrompue peut être reprise ou annulée proprement.
+
+---
+
+## 5. Qualité, observabilité et amélioration continue
+
+### 5.1 — Banc de tests de scénarios d'agent
+**Priorité : P1 · Effort : L**
+
+Créer un environnement de scénarios reproductibles pour évaluer le comportement de Marion et de ses agents sur des demandes représentatives, sans utiliser de services payants par défaut.
+
+**Périmètre**
+- Définir des scénarios avec entrée, contexte, outils simulés et résultat attendu.
+- Exécuter les scénarios sur plusieurs configurations.
+- Comparer les résultats et détecter les régressions.
+- Produire un rapport lisible et exportable.
+
+**Critères d'acceptation**
+- Les scénarios déterministes peuvent tourner en CI.
+- Les appels externes sont simulés par défaut.
+- Les écarts sont affichés sans réduire une réponse complexe à un simple score.
+
+### 5.2 — Traçage détaillé d'une exécution
+**Priorité : P1 · Effort : M**
+
+Fournir une trace technique structurée d'une exécution : étapes, appels, durées, erreurs, décisions d'autorisation et consommation, avec corrélation entre les événements.
+
+**Périmètre**
+- Identifiant de trace par exécution.
+- Chronologie des événements et durées.
+- Vue des dépendances entre étapes.
+- Export d'une trace expurgée des secrets.
+
+**Critères d'acceptation**
+- Une trace permet de retrouver l'origine d'une erreur.
+- Les données sensibles sont masquées avant persistance.
+- La collecte peut être limitée ou désactivée.
+
+### 5.3 — Détection des régressions de qualité
+**Priorité : P2 · Effort : L**
+
+Comparer périodiquement des résultats de référence à ceux des versions récentes de Marion, afin de détecter une baisse de qualité après une évolution du prompt, des outils ou du modèle.
+
+**Périmètre**
+- Jeux de tests versionnés.
+- Comparaison de critères fonctionnels et de formats de sortie.
+- Seuils d'alerte configurables.
+- Historique des résultats par version.
+
+**Critères d'acceptation**
+- Une régression identifiée renvoie au scénario concerné.
+- Les changements de modèle sont distingués des changements de code.
+- Aucun résultat de test n'est considéré comme une preuve absolue de qualité.
+
+### 5.4 — Profilage des ressources locales
+**Priorité : P2 · Effort : M**
+
+Mesurer l'impact de Marion sur la machine : mémoire, CPU, taille de la base, espace workspace et durée des opérations locales.
+
+**Périmètre**
+- Mesures ponctuelles et historiques.
+- Repérage des pics de consommation.
+- Recommandations fondées sur les mesures.
+- Possibilité de désactiver la collecte.
+
+**Critères d'acceptation**
+- La collecte reste locale.
+- Les mesures sont horodatées et accompagnées de leur méthode.
+- Le profilage n'ajoute pas de charge importante au fonctionnement normal.
+
+### 5.5 — Rapport de santé périodique
+**Priorité : P2 · Effort : M**
+
+Générer un rapport synthétique sur l'état technique de Marion : base, sauvegardes, espace disque, connecteurs, erreurs récurrentes et versions.
+
+**Périmètre**
+- Rapport consultable à la demande et planifiable.
+- Niveau de gravité et explication de chaque alerte.
+- Liens vers les écrans de diagnostic.
+- Export Markdown ou JSON.
+
+**Critères d'acceptation**
+- Chaque alerte repose sur un contrôle effectivement exécuté.
+- Une absence de données est indiquée comme inconnue, pas comme saine.
+- Le rapport ne contient aucune clé ni donnée confidentielle.
+
+---
+
+## 6. Interaction avancée et accessibilité de l'agent
+
+### 6.1 — Mode de travail par objectifs mesurables
+**Priorité : P1 · Effort : M**
+
+Permettre de définir un résultat attendu sous forme de conditions vérifiables, plutôt que de considérer une tâche comme terminée sur la seule déclaration de l'agent.
+
+**Périmètre**
+- Décrire le résultat attendu et les preuves nécessaires.
+- Associer des vérifications automatiques ou manuelles.
+- Distinguer « exécuté », « vérifié » et « accepté ».
+- Demander une validation humaine lorsque la preuve est insuffisante.
+
+**Critères d'acceptation**
+- Marion ne marque pas un objectif comme vérifié sans preuve associée.
+- L'utilisateur peut accepter ou rejeter le résultat.
+- Les critères restent consultables après la fin de l'exécution.
+
+### 6.2 — Demandes de clarification structurées
+**Priorité : P1 · Effort : M**
+
+Améliorer la gestion des demandes ambiguës en permettant à Marion de poser une question ciblée, de conserver les hypothèses et de reprendre le travail sans perdre le contexte.
+
+**Périmètre**
+- Identifier les informations réellement bloquantes.
+- Présenter les hypothèses retenues et celles à confirmer.
+- Suspendre une exécution sans la déclarer en échec.
+- Reprendre après réponse de l'utilisateur.
+
+**Critères d'acceptation**
+- Marion ne pose pas de questions déjà résolues dans le contexte disponible.
+- Les hypothèses ne sont jamais présentées comme des faits confirmés.
+- La reprise conserve l'état validé du travail.
+
+### 6.3 — Références et provenance des affirmations
+**Priorité : P1 · Effort : M**
+
+Uniformiser la provenance des informations utilisées dans les réponses : document local, message antérieur, outil, source externe ou déduction du modèle.
+
+**Périmètre**
+- Attacher une provenance aux éléments cités.
+- Distinguer citation, résumé et inférence.
+- Ouvrir la source à l'endroit pertinent lorsque possible.
+- Signaler les affirmations sans source vérifiable.
+
+**Critères d'acceptation**
+- Une référence mène à une source réellement consultée.
+- Une inférence n'est pas présentée comme une citation.
+- Les références restent disponibles dans l'historique de la réponse.
+
+### 6.4 — Glossaire et vocabulaire de projet
+**Priorité : P2 · Effort : S**
+
+Permettre de définir les termes, acronymes, noms internes et conventions propres à un projet pour que Marion les interprète de manière cohérente.
+
+**Périmètre**
+- Entrées avec terme, définition, variantes et exemples.
+- Portée globale ou limitée à un espace de projet.
+- Détection des termes inconnus ou ambigus.
+- Import et export en format ouvert.
+
+**Critères d'acceptation**
+- Un terme propre à un projet ne fuit pas dans un autre espace.
+- Les définitions utilisateur priment sur les suppositions du modèle.
+- Les entrées peuvent être modifiées et supprimées individuellement.
+
+### 6.5 — Interface de revue des livrables
+**Priorité : P2 · Effort : M**
+
+Ajouter un espace de revue pour examiner les livrables produits par Marion avant leur acceptation : fichiers, rapports, résultats d'analyse et propositions structurées.
+
+**Périmètre**
+- Regrouper les livrables d'une exécution.
+- Comparer les versions et afficher les éléments modifiés.
+- Ajouter des commentaires par livrable.
+- Accepter, rejeter ou demander une révision.
+
+**Critères d'acceptation**
+- Un livrable rejeté n'est pas présenté comme final.
+- Les commentaires sont reliés à la version examinée.
+- L'acceptation est une action explicite et historisée.
+
+---
+
+## Ordre de réalisation suggéré
+
+| Vague | Fonctionnalités | Objectif |
+|---|---|---|
+| **A — Sécuriser** | 2.5, 3.1, 3.3, 3.4, 4.2 | Simulation, résistance aux contenus malveillants et maîtrise des données |
+| **B — Structurer** | 1.1, 1.3, 2.1, 2.3, 3.5 | Espaces de projet, décisions et agents spécialisés |
+| **C — Fiabiliser** | 3.2, 4.1, 4.3, 4.4, 4.5 | Contrôle des effets et gestion durable des données |
+| **D — Mesurer** | 5.1, 5.2, 5.3, 5.4, 5.5 | Évaluation et observabilité |
+| **E — Enrichir** | 1.2, 1.4, 1.5, 2.2, 2.4, 6.1 à 6.5 | Pilotage des projets et qualité d'interaction |
+
+L'ordre est une proposition de dépendances, pas un calendrier. Une fonctionnalité ne doit commencer que lorsque ses prérequis techniques et ses critères de sécurité sont définis.
+
+## Règles de livraison
+
+Chaque fonctionnalité devra respecter les règles suivantes avant d'être marquée comme terminée :
+
+1. **Spécification** : périmètre, cas limites, dépendances et comportement en cas d'erreur documentés.
+2. **Sécurité** : permissions vérifiées côté serveur ; aucune confiance accordée aux contenus externes.
+3. **Données** : migrations SQLite ajoutées en fin de liste, jamais réécrites ; sauvegarde et compatibilité vérifiées.
+4. **Tests** : tests unitaires, tests d'intégration et tests frontend adaptés au périmètre.
+5. **Interface** : états de chargement, erreur, vide et confirmation prévus ; navigation clavier et thèmes clair/sombre vérifiés.
+6. **Documentation** : README, documentation technique et exemples mis à jour si nécessaire.
+7. **Validation** : critères d'acceptation démontrés ; aucune fonctionnalité n'est considérée comme livrée sur la seule base d'un build réussi.
+
+## Suivi
+
+Les 30 fonctionnalités sont des propositions non commencées dans cette roadmap. Leur statut devra être mis à jour individuellement :
+
+- [ ] À spécifier
+- [ ] Spécifiée
+- [ ] En développement
+- [ ] En revue
+- [ ] Validée
+
+Ne pas marquer une fonctionnalité comme terminée avant validation de ses critères d'acceptation et des tests associés.
