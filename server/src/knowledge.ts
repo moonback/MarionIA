@@ -170,7 +170,10 @@ export const knowledgeTools: ToolDef[] = [
       const query = String(args?.query ?? '').trim();
       if (!query) throw new Error('query est requis');
       if (!getSettings(ctx.db).knowledgeDir) return "Aucune base de connaissances : l'utilisatrice peut choisir un dossier dans Réglages → Base de connaissances.";
-      const conv = ctx.db.prepare('SELECT project_id FROM conversations WHERE id=?').get(ctx.conversationId) as {project_id:string|null}|undefined;
+      // Tool tests and non-conversation callers may omit a conversation; in that case search the global knowledge base.
+      const conv = ctx.conversationId
+        ? ctx.db.prepare('SELECT project_id FROM conversations WHERE id=?').get(ctx.conversationId) as {project_id:string|null}|undefined
+        : undefined;
       const allowedPaths = conv?.project_id ? (ctx.db.prepare('SELECT f.path FROM project_documents d JOIN kb_files f ON f.id=d.file_id WHERE d.project_id=?').all(conv.project_id) as {path:string}[]).map(x=>x.path) : undefined;
       // Project searches only use already-indexed, explicitly linked files; never index the global folder from a project turn.
       if (!conv?.project_id) {

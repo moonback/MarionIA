@@ -13,6 +13,7 @@ import { startAutoBackup } from './backup.ts';
 import { McpManager } from './mcp.ts';
 import { createTelegramService } from './telegram/index.ts';
 import { createUpdateService, readAppVersion, type UpdaterHooks } from './update.ts';
+import { startAgentQueue } from './agentOrchestration.ts';
 
 export async function startServer(options: { browserHost?: BrowserHost; updater?: UpdaterHooks } = {}) {
   const cfg = loadConfig();
@@ -45,6 +46,8 @@ export async function startServer(options: { browserHost?: BrowserHost; updater?
     webDist: existsSync(webDist) ? webDist : undefined,
     update: createUpdateService({ currentVersion: readAppVersion(), updater: options.updater }),
   }, logger);
+  const stopAgentQueue = startAgentQueue({ db, client, bus, workspaceDir: cfg.workspaceDir });
+  app.addHook('onClose', async () => { stopAgentQueue(); });
   await app.listen({ host: '127.0.0.1', port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });

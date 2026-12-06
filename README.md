@@ -13,7 +13,7 @@ Conversations, mémoire, tâches planifiées, documents, base de connaissances, 
 [![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)](https://fastify.dev)
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 
-[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md)
+[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md) · [Roadmap avancée](roadmap-2.md)
 
 </div>
 
@@ -34,6 +34,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 |---|---|
 | **Conversations** | Streaming, modifier et relancer un message, régénérer avec des variantes, brancher une conversation, épingler, archiver, rechercher en plein texte, exporter en Markdown ou JSON. |
 | **Organisation** | Ranger par **dossier** et par **étiquette colorée** ; titre et **résumé automatiques** affichés au survol dans la barre latérale. |
+| **Équipes d’agents** | Composer des équipes de 1 à 8 agents avec rôles, consignes, modèles et outils autonomes autorisés ; définir des contrats JSON versionnés ; simuler puis confirmer une mission ; arbitrer plusieurs contributions ; suivre les exécutions dans une file persistante priorisée. |
 | **Espaces de projet** | Créer, renommer, archiver et supprimer des projets ; regrouper conversations, tâches et documents ; gérer consignes, modèle et outils autorisés ; suivre décisions, exigences et historique. Les espaces disposent d'un contexte isolé et d'une navigation par onglets. Dans le champ de message, `#Nom du projet` ajoute le contexte du projet à la discussion. |
 | **Saisie** | Glisser-déposer de PDF, DOCX, TXT et CSV ; prompts favoris avec `/` ; documents de la base de connaissances avec `@`. |
 | **Documents** | Marion crée des fichiers **Markdown, DOCX ou PDF** (PDF mis en page : titre, filets, pieds de page). Ouverture et téléchargement directement dans le fil. |
@@ -149,6 +150,20 @@ Les espaces de projet regroupent le travail lié à un objectif dans un périmè
 - **Historique** : consulter le journal des changements du projet.
 - **Mention dans une discussion** : saisir `#` dans le champ de message, choisir un projet dans les suggestions, puis envoyer. Marion reçoit les consignes, tâches, décisions, exigences et documents associés comme contexte de référence.
 - **Isolation** : les conversations de projet n'utilisent pas la mémoire globale ni les outils globaux de fichiers et de tâches planifiées. La recherche documentaire et les outils de tâches restent limités aux ressources du projet.
+
+</details>
+
+<details>
+<summary><strong>Équipes d’agents et orchestration</strong></summary>
+
+- **Équipes spécialisées** : composer jusqu’à huit agents avec un rôle, des consignes, un modèle facultatif et des outils autorisés. Les outils proposés aux équipes sont limités aux outils disponibles en mode autonome ; les droits effectifs sont l’intersection des autorisations de l’équipe et de l’agent.
+- **Contrats JSON** : créer des contrats d’entrée et de sortie versionnés. Les schémas validés couvrent les types simples, objets, tableaux, champs requis et contraintes de base. Les sorties qui ne respectent pas leur contrat sont refusées.
+- **Arbitrage** : demander jusqu’à trois tours de contributions et de critiques croisées. La synthèse distingue les accords, les désaccords, les preuves et les limites ; le consensus ne constitue pas une preuve.
+- **Simulation** : prévisualiser les agents, modèles, outils et étapes avant exécution. Le plan et la configuration de l’équipe sont figés et signés par empreinte ; seule une confirmation explicite permet de placer la mission dans la file.
+- **File de travail** : exécutions persistées, catégories équipe/arbitrage, priorités avec vieillissement pour éviter la famine, concurrence limitée à une mission à la fois et annulation des missions en attente.
+- **Historique** : chaque agent travaille dans une conversation distincte ; les résultats et la synthèse du coordinateur sont consultables depuis l’écran Équipes d’agents.
+- **Limites actuelles** : un seul worker exécute les missions à la fois ; une mission déjà démarrée ne peut pas être annulée. Les contrats JSON prennent en charge un sous-ensemble documenté de JSON Schema, pas la spécification complète.
+- **Validation** : les tests locaux backend (320/320), frontend (66/66) et le build de production ont réussi après les derniers correctifs. Le workflow GitHub Actions reste indisponible pour confirmer ces résultats, car le job échoue sans étapes ni journaux.
 
 </details>
 
@@ -305,7 +320,7 @@ docs/        Plans et spécifications de conception
 
 - Les migrations de base sont **ajoutées en fin de liste** (`server/src/db.ts`) et jamais modifiées.
 - Chaque fonctionnalité livrée s'accompagne de tests (Vitest) et d'une mise à jour de ce README si elle ajoute un outil, une variable ou un réglage.
-- La feuille de route est dans [ROADMAP.md](ROADMAP.md) : chaque item est numéroté, priorisé et marqué quand il est livré.
+- Les feuilles de route sont [ROADMAP.md](ROADMAP.md) et [roadmap-2.md](roadmap-2.md) : chaque item est numéroté, priorisé et son statut doit refléter la livraison réelle.
 
 ## Limites connues
 
