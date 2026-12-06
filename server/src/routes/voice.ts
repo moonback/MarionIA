@@ -42,7 +42,7 @@ function declarations(tools: ToolDef[]) {
 }
 
 export function register(app: FastifyInstance, deps: AppDeps): void {
-  const { db, client, bus, workspaceDir } = deps;
+  const { db, client, bus, workspaceDir, browser } = deps;
   const now = deps.now ?? (() => new Date());
 
   app.post('/api/voice/session', async (req, reply) => {
@@ -69,7 +69,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       .slice(-12).map((m) => `${m.role === 'user' ? 'Utilisateur' : 'Marion'} : ${typeof m.content === 'string' ? m.content : m.content.map((p) => p.type === 'text' ? p.text : '[image]').join(' ')}`).join('\n').slice(-9000);
     const memories = await memoryContext(db, recentUserText || 'conversation vocale', client, persona?.id ?? null);
     // Voice exposes only tools that are allowed, enabled and executable without an approval prompt.
-    const safeTools = allowedTools(buildToolset('interactive'), persona)
+    const safeTools = allowedTools(buildToolset('interactive', Boolean(browser)), persona)
       .filter((t) => !settings.disabledTools.includes(t.name))
       .filter((t) => !t.confirm && !settings.confirmTools.includes(t.name));
     const systemInstruction = [
@@ -215,7 +215,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     let isError = false;
     try {
       const value = await tool.run(args, {
-        db, client, mode: 'interactive', conversationId: conversation.id, bus, workspaceDir, now,
+        db, client, mode: 'interactive', conversationId: conversation.id, bus, workspaceDir, now, ...(browser ? { browser } : {}),
       });
       result = typeof value === 'string' ? value : JSON.stringify(value) ?? 'null';
     } catch (error) {
