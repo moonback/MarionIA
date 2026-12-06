@@ -82,14 +82,26 @@ export function AgentsPage() {
 
   return <div className="agents-page">
     {error && <div className="banner" role="alert">{error}</div>}
-    <section className="agent-panel">
-      <div className="agent-section-head"><div><span className="page-eyebrow">Orchestration</span><h2>Équipes spécialisées</h2></div><span className="agent-count">{teams.length} équipe{teams.length === 1 ? '' : 's'}</span></div>
-      {teams.length > 0 && <label className="agent-field">Équipe active<select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.members.length} agents</option>)}</select></label>}
-      {teams.map((t) => <div className={'agent-team-card' + (t.id === selectedTeam ? ' active' : '')} key={t.id} onClick={() => setSelectedTeam(t.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedTeam(t.id); }}>
+    <header className="agent-hero">
+      <div className="agent-hero-copy"><span className="page-eyebrow">ESPACE DE TRAVAIL · ORCHESTRATION</span><h1>Équipes d’agents</h1><p>Composez des équipes spécialisées, définissez leurs responsabilités et pilotez des missions avec validation avant exécution.</p></div>
+      <div className="agent-hero-mark" aria-hidden="true"><span>✳</span><small>MARIONIA<br/>ORCHESTRATION</small></div>
+    </header>
+    <div className="agent-overview-stats">
+      <div><span className="agent-overview-icon">◈</span><strong>{teams.length}</strong><small>Équipes configurées</small></div>
+      <div><span className="agent-overview-icon">◎</span><strong>{teams.reduce((n, t) => n + t.members.length, 0)}</strong><small>Agents spécialisés</small></div>
+      <div><span className="agent-overview-icon">↗</span><strong>{runs.filter((r) => r.status === 'running' || r.status === 'queued').length}</strong><small>Missions actives</small></div>
+      <div><span className="agent-overview-icon">✓</span><strong>{runs.filter((r) => r.status === 'completed').length}</strong><small>Missions terminées</small></div>
+    </div>
+    <section className="agent-panel agent-teams-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">01 · CONFIGURATION</span><h2>Vos équipes</h2><p className="agent-muted">Sélectionnez une équipe pour l’utiliser dans une mission, ou créez une nouvelle organisation d’agents.</p></div><span className="agent-count">{teams.length} équipe{teams.length === 1 ? '' : 's'}</span></div>
+      {teams.length > 0 && <label className="agent-field agent-active-team">Équipe sélectionnée<select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.members.length} agents</option>)}</select></label>}
+      <div className="agent-team-grid">{teams.map((t) => <div className={'agent-team-card' + (t.id === selectedTeam ? ' active' : '')} key={t.id} onClick={() => setSelectedTeam(t.id)} role="button" tabIndex={0} aria-pressed={t.id === selectedTeam} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedTeam(t.id); } }}>
+        <div className="agent-team-card-top"><span className="agent-team-symbol">✳</span><span className={'agent-team-selected'+(t.id===selectedTeam?' visible':'')}>{t.id===selectedTeam?'Sélectionnée':'Choisir'}</span></div>
         <strong>{t.name}</strong><p>{t.description || 'Aucune description.'}</p>
         <div className="agent-member-list">{t.members.map((m) => <span key={m.id}>{m.name} <small>· {m.role}</small></span>)}</div>
-        <small>{t.allowedTools.length} outil(s) autonome(s) autorisé(s)</small>
+        <div className="agent-team-card-foot"><small>{t.members.length} agents</small><small>{t.allowedTools.length} outils autorisés</small></div>
       </div>)}
+      {teams.length===0&&<div className="agent-empty-teams"><span>✳</span><strong>Aucune équipe configurée</strong><p>Créez votre première équipe pour répartir les missions entre plusieurs agents spécialisés.</p></div>}</div>
       <details className="agent-details">
         <summary>Créer une équipe</summary>
         <div className="agent-form-grid">
@@ -113,8 +125,9 @@ export function AgentsPage() {
       </details>
     </section>
 
-    <section className="agent-panel">
-      <div className="agent-section-head"><div><span className="page-eyebrow">Contrats versionnés</span><h2>Contrats JSON</h2></div><span className="agent-count">{contracts.length} version(s)</span></div>
+    <div className="agent-workspace-grid">
+    <section className="agent-panel agent-contracts-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">02 · FORMATS</span><h2>Contrats JSON</h2><p className="agent-muted">Des entrées et sorties structurées pour fiabiliser les échanges entre agents.</p></div><span className="agent-count">{contracts.length} version(s)</span></div>
       <p className="agent-muted">Un nouveau contrat portant le même nom crée une version supplémentaire. Les contrats utilisés par une équipe restent immuables.</p>
       <details className="agent-details"><summary>Créer une version de contrat</summary>
         <label className="agent-field">Nom du contrat<input value={contractName} onChange={(e) => setContractName(e.target.value)} placeholder="Mission standard" /></label>
@@ -124,8 +137,8 @@ export function AgentsPage() {
       <div className="agent-contract-list">{contracts.map((c) => <div key={c.id}><strong>{c.name} v{c.version}</strong><code>{JSON.stringify(c.schema)}</code></div>)}</div>
     </section>
 
-    <section className="agent-panel">
-      <div className="agent-section-head"><div><span className="page-eyebrow">Simulation et exécution</span><h2>Lancer une mission</h2></div></div>
+    <section className="agent-panel agent-launch-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">03 · PILOTAGE</span><h2>Nouvelle mission</h2><p className="agent-muted">Décrivez le résultat attendu. Le plan sera simulé avant toute exécution.</p></div></div>
       <label className="agent-field">Mission<textarea rows={4} value={task} onChange={(e) => setTask(e.target.value)} placeholder="Décris le résultat attendu, les contraintes et les éléments à examiner…" /></label>
       <div className="agent-form-grid">
         <label className="agent-field">Priorité<select value={priority} onChange={(e) => setPriority(Number(e.target.value))}><option value={0}>Basse</option><option value={1}>Normale</option><option value={2}>Haute</option><option value={3}>Urgente</option></select></label>
@@ -140,8 +153,8 @@ export function AgentsPage() {
       </div>}
     </section>
 
-    <section className="agent-panel">
-      <div className="agent-section-head"><div><span className="page-eyebrow">File persistante</span><h2>Exécutions</h2></div><button className="secondary" onClick={() => void reload()}>Actualiser</button></div>
+    <section className="agent-panel agent-runs-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">04 · SUIVI</span><h2>Historique des missions</h2><p className="agent-muted">Suivez la file persistante et consultez les résultats de chaque agent.</p></div><button className="secondary" onClick={() => void reload()}>↻ Actualiser</button></div>
       {runs.length === 0 && <p className="agent-muted">Aucune mission enregistrée.</p>}
       <div className="agent-runs">{runs.map((r) => <button type="button" key={r.id} className={'agent-run-row' + (selectedRun?.id === r.id ? ' active' : '')} onClick={() => void inspect(r.id)}>
         <span><strong>{teams.find((t) => t.id === r.teamId)?.name ?? 'Équipe supprimée'}</strong><small>{r.task}</small></span><span className={'agent-status status-' + r.status}>{statusLabels[r.status] ?? r.status}</span>
@@ -153,5 +166,6 @@ export function AgentsPage() {
         {selectedRun.members?.map((m) => <article className="agent-output" key={m.id}><strong>{m.memberName} · {m.role}</strong>{m.output && <pre>{m.output}</pre>}{m.error && <p>{m.error}</p>}</article>)}
       </div>}
     </section>
+    </div>
   </div>;
 }
