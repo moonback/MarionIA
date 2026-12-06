@@ -1,3 +1,4 @@
+import type { AgentTeam, AgentContract, AgentRun, AgentMember } from '../../server/src/agentOrchestration.ts';
 import type { ContentPart, Conversation, Job, Label, ModelInfo, Schedule, Settings, StoredMessage } from '../../server/src/types.ts';
 import type { Memory } from '../../server/src/tools/memory.ts';
 import type { Budget } from '../../server/src/budget.ts';
@@ -174,3 +175,19 @@ export const createProjectDecision=(id:string,p:{title:string;description?:strin
 export const updateProjectDecision=(id:string,decisionId:number,p:{status?:string})=>fetch('/api/projects/'+encodeURIComponent(id)+'/decisions/'+decisionId,send('PATCH',p)).then(r=>json<unknown>(r));
 export const createProjectRequirement=(id:string,p:{title:string;description?:string;priority?:string;status?:string;evidence?:string;evidenceType?:string|null;evidenceRef?:string;sourceConversationId?:string|null})=>fetch('/api/projects/'+encodeURIComponent(id)+'/requirements',send('POST',p)).then(r=>json<unknown>(r));
 export const updateProjectRequirement=(id:string,requirementId:number,p:{status?:string;evidence?:string;evidenceType?:string|null;evidenceRef?:string})=>fetch('/api/projects/'+encodeURIComponent(id)+'/requirements/'+requirementId,send('PATCH',p)).then(r=>json<unknown>(r));
+
+
+export type AgentTeamInput = { name: string; description: string; allowedTools: string[]; members: Omit<AgentMember, 'id'>[] };
+export type AgentRunDetail = AgentRun & { members: { id: number; memberId: string; memberName: string; role: string; conversationId: string | null; output: string | null; critique: string | null; contractValid: number | null; error: string | null }[] };
+export const listAgentTeams = () => fetch('/api/agent-teams').then((r) => json<AgentTeam[]>(r));
+export const createAgentTeam = (team: AgentTeamInput) => fetch('/api/agent-teams', send('POST', team)).then((r) => json<AgentTeam>(r));
+export const updateAgentTeam = (id: string, team: AgentTeamInput) => fetch(`/api/agent-teams/${id}`, send('PUT', team)).then((r) => json<AgentTeam>(r));
+export const deleteAgentTeam = (id: string) => fetch(`/api/agent-teams/${id}`, send('DELETE')).then((r) => json<void>(r));
+export const listAgentTools = () => fetch('/api/agent-tools').then((r) => json<{ name: string; description: string }[]>(r));
+export const listAgentContracts = () => fetch('/api/agent-contracts').then((r) => json<AgentContract[]>(r));
+export const createAgentContract = (name: string, schema: Record<string, unknown>) => fetch('/api/agent-contracts', send('POST', { name, schema })).then((r) => json<AgentContract>(r));
+export const simulateAgentRun = (input: { teamId: string; task: string; priority: number; rounds: number }) => fetch('/api/agent-runs/simulate', send('POST', input)).then((r) => json<AgentRun>(r));
+export const executeAgentRun = (id: string, approvalHash: string) => fetch(`/api/agent-runs/${id}/execute`, send('POST', { approvalHash })).then((r) => json<AgentRun>(r));
+export const cancelAgentRun = (id: string) => fetch(`/api/agent-runs/${id}/cancel`, send('POST')).then((r) => json<AgentRun>(r));
+export const listAgentRuns = (limit = 50) => fetch(`/api/agent-runs?limit=${limit}`).then((r) => json<AgentRun[]>(r));
+export const getAgentRun = (id: string) => fetch(`/api/agent-runs/${id}`).then((r) => json<AgentRunDetail>(r));
