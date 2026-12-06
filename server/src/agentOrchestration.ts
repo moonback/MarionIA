@@ -180,13 +180,14 @@ export function createContract(db: DatabaseSync, name: string, schema: Record<st
   return contract;
 }
 
-function makePlan(team: AgentTeam, task: string, rounds: number) {
-  return { version: 1, teamId: team.id, teamName: team.name, task,
-    rounds, maxMembers: team.members.length,
-    steps: team.members.map((m, index) => ({ order: index + 1, memberId: m.id, agent: m.name, role: m.role,
-      model: m.model ?? 'defaultModel', tools: m.tools, inputContractId: m.inputContractId, outputContractId: m.outputContractId })),
+function makePlan(team: AgentTeam, task: string, priority: number, rounds: number, defaultModel: string) {
+  const frozenTeam: AgentTeam = { ...team, members: team.members.map((m) => ({ ...m, model: m.model ?? defaultModel })) };
+  return { version: 1, teamId: team.id, teamName: team.name, task, priority, coordinatorModel: defaultModel,
+    rounds, maxMembers: team.members.length, maxStepsPerAgent: 12,
+    steps: frozenTeam.members.map((m, index) => ({ order: index + 1, memberId: m.id, agent: m.name, role: m.role,
+      model: m.model, tools: m.tools, inputContractId: m.inputContractId, outputContractId: m.outputContractId })),
     arbitration: rounds > 1 ? { rounds, policy: 'arguments, counterarguments, points of agreement and unresolved disagreement' } : null,
-    teamSnapshot: team,
+    teamSnapshot: frozenTeam,
     effects: 'Aucune action externe n’est lancée pendant la simulation. Les outils proposés sont limités à la liste autonome autorisée et seront appelés uniquement pendant l’exécution confirmée.' };
 }
 const hashPlan = (plan: unknown) => createHash('sha256').update(JSON.stringify(plan)).digest('hex');
@@ -201,7 +202,7 @@ export function simulateRun(db: DatabaseSync, input: { teamId: string; task: str
     const errors = validateAgainstSchema({ task: input.task.trim() }, contract.schema as Record<string, any>);
     if (errors.length) return `Contrat d’entrée de ${member.name} invalide : ${errors.join('; ')}`;
   }
-  const plan = makePlan(team, input.task.trim(), input.rounds);
+  const plan = makePlan(team, input.task.trim(), input.priority, input.rounds, getSettings(db).defaultModel);
   const approvalHash = hashPlan(plan);
   const runId = id(), createdAt = nowIso();
   db.prepare(`INSERT INTO agent_runs (id,team_id,task,priority,status,rounds,plan_json,approval_hash,created_at,category)
@@ -245,6 +246,8 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   const snapshot = (run.plan as any)?.teamSnapshot as AgentTeam | undefined;
   const team = snapshot ?? getTeam(db, run.teamId); if (!team) throw new Error('Équipe supprimée.');
   const safeTools = buildToolset('autonomous');
+  const unavailable = team.members.flatMap((m) => team.allowedTools.filter((name) => m.tools.includes(name) && !safeTools.some((tool) => tool.name === name)));
+  if (unavailable.length) throw new Error(`Outils devenus indisponibles depuis la simulation : ${[...new Set(unavailable)].join(', ')}. Relance une simulation.`);
   const outputs: { member: AgentMember; conversationId: string; output: string; critiques: string[] }[] = [];
   const memberInsert = db.prepare('INSERT INTO agent_run_members (run_id,member_id,member_name,role,conversation_id) VALUES (?,?,?,?,?)');
   for (const member of team.members) {
@@ -292,7 +295,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
     }
   }
 
-  const model = getSettings(db).defaultModel;
+  const model = (run.plan as any)?.coordinatorModel ?? getSettings(db).defaultModel;
   assertAgentBudget(db, model);
   const synthesis = await client.complete({ model, messages: [
     { role: 'system', content: 'Tu es le coordinateur d’une équipe d’agents. Produis une synthèse en français, structurée en conclusion, points d’accord, désaccords non résolus, preuves disponibles, hypothèses et limites. Ne présente jamais un consensus comme une preuve.' },
