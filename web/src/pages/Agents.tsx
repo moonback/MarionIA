@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useState } from 'react';
+import * as api from '../api.ts';
+import type { AgentTeam, AgentContract, AgentRun } from '../../../server/src/agentOrchestration.ts';
+
+type MemberDraft = { name: string; role: string; instructions: string; model: string; tools: string[]; inputContractId: string; outputContractId: string };
+const emptyMember = (): MemberDraft => ({ name: '', role: '', instructions: '', model: '', tools: [], inputContractId: '', outputContractId: '' });
+const statusLabels: Record<string, string> = { simulated: 'Simulation à confirmer', queued: 'En attente', running: 'En cours', completed: 'Terminée', failed: 'Échec', cancelled: 'Annulée' };
+
+export function AgentsPage() {
+  const [teams, setTeams] = useState<AgentTeam[]>([]);
+  const [contracts, setContracts] = useState<AgentContract[]>([]);
+  const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
+  const [runs, setRuns] = useState<AgentRun[]>([]);
+  const [selectedTeam, setSelectedTeam] = useState('');
+  const [teamName, setTeamName] = useState('');
+  const [teamDescription, setTeamDescription] = useState('');
+  const [allowedTools, setAllowedTools] = useState<string[]>([]);
+  const [members, setMembers] = useState<MemberDraft[]>([emptyMember()]);
+  const [task, setTask] = useState('');
+  const [priority, setPriority] = useState(1);
+  const [rounds, setRounds] = useState(1);
+  const [selectedRun, setSelectedRun] = useState<api.AgentRunDetail | null>(null);
+  const [contractName, setContractName] = useState('');
+  const [contractSchema, setContractSchema] = useState('{"type":"object","properties":{"task":{"type":"string"}},"required":["task"],"additionalProperties":false}');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const reload = useCallback(async () => {
+    const [t, c, r] = await Promise.all([api.listAgentTeams(), api.listAgentContracts(), api.listAgentRuns()]);
+    setTeams(t); setContracts(c); setRuns(r);
+    setSelectedTeam((current) => current && t.some((x) => x.id === current) ? current : (t[0]?.id ?? ''));
+  }, []);
+  useEffect(() => {
+    void reload().catch((e: Error) => setError(e.message));
+    api.listAgentTools().then(setTools).catch((e: Error) => setError(e.message));
+  }, [reload]);
+  useEffect(() => {
+    if (!runs.some((r) => r.status === 'queued' || r.status === 'running')) return;
+    const timer = window.setInterval(() => { void reload().catch(() => {}); }, 2000);
+    return () => window.clearInterval(timer);
+  }, [runs, reload]);
+
+  const withBusy = async (fn: () => Promise<unknown>) => {
+    setBusy(true); setError(null);
+    try { await fn(); await reload(); }
+    catch (e) { setError((e as Error).message); }
+    finally { setBusy(false); }
+  };
+  const createTeam = () => withBusy(async () => {
+    const created = await api.createAgentTeam({ name: teamName, description: teamDescription, allowedTools,
+      members: members.map((m) => ({ ...m, model: m.model.trim() || null, inputContractId: m.inputContractId || null, outputContractId: m.outputContractId || null })) });
+    setSelectedTeam(created.id); setTeamName(''); setTeamDescription(''); setAllowedTools([]); setMembers([emptyMember()]);
+  });
+  const createContract = () => withBusy(async () => {
+    const schema = JSON.parse(contractSchema);
+    await api.createAgentContract(contractName, schema);
+    setContractName('');
+  });
+  const simulate = () => withBusy(async () => {
+    const run = await api.simulateAgentRun({ teamId: selectedTeam, task, priority, rounds });
+    setSelectedRun(await api.getAgentRun(run.id));
+  });
+  const execute = () => selectedRun && withBusy(async () => {
+    await api.executeAgentRun(selectedRun.id, selectedRun.approvalHash);
+    setSelectedRun(await api.getAgentRun(selectedRun.id));
+  });
+  const inspect = async (id: string) => {
+    try { setSelectedRun(await api.getAgentRun(id)); setError(null); }
+    catch (e) { setError((e as Error).message); }
+  };
+  const toggleTeamTool = (name: string, checked: boolean) => {
+    setAllowedTools((current) => checked ? [...current, name] : current.filter((x) => x !== name));
+    if (!checked) setMembers((current) => current.map((m) => ({ ...m, tools: m.tools.filter((x) => x !== name) })));
+  };
+  const updateMember = (index: number, patch: Partial<MemberDraft>) => setMembers((current) => current.map((m, i) => i === index ? { ...m, ...patch } : m));
+
+  return <div className="agents-page">
+    {error && <div className="banner" role="alert">{error}</div>}
+    <section className="agent-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">Orchestration</span><h2>Équipes spécialisées</h2></div><span className="agent-count">{teams.length} équipe{teams.length === 1 ? '' : 's'}</span></div>
+      {teams.length > 0 && <label className="agent-field">Équipe active<select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.members.length} agents</option>)}</select></label>}
+      {teams.map((t) => <div className={'agent-team-card' + (t.id === selectedTeam ? ' active' : '')} key={t.id} onClick={() => setSelectedTeam(t.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedTeam(t.id); }}>
+        <strong>{t.name}</strong><p>{t.description || 'Aucune description.'}</p>
+        <div className="agent-member-list">{t.members.map((m) => <span key={m.id}>{m.name} <small>· {m.role}</small></span>)}</div>
+        <small>{t.allowedTools.length} outil(s) autonome(s) autorisé(s)</small>
+      </div>)}
+      <details className="agent-details">
+        <summary>Créer une équipe</summary>
+        <div className="agent-form-grid">
+          <label className="agent-field">Nom<input value={teamName} onChange={(e) => setTeamName(e.target.value)} maxLength={60} placeholder="Équipe produit" /></label>
+          <label className="agent-field">Description<input value={teamDescription} onChange={(e) => setTeamDescription(e.target.value)} maxLength={2000} placeholder="Mission de l’équipe" /></label>
+        </div>
+        <div className="agent-tools"><strong>Outils autorisés pour l’équipe</strong><div>{tools.map((tool) => <label key={tool.name}><input type="checkbox" checked={allowedTools.includes(tool.name)} onChange={(e) => toggleTeamTool(tool.name, e.target.checked)} /><span title={tool.description}>{tool.name}</span></label>)}</div></div>
+        {members.map((m, i) => <div className="agent-member-editor" key={i}>
+          <div className="agent-section-head"><strong>Agent {i + 1}</strong>{members.length > 1 && <button className="text-button" type="button" onClick={() => setMembers((v) => v.filter((_, n) => n !== i))}>Retirer</button>}</div>
+          <div className="agent-form-grid">
+            <label className="agent-field">Nom<input value={m.name} onChange={(e) => updateMember(i, { name: e.target.value })} placeholder="Chercheur" /></label>
+            <label className="agent-field">Rôle<input value={m.role} onChange={(e) => updateMember(i, { role: e.target.value })} placeholder="Recherche et vérification" /></label>
+            <label className="agent-field wide">Consignes<textarea rows={3} value={m.instructions} onChange={(e) => updateMember(i, { instructions: e.target.value })} placeholder="Responsabilités, méthode, limites…" /></label>
+            <label className="agent-field">Modèle (vide = modèle par défaut)<input value={m.model} onChange={(e) => updateMember(i, { model: e.target.value })} placeholder="provider/model-id" /></label>
+            <label className="agent-field">Contrat d’entrée<select value={m.inputContractId} onChange={(e) => updateMember(i, { inputContractId: e.target.value })}><option value="">Aucun</option>{contracts.map((c) => <option key={c.id} value={c.id}>{c.name} v{c.version}</option>)}</select></label>
+            <label className="agent-field">Contrat de sortie<select value={m.outputContractId} onChange={(e) => updateMember(i, { outputContractId: e.target.value })}><option value="">Aucun</option>{contracts.map((c) => <option key={c.id} value={c.id}>{c.name} v{c.version}</option>)}</select></label>
+          </div>
+          <div className="agent-tools"><strong>Outils de cet agent</strong><div>{tools.filter((t) => allowedTools.includes(t.name)).map((tool) => <label key={tool.name}><input type="checkbox" checked={m.tools.includes(tool.name)} onChange={(e) => updateMember(i, { tools: e.target.checked ? [...m.tools, tool.name] : m.tools.filter((x) => x !== tool.name) })} /><span>{tool.name}</span></label>)}</div></div>
+        </div>)}
+        <div className="agent-actions"><button className="secondary" type="button" disabled={members.length >= 8} onClick={() => setMembers((v) => [...v, emptyMember()])}>＋ Ajouter un agent</button><button className="primary" type="button" disabled={busy || !teamName.trim() || members.some((m) => !m.name.trim() || !m.role.trim() || !m.instructions.trim())} onClick={() => void createTeam()}>Enregistrer l’équipe</button></div>
+      </details>
+    </section>
+
+    <section className="agent-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">Contrats versionnés</span><h2>Contrats JSON</h2></div><span className="agent-count">{contracts.length} version(s)</span></div>
+      <p className="agent-muted">Un nouveau contrat portant le même nom crée une version supplémentaire. Les contrats utilisés par une équipe restent immuables.</p>
+      <details className="agent-details"><summary>Créer une version de contrat</summary>
+        <label className="agent-field">Nom du contrat<input value={contractName} onChange={(e) => setContractName(e.target.value)} placeholder="Mission standard" /></label>
+        <label className="agent-field">Schéma JSON<textarea rows={6} value={contractSchema} onChange={(e) => setContractSchema(e.target.value)} /></label>
+        <button className="primary" disabled={busy || !contractName.trim()} onClick={() => void createContract()}>Créer le contrat</button>
+      </details>
+      <div className="agent-contract-list">{contracts.map((c) => <div key={c.id}><strong>{c.name} v{c.version}</strong><code>{JSON.stringify(c.schema)}</code></div>)}</div>
+    </section>
+
+    <section className="agent-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">Simulation et exécution</span><h2>Lancer une mission</h2></div></div>
+      <label className="agent-field">Mission<textarea rows={4} value={task} onChange={(e) => setTask(e.target.value)} placeholder="Décris le résultat attendu, les contraintes et les éléments à examiner…" /></label>
+      <div className="agent-form-grid">
+        <label className="agent-field">Priorité<select value={priority} onChange={(e) => setPriority(Number(e.target.value))}><option value={0}>Basse</option><option value={1}>Normale</option><option value={2}>Haute</option><option value={3}>Urgente</option></select></label>
+        <label className="agent-field">Tours d’arbitrage<select value={rounds} onChange={(e) => setRounds(Number(e.target.value))}><option value={1}>1 — Sans arbitrage</option><option value={2}>2 — Une confrontation</option><option value={3}>3 — Deux confrontations</option></select></label>
+      </div>
+      <button className="primary" disabled={busy || !selectedTeam || !task.trim()} onClick={() => void simulate()}>Prévisualiser le plan</button>
+      {selectedRun?.status === 'simulated' && <div className="agent-simulation">
+        <div className="agent-section-head"><strong>Plan simulé — aucune action exécutée</strong><span className="agent-status">{statusLabels[selectedRun.status]}</span></div>
+        <pre>{JSON.stringify(selectedRun.plan, null, 2)}</pre>
+        <p className="agent-muted">L’exécution utilisera exactement cette configuration. La confirmation place la mission dans la file persistante.</p>
+        <button className="primary" disabled={busy} onClick={() => void execute()}>Confirmer et mettre en file</button>
+      </div>}
+    </section>
+
+    <section className="agent-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">File persistante</span><h2>Exécutions</h2></div><button className="secondary" onClick={() => void reload()}>Actualiser</button></div>
+      {runs.length === 0 && <p className="agent-muted">Aucune mission enregistrée.</p>}
+      <div className="agent-runs">{runs.map((r) => <button type="button" key={r.id} className={'agent-run-row' + (selectedRun?.id === r.id ? ' active' : '')} onClick={() => void inspect(r.id)}>
+        <span><strong>{teams.find((t) => t.id === r.teamId)?.name ?? 'Équipe supprimée'}</strong><small>{r.task}</small></span><span className={'agent-status status-' + r.status}>{statusLabels[r.status] ?? r.status}</span>
+      </button>)}</div>
+      {selectedRun && selectedRun.status !== 'simulated' && <div className="agent-run-detail">
+        <div className="agent-section-head"><strong>Détail de la mission</strong>{['queued','simulated'].includes(selectedRun.status) && <button className="text-button" onClick={() => void withBusy(async () => { await api.cancelAgentRun(selectedRun.id); setSelectedRun(await api.getAgentRun(selectedRun.id)); })}>Annuler</button>}</div>
+        <p className="agent-muted">{selectedRun.error ?? statusLabels[selectedRun.status]}</p>
+        {selectedRun.result && <pre>{JSON.stringify(selectedRun.result, null, 2)}</pre>}
+        {selectedRun.members?.map((m) => <article className="agent-output" key={m.id}><strong>{m.memberName} · {m.role}</strong>{m.output && <pre>{m.output}</pre>}{m.error && <p>{m.error}</p>}</article>)}
+      </div>}
+    </section>
+  </div>;
+}
