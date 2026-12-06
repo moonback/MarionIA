@@ -89,6 +89,29 @@ export const MIGRATIONS: string[] = [
     id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL,
     conversation_id TEXT, name TEXT, status TEXT NOT NULL, duration_ms INTEGER, input_json TEXT, output_json TEXT);
   CREATE INDEX activity_created ON activity(id);`,
+  `CREATE TABLE projects (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE, description TEXT NOT NULL DEFAULT '',
+    instructions TEXT NOT NULL DEFAULT '', model TEXT, allowed_tools_json TEXT NOT NULL DEFAULT '[]',
+    archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+  ALTER TABLE conversations ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;
+  ALTER TABLE tasks ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;
+  CREATE INDEX conversations_project ON conversations(project_id);
+  CREATE INDEX tasks_project ON tasks(project_id);
+  CREATE TABLE project_documents (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    file_id INTEGER NOT NULL REFERENCES kb_files(id) ON DELETE CASCADE, created_at TEXT NOT NULL, UNIQUE(project_id,file_id));
+  CREATE TABLE project_decisions (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'proposed'
+    CHECK(status IN ('proposed','accepted','replaced','cancelled')),
+    source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+  CREATE TABLE project_requirements (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', priority TEXT NOT NULL DEFAULT 'medium'
+    CHECK(priority IN ('low','medium','high')), status TEXT NOT NULL DEFAULT 'proposed'
+    CHECK(status IN ('proposed','in_progress','validated','blocked')), evidence TEXT NOT NULL DEFAULT '',
+    source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+  CREATE TABLE project_events (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, actor TEXT NOT NULL DEFAULT 'user', summary TEXT NOT NULL, entity_type TEXT, entity_id TEXT, created_at TEXT NOT NULL);
+  CREATE INDEX project_events_recent ON project_events(project_id,id DESC);
+  CREATE TRIGGER project_events_no_update BEFORE UPDATE ON project_events BEGIN SELECT RAISE(ABORT,'project events are immutable'); END;`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

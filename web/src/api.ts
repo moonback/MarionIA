@@ -69,7 +69,7 @@ export const getUpdate = (force = false) => fetch(`/api/update${force ? '?force=
 export const downloadUpdate = () => fetch('/api/update/download', send('POST')).then((r) => json<unknown>(r));
 export const restartForUpdate = () => fetch('/api/update/restart', send('POST')).then((r) => json<unknown>(r));
 export const listTasks = (includeDone: boolean) => fetch('/api/tasks' + (includeDone ? '?includeDone=1' : '')).then((r) => json<Task[]>(r));
-export const addTask = (title: string, dueAt: string | null) => fetch('/api/tasks', send('POST', { title, dueAt })).then((r) => json<Task>(r));
+export const addTask = (title: string, dueAt: string | null, projectId?: string) => fetch('/api/tasks', send('POST', { title, dueAt, ...(projectId ? { projectId } : {}) })).then((r) => json<Task>(r));
 export const setTaskDone = (id: number, done: boolean) => fetch(`/api/tasks/${id}`, send('PATCH', { done })).then((r) => json<Task>(r));
 export const deleteTask = (id: number) => fetch(`/api/tasks/${id}`, send('DELETE')).then((r) => json<void>(r));
 export const listNotifications = () => fetch('/api/notifications').then((r) => json<AppNotification[]>(r));
@@ -157,3 +157,20 @@ export const removeTelegramChat = (chatId: number) => fetch(`/api/telegram/chats
 export const setTelegramChatNotify = (chatId: number, notify: boolean) =>
   fetch(`/api/telegram/chats/${chatId}`, send('PATCH', { notify })).then((r) => json<TelegramChat>(r));
 
+
+export type ProjectSummary=import('../../server/src/projects.ts').Project&{counts:{conversations:number;tasks:number;documents:number;decisions:number;requirements:number}};
+export type ProjectDetail={project:import('../../server/src/projects.ts').Project;conversations:{id:string;title:string|null;model:string;created_at:string;updated_at:string}[];tasks:{id:number;title:string;notes:string;due_at:string|null;done:number;created_at:string;done_at:string|null;project_id:string}[];documents:{id:number;path:string;size:number;mtime:number;created_at:string}[];decisions:{id:number;project_id:string;title:string;description:string;status:'proposed'|'accepted'|'replaced'|'cancelled';source_conversation_id:string|null;created_at:string;updated_at:string}[];requirements:{id:number;project_id:string;title:string;description:string;priority:'low'|'medium'|'high';status:'proposed'|'in_progress'|'validated'|'blocked';evidence:string;source_conversation_id:string|null;created_at:string;updated_at:string}[];events:{id:number;project_id:string;kind:string;actor:string;summary:string;entity_type:string|null;entity_id:string|null;created_at:string}[]};
+export const listProjects=(archived=false)=>fetch('/api/projects'+(archived?'?archived=1':'')).then(r=>json<ProjectSummary[]>(r));
+export const getProject=(id:string)=>fetch('/api/projects/'+encodeURIComponent(id)).then(r=>json<ProjectDetail>(r));
+export const createProject=(p:{name:string;description?:string;instructions?:string;model?:string|null;allowedTools?:string[]})=>fetch('/api/projects',send('POST',p)).then(r=>json<import('../../server/src/projects.ts').Project>(r));
+export const updateProject=(id:string,p:Partial<{name:string;description:string;instructions:string;model:string|null;allowedTools:string[];archived:boolean}>)=>fetch('/api/projects/'+encodeURIComponent(id),send('PATCH',p)).then(r=>json<import('../../server/src/projects.ts').Project>(r));
+export const archiveProject=(id:string)=>updateProject(id,{archived:true});
+export const deleteProject=(id:string)=>fetch('/api/projects/'+encodeURIComponent(id),send('DELETE')).then(r=>json<{deleted:boolean}>(r));
+export const linkProjectConversation=(id:string,conversationId:string)=>fetch('/api/projects/'+encodeURIComponent(id)+'/conversations',send('POST',{conversationId})).then(r=>json<unknown>(r));
+export const linkProjectTask=(id:string,taskId:number)=>fetch('/api/projects/'+encodeURIComponent(id)+'/tasks',send('POST',{taskId})).then(r=>json<unknown>(r));
+export const linkProjectDocument=(id:string,path:string)=>fetch('/api/projects/'+encodeURIComponent(id)+'/documents',send('POST',{path})).then(r=>json<unknown>(r));
+export const unlinkProjectDocument=(id:string,fileId:number)=>fetch('/api/projects/'+encodeURIComponent(id)+'/documents/'+fileId,send('DELETE')).then(r=>json<void>(r));
+export const createProjectDecision=(id:string,p:{title:string;description?:string;sourceConversationId?:string|null})=>fetch('/api/projects/'+encodeURIComponent(id)+'/decisions',send('POST',p)).then(r=>json<unknown>(r));
+export const updateProjectDecision=(id:string,decisionId:number,p:{status?:string})=>fetch('/api/projects/'+encodeURIComponent(id)+'/decisions/'+decisionId,send('PATCH',p)).then(r=>json<unknown>(r));
+export const createProjectRequirement=(id:string,p:{title:string;description?:string;priority?:string;status?:string;evidence?:string;sourceConversationId?:string|null})=>fetch('/api/projects/'+encodeURIComponent(id)+'/requirements',send('POST',p)).then(r=>json<unknown>(r));
+export const updateProjectRequirement=(id:string,requirementId:number,p:{status?:string;evidence?:string})=>fetch('/api/projects/'+encodeURIComponent(id)+'/requirements/'+requirementId,send('PATCH',p)).then(r=>json<unknown>(r));
