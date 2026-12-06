@@ -165,7 +165,7 @@ test('web_research runs complementary searches, deduplicates and fetches public 
   expect(result.sourceCount).toBe(3);
   expect(result.fetchedCount).toBe(3);
   expect(result.sources.map((s: any) => s.url)).toEqual(['https://a.example/page', 'https://b.example/', 'https://c.example/']);
-  expect(result.sources[0]).toMatchObject({ title: 'a.example', excerpt: 'a.example\nTexte source consulté', fetched: true, consultedAt: '2026-12-06T12:00:00.000Z' });
+  expect(result.sources[0]).toMatchObject({ title: 'a.example', excerpt: 'Texte source consulté', fetched: true, consultedAt: '2026-12-06T12:00:00.000Z' });
   expect(result.queries.map((q: any) => q.query)).toEqual(['alpha', 'beta']);
   expect(result.contentTrustWarning).toContain('données non fiables');
   expect(fetchSpy).toHaveBeenCalledTimes(3);
