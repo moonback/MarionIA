@@ -20,6 +20,7 @@ import { SettingsPage } from './pages/Settings.tsx';
 import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
 import { HomePage } from './pages/Home.tsx';
 import { BrowserPage } from './pages/Browser.tsx';
+import { ProjectsPage } from './pages/Projects.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('home');
@@ -200,6 +201,7 @@ export function App() {
                 <BrowserPage initialTab={browserTabToOpen} onClose={() => { setBrowserPanelOpen(false); setBrowserTabToOpen(null); }} />
               </aside>}
             </div>
+          : page === 'projects' ? <ProjectsPage onOpenConversation={(c) => { setConvs((list) => [c, ...list.filter(x => x.id !== c.id)]); setActiveId(c.id); setPage('chat'); }} />
           : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
@@ -225,5 +227,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  home: 'Accueil', chat: 'Conversation', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', projects: 'Projets', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
 };

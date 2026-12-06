@@ -1,0 +1,7 @@
+import type { DatabaseSync } from 'node:sqlite';
+export type Project={id:string;name:string;description:string;instructions:string;model:string|null;allowedTools:string[];archived:boolean;createdAt:string;updatedAt:string};
+export const toProject=(r:any):Project=>({id:r.id,name:r.name,description:r.description,instructions:r.instructions,model:r.model??null,allowedTools:JSON.parse(r.allowed_tools_json||'[]'),archived:!!r.archived,createdAt:r.created_at,updatedAt:r.updated_at});
+export const getProject=(db:DatabaseSync,id:string):Project|null=>{const r=db.prepare('SELECT * FROM projects WHERE id=?').get(id);return r?toProject(r):null;};
+export const listProjects=(db:DatabaseSync,includeArchived=false):Project[]=>db.prepare(`SELECT * FROM projects ${includeArchived?'':'WHERE archived=0'} ORDER BY updated_at DESC,name COLLATE NOCASE`).all().map(toProject);
+export function logProjectEvent(db:DatabaseSync,o:{projectId:string;kind:string;summary:string;actor?:string;entityType?:string;entityId?:string},now=new Date()):void{db.prepare('INSERT INTO project_events(project_id,kind,actor,summary,entity_type,entity_id,created_at) VALUES(?,?,?,?,?,?,?)').run(o.projectId,o.kind,o.actor??'user',o.summary,o.entityType??null,o.entityId??null,now.toISOString());}
+export const projectDocumentPaths=(db:DatabaseSync,id:string):string[]=>(db.prepare('SELECT f.path FROM project_documents d JOIN kb_files f ON f.id=d.file_id WHERE d.project_id=? ORDER BY f.path').all(id) as {path:string}[]).map(r=>r.path);

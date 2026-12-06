@@ -15,10 +15,11 @@ import {
 
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
 
-export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings';
+export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings' | 'projects';
 
 const LINKS: [Page, string, ReactNode][] = [
   ['home', 'Accueil', <IconHome />],
+  ['projects', 'Projets', <IconFolder />],
   ['browser', 'Navigateur', <IconMonitor />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['personas', 'Personas', <IconUsers />],
   ['files', 'Fichiers', <IconFolder />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],
@@ -141,7 +142,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
   return (
     <aside ref={asideRef} id="app-sidebar" className={'sidebar' + (collapsed ? ' collapsed' : '')}>
       <div className="brand">
-        <button type="button" className="brand-home" onClick={onNew} aria-label="MarionIA — nouvelle conversation" tabIndex={collapsed ? -1 : 0}>
+        <button type="button" className="brand-home" onClick={() => onPage("home")} aria-label="MarionIA — accueil" tabIndex={collapsed ? -1 : 0}>
           <Logo size={26} />{!collapsed && <span className="brand-name">MarionIA</span>}
         </button>
         <button type="button" className="sidebar-collapse icon-btn" aria-label={collapsed ? 'Développer la barre latérale' : 'Réduire la barre latérale'}

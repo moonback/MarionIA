@@ -17,11 +17,11 @@ export function knowledgeFiles(db: DatabaseSync): string[] {
  * Text of the knowledge-base files the message names as @path. It goes into the model's context for this
  * run only: the stored message keeps just the typed reference. Files gone since indexing are skipped.
  */
-export async function mentionedDocs(db: DatabaseSync, text: string): Promise<string> {
+export async function mentionedDocs(db: DatabaseSync, text: string, allowedPaths?: string[]): Promise<string> {
   const { knowledgeDir } = getSettings(db);
   if (!knowledgeDir || !text.includes('@')) return '';
   const hits = knowledgeFiles(db)
-    .filter((p) => new RegExp(`(^|\\s)@${escapeRe(p)}(?=[\\s.,;:!?)]|$)`).test(text))
+    .filter((p) => (allowedPaths === undefined || allowedPaths.includes(p)) && new RegExp(`(^|\\s)@${escapeRe(p)}(?=[\\s.,;:!?)]|$)`).test(text))
     .slice(0, MAX_REFS);
   const blocks = await Promise.all(hits.map(async (rel) => {
     try {

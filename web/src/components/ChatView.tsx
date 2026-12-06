@@ -27,6 +27,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [variants, setVariants] = useState<Variants>({ index: 1, count: 1 });
   const [personaId, setPersonaId] = useState<number | null>(null);
+  const [projectName, setProjectName] = useState<string | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [kbOpen, setKbOpen] = useState(false);
@@ -44,9 +45,14 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
   latest.current = messages;
 
   useEffect(() => {
-    api.getConversation(id).then(({ conversation, messages, variants }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); setPersonaId(conversation.personaId); })
-      .catch((e: Error) => setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]));
-    return () => { abort.current?.abort(); voice.cancelSpeak(); };
+    let cancelled = false;
+    setProjectName(null);
+    api.getConversation(id).then(({ conversation, messages, variants }) => {
+      if (cancelled) return;
+      setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); setPersonaId(conversation.personaId);
+      if (conversation.projectId) api.getProject(conversation.projectId).then((project) => { if (!cancelled) setProjectName(project.project.name); }).catch(() => {});
+    }).catch((e: Error) => { if (!cancelled) setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]); });
+    return () => { cancelled = true; abort.current?.abort(); voice.cancelSpeak(); };
   }, [id, voice.cancelSpeak, live.stop]);
 
   // Messages added from elsewhere (Telegram): reload, unless this page is itself streaming an answer.
@@ -116,6 +122,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
     <>
       {!readOnly && <div className="chat-head">
         <ModelPicker value={model} onChange={setModel} disabled={busy || liveActive} onModels={setModels} />
+        {projectName && <span className="project-context-badge" title={`Conversation du projet ${projectName}`}>Projet : {projectName}</span>}
         {personaId !== null && <span className="persona-badge" title="Persona actif">{personas.find((p) => p.id === personaId)?.name ?? 'Persona'}</span>}
         <div className="chat-head-actions">
           {live.error && <span className="live-voice-error" role="alert">{live.error}</span>}

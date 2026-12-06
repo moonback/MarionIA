@@ -6,7 +6,8 @@ import type { ContentPart } from '../../../server/src/types.ts';
 import type { SavedPrompt } from '../../../server/src/routes/prompts.ts';
 import type { Estimate } from '../../../server/src/routes/usage.ts';
 import { filterPrompts, slashQuery } from '../prompts.ts';
-import { filterFiles, mentionAt } from '../mentions.ts';
+import { filterFiles, filterProjects, mentionAt, projectMentionAt } from '../mentions.ts';
+import type { ProjectSummary } from '../api.ts';
 import * as api from '../api.ts';
 import { IconArrowUp, IconCamera, IconFile, IconMic, IconPaperclip, IconStop, IconX } from './Icons.tsx';
 
@@ -57,7 +58,21 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
   const mention = mentionAt(text, caret);
   const mentionOpen = !menuOpen && mention !== null && !mentionDismissed;
   const mentionMatches = mentionOpen && mention ? filterFiles(kbFiles, mention.query) : [];
+  const projectMention = !menuOpen && !mentionOpen ? projectMentionAt(text, caret) : null;
+  const projectQueryActive = projectMention !== null && !mentionDismissed;
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const projectMatches = projectQueryActive && projectMention ? filterProjects(projects, projectMention.query) : [];
+  const projectMentionOpen = projectQueryActive && projectMatches.length > 0;
+  useEffect(() => { if (projectQueryActive) api.listProjects().then(setProjects).catch(() => {}); }, [projectQueryActive]);
   useEffect(() => { if (mentionOpen) api.listKnowledgeFiles().then(setKbFiles).catch(() => {}); }, [mentionOpen]);
+  const pickProject = (p: ProjectSummary) => {
+    if (!projectMention) return;
+    const inserted = '#' + p.name + ' ';
+    const pos = projectMention.start + inserted.length;
+    setText(text.slice(0, projectMention.start) + inserted + text.slice(caret));
+    setCaret(pos); setMentionDismissed(true);
+    requestAnimationFrame(() => area.current?.setSelectionRange(pos, pos));
+  };
   const pickFile = (p: string) => {
     if (!mention) return;
     const pos = mention.start + p.length + 2; // just after "@path "
@@ -192,6 +207,17 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
           ))}
         </ul>
       )}
+      {projectMentionOpen && (
+        <ul className="slash-menu" id="project-mention-menu" role="listbox" aria-label="Projets à invoquer">
+          {projectMatches.length === 0 && <li className="slash-empty">{projects.length ? 'Aucun projet ne correspond' : 'Aucun projet disponible'}</li>}
+          {projectMatches.map((p, i) => (
+            <li key={p.id} id={`project-mention-${p.id}`} role="option" aria-selected={i === active} className={i === active ? 'active' : undefined}
+              onMouseDown={(e) => { e.preventDefault(); pickProject(p); }} onMouseEnter={() => setActive(i)}>
+              <strong>#{p.name}</strong>{p.description && <span>{p.description}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       {mentionOpen && (
         <ul className="slash-menu" id="mention-menu" role="listbox" aria-label="Documents de la base de connaissances">
           {mentionMatches.length === 0 && <li className="slash-empty">{kbFiles.length ? 'Aucun document ne correspond' : 'Aucun document indexé : ajoute-en dans la page Fichiers'}</li>}
@@ -204,16 +230,24 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
         </ul>
       )}
       <textarea
-        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / pour un prompt favori · @ pour un document )" aria-label="Message"
-        role="combobox" aria-autocomplete="list" aria-expanded={menuOpen || mentionOpen}
-        aria-controls={menuOpen ? 'slash-menu' : mentionOpen ? 'mention-menu' : undefined}
-        aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : mentionMatches[active] ? `mention-${active}` : undefined}
+        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / prompt · @ document · # projet )" aria-label="Message"
+        role="combobox" aria-autocomplete="list" aria-expanded={menuOpen || mentionOpen || projectMentionOpen}
+        aria-controls={menuOpen ? 'slash-menu' : mentionOpen ? 'mention-menu' : projectMentionOpen ? 'project-mention-menu' : undefined}
+        aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : mentionMatches[active] ? `mention-${active}` : projectMatches[active] ? `project-mention-${projectMatches[active].id}` : undefined}
         onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); setMentionDismissed(false); setActive(0); }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } }}
         onKeyDown={(e) => {
           if (menuOpen && e.key === 'Escape') { e.preventDefault(); setDismissed(true); return; }
-          if (mentionOpen && e.key === 'Escape') { e.preventDefault(); setMentionDismissed(true); return; }
+          if ((mentionOpen || projectMentionOpen) && e.key === 'Escape') { e.preventDefault(); setMentionDismissed(true); return; }
+          if (projectMatches.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setActive((active + (e.key === 'ArrowDown' ? 1 : projectMatches.length - 1)) % projectMatches.length);
+            return;
+          }
+          if (projectMatches.length && (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) && !e.nativeEvent.isComposing) {
+            e.preventDefault(); pickProject(projectMatches[Math.min(active, projectMatches.length - 1)]); return;
+          }
           if (mentionMatches.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
             e.preventDefault();
             setActive((active + (e.key === 'ArrowDown' ? 1 : mentionMatches.length - 1)) % mentionMatches.length);

@@ -6,6 +6,7 @@ import { memoryContext } from '../tools/memory.ts';
 import { mentionedDocs } from '../knowledgeRefs.ts';
 import { clearVariants, stashAnswer } from '../variants.ts';
 import { getPersona } from '../personas.ts';
+import { getProject, listProjects, projectDocumentPaths } from '../projects.ts';
 import { generateTitle, refreshSummary, textOf, toolsFor } from '../chatTurn.ts';
 import { monthlyCapReached } from '../budget.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
@@ -59,8 +60,40 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (!regenerate) { clearVariants(db, id); addMessage(db, { conversationId: id, role: 'user', content: content as string | ContentPart[] }); }
 
     const persona = conv.personaId === null ? null : getPersona(db, conv.personaId);
+    const project = conv.projectId ? getProject(db, conv.projectId) : null;
+    if (conv.projectId && !project) return reply.code(409).send({ error: 'Projet associé introuvable.' });
+    if (project?.archived) return reply.code(409).send({ error: 'Projet archivé : réactive-le avant de poursuivre.' });
+    const projectTools = project ? toolsFor(mcp, persona, !!browser).filter((t) => project.allowedTools.includes(t.name) && !t.name.startsWith('memory') && !['remember','forget','file_propose'].includes(t.name) && !t.name.startsWith('file_') && !t.name.startsWith('job_')) : toolsFor(mcp, persona, !!browser);
+    const projectDocs = project ? projectDocumentPaths(db, project.id) : undefined;
     const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
     const userText = textOf(asked);
+    // A #Project name mention explicitly adds that project's reference context to this turn.
+    const lowerUserText = userText.toLocaleLowerCase('fr');
+    const referencedProjects = listProjects(db).filter((p) => {
+      const marker = '#' + p.name.toLocaleLowerCase('fr');
+      let at = lowerUserText.indexOf(marker);
+      while (at >= 0) {
+        const end = at + marker.length;
+        if ((at === 0 || /\s/.test(userText[at - 1])) && (end === userText.length || /[\s.,!?;:]/.test(userText[end]))) return true;
+        at = lowerUserText.indexOf(marker, end);
+      }
+      return false;
+    });
+    const referencedProjectContext = referencedProjects.map((p) => {
+      const tasks = db.prepare('SELECT title,done,notes FROM tasks WHERE project_id=? ORDER BY done,due_at IS NULL,due_at,id LIMIT 30').all(p.id) as {title:string;done:number;notes:string}[];
+      const decisions = db.prepare("SELECT title,description,status FROM project_decisions WHERE project_id=? ORDER BY updated_at DESC,id DESC LIMIT 30").all(p.id) as {title:string;description:string;status:string}[];
+      const requirements = db.prepare("SELECT title,description,priority,status,evidence FROM project_requirements WHERE project_id=? ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,id LIMIT 30").all(p.id) as {title:string;description:string;priority:string;status:string;evidence:string}[];
+      const documents = projectDocumentPaths(db,p.id);
+      return [
+        "Projet invoqué : " + p.name,
+        p.description ? "Description : " + p.description : '',
+        p.instructions ? "Consignes : " + p.instructions : '',
+        tasks.length ? "Tâches :\n" + tasks.map(t => "- [" + (t.done ? 'terminée' : 'à faire') + "] " + t.title + (t.notes ? " — " + t.notes : '')).join('\n') : '',
+        decisions.length ? "Décisions :\n" + decisions.map(d => "- [" + d.status + "] " + d.title + (d.description ? " — " + d.description : '')).join('\n') : '',
+        requirements.length ? "Exigences :\n" + requirements.map(r => "- [" + r.priority + "/" + r.status + "] " + r.title + (r.description ? " — " + r.description : '') + (r.evidence ? " (preuve : " + r.evidence + ")" : '')).join('\n') : '',
+        documents.length ? "Documents associés : " + documents.join(', ') : '',
+      ].filter(Boolean).join('\n');
+    }).join('\n\n');
 
     reply.hijack();
     const raw = reply.raw;
@@ -71,9 +104,9 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
     try {
       const reason = await runAgent({
-        db, client, conversationId: id, model: model ?? conv.model, tools: toolsFor(mcp, persona, !!browser), persona: persona?.instructions,
+        db, client, conversationId: id, model: model ?? project?.model ?? conv.model, tools: projectTools, persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser },
-        extra: [await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText)],
+        extra: [project?.instructions ? `Consignes du projet « ${project.name} » :\n${project.instructions}` : '', referencedProjectContext, project ? '' : await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText, projectDocs)],
         onEvent: send, signal: ac.signal,
         approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
           if (ac.signal.aborted) return resolve(false);

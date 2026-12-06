@@ -4,16 +4,16 @@ import type { Conversation, Label, StoredMessage } from './types.ts';
 const toConv = (r: any): Conversation => ({
   id: r.id, title: r.title, kind: r.kind, model: r.model, createdAt: r.created_at, updatedAt: r.updated_at,
   pinned: !!r.pinned, archived: !!r.archived, personaId: r.persona_id ?? null, channel: r.channel ?? 'web',
-  folder: r.folder ?? null, label: r.label ?? null, summary: r.summary ?? null,
+  folder: r.folder ?? null, label: r.label ?? null, summary: r.summary ?? null, projectId: r.project_id ?? null,
 });
 
-export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; model: string; title?: string; jobId?: number; channel?: 'web' | 'telegram' }): Conversation {
+export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; model: string; title?: string; jobId?: number; channel?: 'web' | 'telegram'; projectId?: string | null }): Conversation {
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const channel = o.channel ?? 'web';
-  db.prepare('INSERT INTO conversations (id, title, kind, model, created_at, updated_at, job_id, channel) VALUES (?,?,?,?,?,?,?,?)')
-    .run(id, o.title ?? null, o.kind, o.model, now, now, o.jobId ?? null, channel);
-  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now, pinned: false, archived: false, personaId: null, channel, folder: null, label: null, summary: null };
+  db.prepare('INSERT INTO conversations (id, title, kind, model, created_at, updated_at, job_id, channel, project_id) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(id, o.title ?? null, o.kind, o.model, now, now, o.jobId ?? null, channel, o.projectId ?? null);
+  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now, pinned: false, archived: false, personaId: null, channel, folder: null, label: null, summary: null, projectId: o.projectId ?? null };
 }
 
 /** Pinned first, then most recent; archived conversations only when asked for. */
@@ -102,7 +102,7 @@ export function branchConversation(db: DatabaseSync, id: string, turn: number): 
   const end = users[1]?.rowid ?? Number.MAX_SAFE_INTEGER; // the next user message starts the next exchange
   db.exec('BEGIN');
   try {
-    const c = createConversation(db, { kind: 'chat', model: src.model, title: `${src.title ?? 'Conversation'} (branche)` });
+    const c = createConversation(db, { kind: 'chat', model: src.model, title: `${src.title ?? 'Conversation'} (branche)`, projectId: src.projectId });
     db.prepare('UPDATE conversations SET persona_id = ? WHERE id = ?').run(src.personaId, c.id);
     const insert = db.prepare('INSERT INTO messages (id, conversation_id, role, content_json, tool_calls_json, tool_call_id, created_at) VALUES (?,?,?,?,?,?,?)');
     for (const r of db.prepare('SELECT * FROM messages WHERE conversation_id = ? AND rowid < ? ORDER BY rowid').all(id, end) as any[])
