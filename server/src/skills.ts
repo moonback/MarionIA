@@ -87,7 +87,7 @@ export async function getSkill(workspaceDir: string, name: string): Promise<{ in
   const file = path.join(realDir, 'SKILL.md');
   const stat = await fs.stat(file);
   if (!stat.isFile() || stat.size > MAX_SKILL_FILE) throw new Error('SKILL.md absent ou supérieur à 200 Ko.');
-  const parsed = parseSkillFrontmatter(await fs.readFile(file, 'utf8'));
+  const parsed = parseSkillFrontmatter(await fs.readFile(realFile, 'utf8'));
   const errors = validateSkill(parsed.metadata, name);
   if (errors.length) throw new Error(errors.join(' '));
   const warnings: string[] = [];
