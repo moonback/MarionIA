@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { ToolDef } from '../types.ts';
 import { logProjectEvent } from '../projects.ts';
 
-export type Task = { id: number; title: string; notes: string; dueAt: string | null; done: boolean; createdAt: string; doneAt: string | null; projectId: string | null };
+export type Task = { id: number; title: string; notes: string; dueAt: string | null; done: boolean; createdAt: string; doneAt: string | null; projectId?: string | null };
 
 const toTask = (r: any): Task => ({
   id: Number(r.id), title: r.title, notes: r.notes ?? '', dueAt: r.due_at ?? null,
