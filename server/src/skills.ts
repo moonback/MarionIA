@@ -9,9 +9,11 @@ export type SkillMetadata = {
   [key: string]: unknown;
 };
 export type SkillInfo = { name: string; description: string; enabled: boolean; directory: string; metadata: SkillMetadata; warnings: string[] };
+export type SkillFileEntry = { name: string; path: string; directory: boolean; size: number };
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SKILL_FILE = 200 * 1024;
 const MAX_RESOURCE_FILE = 200 * 1024;
+const MAX_RESOURCE_ENTRIES = 500;
 
 function scalar(raw: string): unknown {
   const s = raw.trim();
@@ -42,7 +44,7 @@ export function parseSkillFrontmatter(source: string): { metadata: SkillMetadata
       if (value === '|' || value === '|-' || value === '>' || value === '>-') {
         const block: string[] = [];
         while (i + 1 < lines.length && (/^\s+/.test(lines[i + 1]) || !lines[i + 1].trim())) block.push(lines[++i].replace(/^\s{2}/, ''));
-        out[key] = value.startsWith('>') ? block.join(' ').trim() : block.join(value.endsWith('-') ? '\n' : '\n') + (value.endsWith('-') ? '' : '\n');
+        out[key] = value.startsWith('>') ? block.join(' ').trim() : block.join('\n') + (value.endsWith('-') ? '' : '\n');
       } else if (value) out[key] = scalar(value);
       else {
         const next = lines[i + 1] ?? '';
@@ -103,6 +105,25 @@ export function validateSkill(metadata: SkillMetadata, directoryName: string): s
 }
 
 const inside = (root: string, target: string) => { const rel = path.relative(root, target); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); };
+function resourceSegments(relative: string, allowRoot = false): string[] {
+  if (!relative && allowRoot) return [];
+  const parts = relative.split(/[\\/]/);
+  if (!relative || path.isAbsolute(relative) || parts.some((part) => !part || part === '.' || part === '..' || part.includes(':') || part.includes('\0'))) {
+    throw new Error('Chemin de ressource invalide.');
+  }
+  return parts;
+}
+async function resolveNoSymlinks(root: string, segments: string[]): Promise<string> {
+  let current = root;
+  for (const segment of segments) {
+    current = path.join(current, segment);
+    const stat = await fs.lstat(current);
+    if (stat.isSymbolicLink()) throw new Error('Les liens symboliques ne sont pas autorisés dans les ressources de Skills.');
+  }
+  const real = await fs.realpath(current);
+  if (!inside(root, real)) throw new Error('La ressource sort du dossier du skill.');
+  return real;
+}
 export async function skillsRoot(workspaceDir: string): Promise<string> {
   if (!workspaceDir) throw new Error('Espace de travail non configuré.');
   await fs.mkdir(workspaceDir, { recursive: true });
@@ -143,13 +164,32 @@ export async function listSkills(workspaceDir: string): Promise<SkillInfo[]> {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 export async function readSkillResource(workspaceDir: string, name: string, relative: string): Promise<string> {
-  if (!relative || path.isAbsolute(relative) || relative.split(/[\\/]/).some((p) => p === '..' || p === '')) throw new Error('Chemin de ressource invalide.');
   const { root } = await getSkill(workspaceDir, name);
-  const target = path.resolve(root, relative), real = await fs.realpath(target);
-  if (!inside(root, real)) throw new Error('La ressource sort du dossier du skill.');
+  const real = await resolveNoSymlinks(root, resourceSegments(relative));
   const stat = await fs.stat(real);
   if (!stat.isFile() || stat.size > MAX_RESOURCE_FILE) throw new Error('Ressource absente, non textuelle ou supérieure à 200 Ko.');
-  return fs.readFile(real, 'utf8');
+  const content = await fs.readFile(real);
+  if (content.includes(0)) throw new Error('Ressource binaire non prise en charge par la lecture texte.');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(content); }
+  catch { throw new Error('La ressource ne contient pas un texte UTF-8 valide.'); }
+}
+export async function listSkillFiles(workspaceDir: string, name: string, relative = ''): Promise<SkillFileEntry[]> {
+  const { root } = await getSkill(workspaceDir, name);
+  const real = await resolveNoSymlinks(root, resourceSegments(relative, true));
+  const stat = await fs.stat(real);
+  if (!stat.isDirectory()) throw new Error('Le chemin demandé n’est pas un dossier.');
+  const entries = await fs.readdir(real, { withFileTypes: true });
+  if (entries.length > MAX_RESOURCE_ENTRIES) throw new Error(`Le dossier contient plus de ${MAX_RESOURCE_ENTRIES} entrées ; réduisez le périmètre de la liste.`);
+  const rows: SkillFileEntry[] = [];
+  for (const entry of entries) {
+    if (entry.name === '.disabled') continue;
+    const child = path.join(real, entry.name), childStat = await fs.lstat(child);
+    if (childStat.isSymbolicLink()) continue;
+    const childReal = await fs.realpath(child);
+    if (!inside(root, childReal)) continue;
+    rows.push({ name: entry.name, path: path.relative(root, childReal).split(path.sep).join('/'), directory: childStat.isDirectory(), size: childStat.isFile() ? childStat.size : 0 });
+  }
+  return rows.sort((a, b) => a.name.localeCompare(b.name));
 }
 export async function setSkillEnabled(workspaceDir: string, name: string, enabled: boolean): Promise<void> {
   const { root } = await getSkill(workspaceDir, name), marker = path.join(root, '.disabled');
