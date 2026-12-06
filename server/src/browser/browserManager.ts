@@ -46,21 +46,26 @@ export class BrowserManager {
     const controller = new AbortController();
     this.controllers.set(tab.id, controller);
     const timer = setTimeout(() => controller.abort(new Error('Délai de navigation dépassé.')), this.timeoutMs);
+    const aborted = new Promise<never>((_resolve, reject) => {
+      controller.signal.addEventListener('abort', () => reject(controller.signal.reason ?? new Error('Navigation annulée.')), { once: true });
+    });
     tab.status = 'loading';
     tab.error = undefined;
     tab.updatedAt = this.now().toISOString();
     try {
-      const result = await action(controller.signal);
-      if (controller.signal.aborted) throw controller.signal.reason;
+      const result = await Promise.race([action(controller.signal), aborted]);
+      if (controller.signal.aborted || this.controllers.get(tab.id) !== controller) throw controller.signal.reason ?? new Error('Navigation remplacée.');
       tab.url = result.url;
       tab.title = result.title ?? tab.title;
       tab.status = 'ready';
       tab.updatedAt = this.now().toISOString();
       return { ...tab };
     } catch (error) {
-      tab.status = 'error';
-      tab.error = error instanceof Error ? error.message : String(error);
-      tab.updatedAt = this.now().toISOString();
+      if (this.controllers.get(tab.id) === controller) {
+        tab.status = 'error';
+        tab.error = error instanceof Error ? error.message : String(error);
+        tab.updatedAt = this.now().toISOString();
+      }
       throw error;
     } finally {
       clearTimeout(timer);
