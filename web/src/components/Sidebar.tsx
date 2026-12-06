@@ -142,7 +142,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
   return (
     <aside ref={asideRef} id="app-sidebar" className={'sidebar' + (collapsed ? ' collapsed' : '')}>
       <div className="brand">
-        <button type="button" className="brand-home" onClick={onNew} aria-label="MarionIA — nouvelle conversation" tabIndex={collapsed ? -1 : 0}>
+        <button type="button" className="brand-home" onClick={() => onPage("home")} aria-label="MarionIA — accueil" tabIndex={collapsed ? -1 : 0}>
           <Logo size={26} />{!collapsed && <span className="brand-name">MarionIA</span>}
         </button>
         <button type="button" className="sidebar-collapse icon-btn" aria-label={collapsed ? 'Développer la barre latérale' : 'Réduire la barre latérale'}
