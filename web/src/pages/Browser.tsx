@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { BrowserState, BrowserTab } from '../../../server/src/browser/types.ts';
 import { browserApi } from '../browserApi.ts';
 
-export function BrowserPage() {
+export function BrowserPage({ initialTabId }: { initialTabId?: string | null } = {}) {
   const [state, setState] = useState<BrowserState | null>(null);
   const [address, setAddress] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,6 +25,11 @@ export function BrowserPage() {
         const next = await browserApi.state();
         if (!alive) return;
         setState(next);
+        if (initialTabId && next.sessions.some((session) => session.tabs.some((tab) => tab.id === initialTabId))) {
+          await browserApi.action(initialTabId, 'switch');
+          const selected = await browserApi.state();
+          if (alive) setState(selected);
+        }
         if (!next.sessions.some((session) => session.tabs.length)) {
           const created = await browserApi.createTab();
           if (alive) await refresh();
@@ -35,7 +40,7 @@ export function BrowserPage() {
     void start();
     const timer = window.setInterval(() => { if (alive) void refresh().catch(() => {}); }, 1500);
     return () => { alive = false; window.clearInterval(timer); window.marionBrowser?.setBounds({ x: 0, y: 0, width: 0, height: 0 }); };
-  }, [refresh]);
+  }, [refresh, initialTabId]);
 
   useEffect(() => {
     const element = viewportRef.current;
