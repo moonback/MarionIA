@@ -16,6 +16,7 @@ import { UsagePage } from './pages/Usage.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
 import { HomePage } from './pages/Home.tsx';
+import { BrowserPage } from './pages/Browser.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('home');
@@ -178,7 +179,7 @@ export function App() {
           : page === 'chat'
           ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
               onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} />
-          : page === 'memory' ? <MemoryPage />
+          : page === 'browser' ? <BrowserPage />\n          : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />
           : page === 'files' ? <FilesPage />
@@ -197,5 +198,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  home: 'Accueil', chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
 };
