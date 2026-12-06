@@ -55,6 +55,12 @@ app.whenReady().then(async () => {
     } catch { /* malformed or untrusted IPC payload */ }
   });
 
+  win.webContents.on('will-navigate', (event, target) => {
+    try {
+      if (new URL(target).origin !== new URL(serverUrl).origin) event.preventDefault();
+    } catch { event.preventDefault(); }
+  });
+
   // Les liens externes s'ouvrent dans le navigateur système, jamais dans une fenêtre Electron.
   win.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target)) void shell.openExternal(target);
