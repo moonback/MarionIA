@@ -3,7 +3,7 @@
 - **Projet :** MarionIA
 - **Branche :** `feature/browser-web-intelligence`
 - **Base :** `main` au commit `daed7897ff915746223d6fb5835debf9f54debd3`
-- **Statut :** Phases 1 et 2 validées par l'utilisateur ; Phase 3 en cours
+- **Statut :** Phases 1, 2 et 3 validées par l'utilisateur ; Phase 3 clôturée
 - **Objectif :** fournir à Marion un navigateur intégré au desktop, contrôlable par l'agent, et un workflow de recherche Web sourcé.
 
 ## 1. Résumé exécutif
@@ -324,10 +324,10 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 - [x] Appliquer les modes autonome/interactif, les confirmations obligatoires pour clic et touches, et exclure les champs sensibles.
 - [x] Afficher les tool_call/tool_result dans le flux chat existant ; marquer explicitement les contenus Web comme non fiables.
 - [x] Ajouter les tests unitaires du registre, de l'ouverture, du snapshot, des confirmations et du rejet d'IDs périmés.
-- [ ] Exécuter la suite backend, le build et les essais runtime sur sites statiques et SPA.
+- [x] Exécuter les tests ciblés navigateur (19/19), la suite backend complète (51 fichiers) et le build frontend.
 **Acceptation :** Marion ouvre une page visible, la lit, agit sur des éléments ciblés et explique l'action exécutée ; les IDs périmés sont rejetés.
 
-**Note d'avancement :** première implémentation ajoutée sur la branche. Les snapshots sont limités (texte 12 Ko, 40 titres, 60 liens, 80 contrôles), n'exposent pas les valeurs des champs et utilisent des IDs temporaires versionnés. Les clics et touches nécessitent une confirmation ; la saisie est limitée aux champs texte non sensibles et n'envoie jamais le formulaire. Les tests ajoutés ne sont pas encore exécutés par l'utilisateur ; la validation de la phase reste en attente des résultats runtime.
+**Note de clôture :** phase 3 validée par l'utilisateur le 6 décembre 2026 après essais fonctionnels concluants dans Marion Desktop. Les outils navigateur sont intégrés au moteur agent et utilisables en conditions réelles. Vérifications communiquées : tests ciblés navigateur 19/19, suite backend complète 51 fichiers passés, build frontend réussi et démarrage Electron réussi. Les snapshots restent bornés (texte 12 Ko, 40 titres, 60 liens, 80 contrôles), sans valeurs de champs sensibles et avec IDs temporaires versionnés. Les clics et touches requièrent une confirmation ; la saisie reste limitée aux champs texte non sensibles et ne soumet pas les formulaires. La phase est clôturée ; le durcissement sécurité/performance et la recherche approfondie restent prévus en phases 4 et 5.
 
 ### Phase 4 — Recherche approfondie (1,5 à 2,5 jours)
 - [ ] Créer un modèle Source et un normaliseur.
