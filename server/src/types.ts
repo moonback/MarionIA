@@ -140,7 +140,7 @@ export type AgentEvent =
 /** Colour labels a conversation can carry; the web app shows each with its own colour. */
 export const LABEL_KEYS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'] as const;
 export type Label = typeof LABEL_KEYS[number];
-export type Conversation = { id: string; title: string | null; kind: 'chat' | 'job'; model: string; createdAt: string; updatedAt: string; pinned: boolean; archived: boolean; personaId: number | null; channel: 'web' | 'telegram'; folder: string | null; label: Label | null; summary: string | null; projectId: string | null };
+export type Conversation = { id: string; title: string | null; kind: 'chat' | 'job'; model: string; createdAt: string; updatedAt: string; pinned: boolean; archived: boolean; personaId: number | null; channel: 'web' | 'telegram'; folder: string | null; label: Label | null; summary: string | null; projectId?: string | null };
 export type StoredMessage = {
   id: string; conversationId: string; role: 'user' | 'assistant' | 'tool';
   content: string | ContentPart[]; toolCalls?: ToolCall[]; toolCallId?: string; createdAt: string;
