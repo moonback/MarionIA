@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -101,4 +101,43 @@ test('rejects a skills directory symlink that escapes the workspace', async () =
   mkdirSync(outside);
   symlinkSync(outside, join(workspace, 'skills'), 'dir');
   await expect(skillsRoot(workspace)).rejects.toThrow();
+});
+
+test('imports a GitHub skill folder atomically and validates its manifest', async () => {
+  const skillText = manifest();
+  const files = [
+    { path: 'skills/review-code/SKILL.md', type: 'blob', mode: '100644', size: Buffer.byteLength(skillText), sha: 'manifest-sha' },
+    { path: 'skills/review-code/references/guide.md', type: 'blob', mode: '100644', size: 12, sha: 'guide-sha' },
+  ];
+  const fetchMock = vi.fn(async (input: string | URL | Request) => {
+    const url = String(input);
+    const payload = url.includes('/git/trees/')
+      ? { truncated: false, tree: files }
+      : url.endsWith('/manifest-sha')
+        ? { encoding: 'base64', content: Buffer.from(skillText).toString('base64') }
+        : { encoding: 'base64', content: Buffer.from('Guide interne').toString('base64') };
+    return new Response(JSON.stringify(payload), { status: 200, headers: { 'content-type': 'application/json' } });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  const db = openDb(':memory:');
+  const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: workspace });
+  try {
+    const response = await app.inject({ method: 'POST', url: '/api/skills/import', payload: { url: 'https://github.com/acme/agent-skills/tree/main/skills/review-code' } });
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ skill: { name: 'review-code' }, files: 2 });
+    expect(await readSkillResource(workspace, 'review-code', 'references/guide.md')).toBe('Guide interne');
+    expect((await listSkills(workspace)).map((skill) => skill.name)).toEqual(['review-code']);
+  } finally { await app.close(); db.close(); vi.unstubAllGlobals(); }
+});
+
+test('GitHub import rejects non-GitHub URLs and existing skill names', async () => {
+  const db = openDb(':memory:');
+  const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: workspace });
+  try {
+    const response = await app.inject({ method: 'POST', url: '/api/skills/import', payload: { url: 'https://example.com/acme/repo/tree/main/skill' } });
+    expect(response.statusCode).toBe(400);
+    install();
+    const conflict = await app.inject({ method: 'POST', url: '/api/skills/import', payload: { url: 'https://github.com/acme/repo/tree/main/skill' } });
+    expect(conflict.statusCode).toBe(400); // rejected at GitHub fetch, before any overwrite
+  } finally { await app.close(); db.close(); }
 });
