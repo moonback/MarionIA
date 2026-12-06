@@ -69,8 +69,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const userText = textOf(asked);
     // A #Project name mention explicitly adds that project's reference context to this turn.
     const referencedProjects = listProjects(db).filter((p) => p.id !== conv.projectId && new RegExp(
-      \`(?:^|\\s)#\${p.name.replace(/[.*+?^\${}()|[\]\\]/g, '\\    const userText = textOf(asked);
-')}(?=$|\\s|[.,!?;:])\`, 'iu',
+      '(^|\\s)#' + p.name.replace(/[|\\{}()[\]^$+*?.-]/g, '\\$&') + '(?=$|\\s|[.,!?;:])', 'iu',
     ).test(userText));
     const referencedProjectContext = referencedProjects.map((p) => {
       const tasks = db.prepare('SELECT title,done,notes FROM tasks WHERE project_id=? ORDER BY done,due_at IS NULL,due_at,id LIMIT 30').all(p.id) as {title:string;done:number;notes:string}[];
