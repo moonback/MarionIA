@@ -15,11 +15,11 @@ export function addTask(db: DatabaseSync, t: { title: string; notes?: string; du
   return toTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(Number(r.lastInsertRowid)));
 }
 
-export function listTasks(db: DatabaseSync, opts: { includeDone?: boolean; projectId?: string } = {}): Task[] {
-  const clauses = [opts.includeDone ? '' : 'done = 0', opts.projectId ? 'project_id = ?' : ''].filter(Boolean);
+export function listTasks(db: DatabaseSync, opts: { includeDone?: boolean; projectId?: string | null } = {}): Task[] {
+  const clauses = [opts.includeDone ? '' : 'done = 0', opts.projectId !== undefined ? 'project_id IS ?' : ''].filter(Boolean);
   const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
   // Undone first, then by due date (no due date last), then by id.
-  return db.prepare(`SELECT * FROM tasks ${where} ORDER BY done, due_at IS NULL, due_at, id`).all(...(opts.projectId ? [opts.projectId] : [])).map(toTask);
+  return db.prepare(`SELECT * FROM tasks ${where} ORDER BY done, due_at IS NULL, due_at, id`).all(...(opts.projectId !== undefined ? [opts.projectId] : [])).map(toTask);
 }
 
 export function updateTask(db: DatabaseSync, id: number, p: { done?: boolean; title?: string; notes?: string; dueAt?: string | null; projectId?: string | null }): Task | null {
@@ -69,7 +69,7 @@ export const taskTools: ToolDef[] = [
     async run(args, ctx) {
       const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
       const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;
-      if (project?.project_id && current?.project_id !== project.project_id) throw new Error('Cette tâche ne fait pas partie du projet courant.');
+      if ((current?.project_id ?? null) !== (project?.project_id ?? null)) throw new Error('Cette tâche ne fait pas partie du périmètre de la conversation.');
       const p: { title?: string; notes?: string; dueAt?: string | null } = {};
       if (args?.title !== undefined) {
         p.title = String(args.title).trim();
@@ -90,7 +90,7 @@ export const taskTools: ToolDef[] = [
     parameters: { type: 'object', properties: { includeDone: { type: 'boolean' } } },
     async run(args, ctx) {
       const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
-      const ts = listTasks(ctx.db, { includeDone: !!args?.includeDone, ...(project?.project_id ? { projectId: project.project_id } : {}) });
+      const ts = listTasks(ctx.db, { includeDone: !!args?.includeDone, projectId: project?.project_id ?? null });
       return ts.length ? ts.map((t) => `[${t.id}] ${t.done ? '(faite) ' : ''}${t.title}${t.dueAt ? ` — échéance ${t.dueAt}` : ''}`).join('\n') : 'Aucune tâche.';
     },
   },
