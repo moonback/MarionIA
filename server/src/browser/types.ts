@@ -26,6 +26,7 @@ export interface BrowserHost {
   back(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
   forward(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
   reload(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
+  switchTab?(tabId: string): void;
   closeTab(tabId: string): Promise<void>;
   dispose(): Promise<void>;
 }
