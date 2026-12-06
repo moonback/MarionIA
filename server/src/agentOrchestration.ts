@@ -1,0 +1,283 @@
+import { createHash, randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type { EventBus } from './events.ts';
+import type { LlmClient, ToolCtx } from './types.ts';
+import { getSettings, recordUsage } from './db.ts';
+import { addMessage, createConversation, getMessages } from './conversations.ts';
+import { runAgent } from './agent.ts';
+import { buildToolset } from './tools/index.ts';
+
+export type AgentMember = {
+  id: string; name: string; role: string; instructions: string; model: string | null;
+  tools: string[]; inputContractId: string | null; outputContractId: string | null;
+};
+export type AgentTeam = {
+  id: string; name: string; description: string; allowedTools: string[]; members: AgentMember[];
+  createdAt: string; updatedAt: string;
+};
+export type AgentContract = { id: string; name: string; version: number; schema: Record<string, unknown>; createdAt: string };
+export type AgentRun = {
+  id: string; teamId: string; task: string; priority: number;
+  status: 'simulated' | 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+  rounds: number; plan: unknown; approvalHash: string; result: unknown; error: string | null;
+  createdAt: string; startedAt: string | null; finishedAt: string | null;
+};
+
+const nowIso = () => new Date().toISOString();
+const parse = <T>(s: string, fallback: T): T => { try { return JSON.parse(s) as T; } catch { return fallback; } };
+const id = () => randomUUID();
+
+function toTeam(r: any): AgentTeam {
+  return { id: r.id, name: r.name, description: r.description, allowedTools: parse(r.allowed_tools_json, []),
+    members: parse(r.members_json, []), createdAt: r.created_at, updatedAt: r.updated_at };
+}
+function toContract(r: any): AgentContract {
+  return { id: r.id, name: r.name, version: r.version, schema: parse(r.schema_json, {}), createdAt: r.created_at };
+}
+function toRun(r: any): AgentRun {
+  return { id: r.id, teamId: r.team_id, task: r.task, priority: r.priority, status: r.status, rounds: r.rounds,
+    plan: parse(r.plan_json, {}), approvalHash: r.approval_hash, result: r.result_json ? parse(r.result_json, null) : null,
+    error: r.error, createdAt: r.created_at, startedAt: r.started_at, finishedAt: r.finished_at };
+}
+
+const MAX_TASK = 12_000;
+const MAX_INSTRUCTIONS = 8_000;
+const MAX_TEAM_MEMBERS = 8;
+const schemaTypes = new Set(['object', 'array', 'string', 'number', 'integer', 'boolean', 'null']);
+
+export function validateSchemaDefinition(schema: unknown, depth = 0): string | null {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema) || depth > 8) return 'Le schéma doit être un objet JSON Schema simple (profondeur maximale : 8).';
+  const s = schema as Record<string, unknown>;
+  if (s.type !== undefined && (typeof s.type !== 'string' || !schemaTypes.has(s.type))) return 'Type JSON Schema non pris en charge.';
+  if (s.required !== undefined && (!Array.isArray(s.required) || !s.required.every((x) => typeof x === 'string'))) return 'required doit être une liste de chaînes.';
+  if (s.properties !== undefined) {
+    if (!s.properties || typeof s.properties !== 'object' || Array.isArray(s.properties)) return 'properties doit être un objet.';
+    for (const child of Object.values(s.properties as Record<string, unknown>)) {
+      const error = validateSchemaDefinition(child, depth + 1); if (error) return error;
+    }
+  }
+  if (s.items !== undefined) { const error = validateSchemaDefinition(s.items, depth + 1); if (error) return error; }
+  return null;
+}
+
+export function validateAgainstSchema(value: unknown, schema: Record<string, any>, path = '$'): string[] {
+  const errors: string[] = [];
+  const type = schema.type as string | undefined;
+  const actual = value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+  if (type && !(type === 'integer' ? typeof value === 'number' && Number.isInteger(value) :
+      type === 'number' ? typeof value === 'number' && Number.isFinite(value) : actual === type)) {
+    return [`${path}: type attendu ${type}, reçu ${actual}`];
+  }
+  if (type === 'object' && value && typeof value === 'object' && !Array.isArray(value)) {
+    const obj = value as Record<string, unknown>;
+    for (const key of (schema.required ?? []) as string[]) if (!(key in obj)) errors.push(`${path}.${key}: champ obligatoire absent`);
+    const props = (schema.properties ?? {}) as Record<string, Record<string, any>>;
+    for (const [key, child] of Object.entries(props)) if (key in obj) errors.push(...validateAgainstSchema(obj[key], child, `${path}.${key}`));
+    if (schema.additionalProperties === false) for (const key of Object.keys(obj)) if (!(key in props)) errors.push(`${path}.${key}: champ non autorisé`);
+  }
+  if (type === 'array' && Array.isArray(value) && schema.items) value.forEach((v, i) => errors.push(...validateAgainstSchema(v, schema.items, `${path}[${i}]`)));
+  if (type === 'string' && typeof value === 'string') {
+    if (schema.minLength !== undefined && value.length < schema.minLength) errors.push(`${path}: longueur minimale ${schema.minLength}`);
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) errors.push(`${path}: longueur maximale ${schema.maxLength}`);
+  }
+  if ((type === 'number' || type === 'integer') && typeof value === 'number') {
+    if (schema.minimum !== undefined && value < schema.minimum) errors.push(`${path}: valeur inférieure au minimum`);
+    if (schema.maximum !== undefined && value > schema.maximum) errors.push(`${path}: valeur supérieure au maximum`);
+  }
+  return errors;
+}
+
+export function listTeams(db: DatabaseSync): AgentTeam[] {
+  return (db.prepare('SELECT * FROM agent_teams ORDER BY name COLLATE NOCASE').all() as any[]).map(toTeam);
+}
+export function getTeam(db: DatabaseSync, teamId: string): AgentTeam | null {
+  const r = db.prepare('SELECT * FROM agent_teams WHERE id=?').get(teamId); return r ? toTeam(r) : null;
+}
+export function listContracts(db: DatabaseSync): AgentContract[] {
+  return (db.prepare('SELECT * FROM agent_contracts ORDER BY name COLLATE NOCASE,version DESC').all() as any[]).map(toContract);
+}
+export function getContract(db: DatabaseSync, contractId: string): AgentContract | null {
+  const r = db.prepare('SELECT * FROM agent_contracts WHERE id=?').get(contractId); return r ? toContract(r) : null;
+}
+export function listRuns(db: DatabaseSync, limit = 50): AgentRun[] {
+  return (db.prepare('SELECT * FROM agent_runs ORDER BY created_at DESC LIMIT ?').all(Math.max(1, Math.min(100, limit))) as any[]).map(toRun);
+}
+export function getRun(db: DatabaseSync, runId: string): AgentRun | null {
+  const r = db.prepare('SELECT * FROM agent_runs WHERE id=?').get(runId); return r ? toRun(r) : null;
+}
+
+const safeToolNames = () => new Set(buildToolset('autonomous').map((t) => t.name));
+export function validateTeamInput(body: any): string | Omit<AgentTeam, 'createdAt' | 'updatedAt'> {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return 'Corps de requête invalide.';
+  if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 60) return 'name : 1 à 60 caractères.';
+  if (typeof body.description !== 'string' || body.description.length > 2000) return 'description : 2 000 caractères maximum.';
+  if (!Array.isArray(body.members) || body.members.length < 1 || body.members.length > MAX_TEAM_MEMBERS) return `members : 1 à ${MAX_TEAM_MEMBERS} agents requis.`;
+  if (!Array.isArray(body.allowedTools) || !body.allowedTools.every((x: unknown) => typeof x === 'string' && safeToolNames().has(x))) return 'allowedTools contient un outil inconnu ou non autorisé en mode autonome.';
+  const seen = new Set<string>();
+  const members: AgentMember[] = [];
+  for (const m of body.members) {
+    if (!m || typeof m !== 'object' || typeof m.name !== 'string' || !m.name.trim() || m.name.length > 60 ||
+      typeof m.role !== 'string' || !m.role.trim() || m.role.length > 80 ||
+      typeof m.instructions !== 'string' || !m.instructions.trim() || m.instructions.length > MAX_INSTRUCTIONS)
+      return 'Chaque agent doit avoir un nom, un rôle et des consignes valides.';
+    const memberId = typeof m.id === 'string' && m.id.trim() ? m.id : id();
+    if (seen.has(memberId)) return 'Les identifiants des agents doivent être uniques.';
+    seen.add(memberId);
+    if (!Array.isArray(m.tools) || !m.tools.every((x: unknown) => typeof x === 'string' && safeToolNames().has(x) && body.allowedTools.includes(x)))
+      return 'Les outils de chaque agent doivent appartenir à la liste autorisée de son équipe.';
+    for (const key of ['inputContractId', 'outputContractId']) if (m[key] !== null && m[key] !== undefined && (typeof m[key] !== 'string' || !m[key].trim())) return `${key} invalide.`;
+    members.push({ id: memberId, name: m.name.trim(), role: m.role.trim(), instructions: m.instructions,
+      model: typeof m.model === 'string' && m.model.trim() ? m.model.trim() : null, tools: [...new Set(m.tools)],
+      inputContractId: m.inputContractId ?? null, outputContractId: m.outputContractId ?? null });
+  }
+  return { id: '', name: body.name.trim(), description: body.description, allowedTools: [...new Set(body.allowedTools)], members };
+}
+
+export function saveTeam(db: DatabaseSync, team: Omit<AgentTeam, 'createdAt' | 'updatedAt'>): AgentTeam {
+  const now = nowIso();
+  if (team.id) db.prepare('UPDATE agent_teams SET name=?,description=?,members_json=?,allowed_tools_json=?,updated_at=? WHERE id=?')
+    .run(team.name, team.description, JSON.stringify(team.members), JSON.stringify(team.allowedTools), now, team.id);
+  else {
+    team = { ...team, id: id() };
+    db.prepare('INSERT INTO agent_teams (id,name,description,members_json,allowed_tools_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)')
+      .run(team.id, team.name, team.description, JSON.stringify(team.members), JSON.stringify(team.allowedTools), now, now);
+  }
+  return getTeam(db, team.id)!;
+}
+
+export function createContract(db: DatabaseSync, name: string, schema: Record<string, unknown>): AgentContract {
+  const version = Number((db.prepare('SELECT MAX(version) AS v FROM agent_contracts WHERE name=? COLLATE NOCASE').get(name) as any)?.v ?? 0) + 1;
+  const contract = { id: id(), name, version, schema, createdAt: nowIso() };
+  db.prepare('INSERT INTO agent_contracts (id,name,version,schema_json,created_at) VALUES (?,?,?,?,?)')
+    .run(contract.id, contract.name, contract.version, JSON.stringify(schema), contract.createdAt);
+  return contract;
+}
+
+function makePlan(team: AgentTeam, task: string, rounds: number) {
+  return { version: 1, teamId: team.id, teamName: team.name, task,
+    rounds, maxMembers: team.members.length,
+    steps: team.members.map((m, index) => ({ order: index + 1, memberId: m.id, agent: m.name, role: m.role,
+      model: m.model ?? 'defaultModel', tools: m.tools, inputContractId: m.inputContractId, outputContractId: m.outputContractId })),
+    arbitration: rounds > 1 ? { rounds, policy: 'arguments, counterarguments, points of agreement and unresolved disagreement' } : null,
+    effects: 'Aucune action externe n’est lancée pendant la simulation. Les outils proposés sont limités à la liste autonome autorisée et seront appelés uniquement pendant l’exécution confirmée.' };
+}
+const hashPlan = (plan: unknown) => createHash('sha256').update(JSON.stringify(plan)).digest('hex');
+
+export function simulateRun(db: DatabaseSync, input: { teamId: string; task: string; priority: number; rounds: number }): AgentRun | string {
+  const team = getTeam(db, input.teamId); if (!team) return 'Équipe introuvable.';
+  if (typeof input.task !== 'string' || !input.task.trim() || input.task.length > MAX_TASK) return `task : 1 à ${MAX_TASK} caractères.`;
+  if (!Number.isInteger(input.priority) || input.priority < 0 || input.priority > 3) return 'priority : entier de 0 à 3.';
+  if (!Number.isInteger(input.rounds) || input.rounds < 1 || input.rounds > 3) return 'rounds : entier de 1 à 3.';
+  for (const member of team.members) if (member.inputContractId) {
+    const contract = getContract(db, member.inputContractId); if (!contract) return `Contrat d’entrée introuvable pour ${member.name}.`;
+    const errors = validateAgainstSchema({ task: input.task.trim() }, contract.schema as Record<string, any>);
+    if (errors.length) return `Contrat d’entrée de ${member.name} invalide : ${errors.join('; ')}`;
+  }
+  const plan = makePlan(team, input.task.trim(), input.rounds);
+  const approvalHash = hashPlan(plan);
+  const runId = id(), createdAt = nowIso();
+  db.prepare(`INSERT INTO agent_runs (id,team_id,task,priority,status,rounds,plan_json,approval_hash,created_at)
+    VALUES (?,?,?,?, 'simulated',?,?,?,?)`).run(runId, team.id, input.task.trim(), input.priority, input.rounds, JSON.stringify(plan), approvalHash, createdAt);
+  return getRun(db, runId)!;
+}
+
+export function approveRun(db: DatabaseSync, runId: string, approvalHash: string): AgentRun | string {
+  const run = getRun(db, runId); if (!run) return 'Exécution introuvable.';
+  if (run.status !== 'simulated') return 'Cette simulation n’est plus en attente de confirmation.';
+  if (typeof approvalHash !== 'string' || approvalHash !== run.approvalHash || hashPlan(run.plan) !== run.approvalHash) return 'Le plan a changé : une nouvelle simulation est requise.';
+  db.prepare("UPDATE agent_runs SET status='queued' WHERE id=? AND status='simulated'").run(runId);
+  return getRun(db, runId)!;
+}
+
+export function cancelRun(db: DatabaseSync, runId: string): AgentRun | null {
+  db.prepare("UPDATE agent_runs SET status='cancelled',finished_at=? WHERE id=? AND status IN ('simulated','queued')").run(nowIso(), runId);
+  return getRun(db, runId);
+}
+
+async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string }, run: AgentRun): Promise<void> {
+  const { db, client, bus, workspaceDir } = deps;
+  const team = getTeam(db, run.teamId); if (!team) throw new Error('Équipe supprimée.');
+  const safeTools = buildToolset('autonomous');
+  const outputs: { member: AgentMember; conversationId: string; output: string; critiques: string[] }[] = [];
+  const memberInsert = db.prepare('INSERT INTO agent_run_members (run_id,member_id,member_name,role,conversation_id) VALUES (?,?,?,?,?)');
+  for (const member of team.members) {
+    const model = member.model ?? getSettings(db).defaultModel;
+    const conv = createConversation(db, { kind: 'job', model, title: `[${team.name}] ${member.name}` });
+    memberInsert.run(run.id, member.id, member.name, member.role, conv.id);
+    addMessage(db, { conversationId: conv.id, role: 'user', content: `Mission de l’équipe « ${team.name} » : ${run.task}\n\nTon rôle : ${member.role}.\nConsignes :\n${member.instructions}\n\nTravaille uniquement dans ton périmètre. Distingue faits, hypothèses et incertitudes. N’invente pas de sources ni de vérifications.` });
+    const allowed = new Set(team.allowedTools.filter((name) => member.tools.includes(name)));
+    const tools = safeTools.filter((tool) => allowed.has(tool.name));
+    const ctx: ToolCtx = { db, client, mode: 'autonomous', conversationId: conv.id, bus, workspaceDir, now: () => new Date() };
+    const status = await runAgent({ db, client, conversationId: conv.id, model, tools, ctx, persona: member.instructions, onEvent: () => {} });
+    if (status === 'aborted') throw new Error(`Agent ${member.name} interrompu.`);
+    const last = getMessages(db, conv.id).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim());
+    const output = (last?.content as string | undefined) ?? '';
+    if (!output) throw new Error(`Agent ${member.name} n’a produit aucun résultat.`);
+    if (member.outputContractId) {
+      const contract = getContract(db, member.outputContractId); if (!contract) throw new Error(`Contrat de sortie introuvable pour ${member.name}.`);
+      let value: unknown; try { value = JSON.parse(output); } catch { throw new Error(`Sortie de ${member.name} : JSON invalide.`); }
+      const errors = validateAgainstSchema(value, contract.schema as Record<string, any>);
+      if (errors.length) throw new Error(`Sortie de ${member.name} non conforme : ${errors.join('; ')}`);
+    }
+    outputs.push({ member, conversationId: conv.id, output, critiques: [] });
+    db.prepare('UPDATE agent_run_members SET output=?,contract_valid=? WHERE run_id=? AND member_id=?')
+      .run(output, member.outputContractId ? 1 : null, run.id, member.id);
+  }
+
+  for (let round = 2; round <= run.rounds; round++) {
+    const peerWork = outputs.map((o) => `Agent ${o.member.name} (${o.member.role}) :\n${o.output}`).join('\n\n');
+    for (const item of outputs) {
+      const convId = item.conversationId;
+      addMessage(db, { conversationId: convId, role: 'user', content: `Tour d’arbitrage ${round}/${run.rounds}. Examine de manière critique les contributions ci-dessous, y compris la tienne. Identifie les preuves, hypothèses, erreurs possibles, accords et désaccords. Ne transforme jamais un consensus en preuve.\n\n${peerWork}` });
+      const model = item.member.model ?? getSettings(db).defaultModel;
+      const allowed = new Set(team.allowedTools.filter((name) => item.member.tools.includes(name)));
+      await runAgent({ db, client, conversationId: convId, model, tools: safeTools.filter((tool) => allowed.has(tool.name)),
+        ctx: { db, client, mode: 'autonomous', conversationId: convId, bus, workspaceDir, now: () => new Date() },
+        persona: item.member.instructions, onEvent: () => {} });
+      const latest = getMessages(db, convId).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim());
+      const critique = (latest?.content as string | undefined) ?? '';
+      item.critiques.push(critique);
+      item.output = critique || item.output;
+      db.prepare('UPDATE agent_run_members SET output=?,critique=? WHERE run_id=? AND member_id=?')
+        .run(item.output, critique, run.id, item.member.id);
+    }
+  }
+
+  const model = getSettings(db).defaultModel;
+  const synthesis = await client.complete({ model, messages: [
+    { role: 'system', content: 'Tu es le coordinateur d’une équipe d’agents. Produis une synthèse en français, structurée en conclusion, points d’accord, désaccords non résolus, preuves disponibles, hypothèses et limites. Ne présente jamais un consensus comme une preuve.' },
+    { role: 'user', content: `Mission : ${run.task}\n\nContributions :\n${outputs.map((o) => `### ${o.member.name} — ${o.member.role}\n${o.output}`).join('\n\n')}` },
+  ] });
+  recordUsage(db, { conversationId: null, model, ...synthesis.usage });
+  const result = { synthesis: synthesis.content, agents: outputs.map((o) => ({ memberId: o.member.id, name: o.member.name,
+    role: o.member.role, conversationId: o.conversationId, output: o.output, critiques: o.critiques })) };
+  db.prepare("UPDATE agent_runs SET status='completed',result_json=?,finished_at=? WHERE id=?")
+    .run(JSON.stringify(result), nowIso(), run.id);
+}
+
+export type AgentQueueDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string };
+export function startAgentQueue(deps: AgentQueueDeps): () => void {
+  // A process crash cannot leave a permanently running item. Queued work survives and can resume.
+  deps.db.prepare("UPDATE agent_runs SET status='failed',error='Interruption du serveur pendant l’exécution.',finished_at=? WHERE status='running'").run(nowIso());
+  let busy = false, stopped = false;
+  const tick = async () => {
+    if (busy || stopped) return;
+    busy = true;
+    try {
+      const row = deps.db.prepare(`SELECT * FROM agent_runs WHERE status='queued'
+        ORDER BY MIN(6, priority + CAST((julianday('now') - julianday(created_at)) * 144 AS INTEGER)) DESC, created_at, id LIMIT 1`).get() as any;
+      if (!row) return;
+      const claimed = deps.db.prepare("UPDATE agent_runs SET status='running',started_at=? WHERE id=? AND status='queued'").run(nowIso(), row.id);
+      if (!claimed.changes) return;
+      const run = getRun(deps.db, row.id)!;
+      try { await executeRun(deps, run); }
+      catch (e) {
+        deps.db.prepare("UPDATE agent_runs SET status='failed',error=?,finished_at=? WHERE id=?")
+          .run((e instanceof Error ? e.message : String(e)).slice(0, 2000), nowIso(), run.id);
+      }
+    } finally { busy = false; }
+  };
+  const timer = setInterval(() => { void tick(); }, 1000);
+  void tick();
+  return () => { stopped = true; clearInterval(timer); };
+}
