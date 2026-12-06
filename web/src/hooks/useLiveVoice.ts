@@ -126,13 +126,19 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
     const startedAt = performance.now();
     const log = (event: string, details: Record<string, unknown> = {}) => {
       // Never log credentials, audio payloads, transcripts, prompts or tool arguments.
-      console.info('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      console.info('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs, event, ...details });
+      window.marionDiagnostics?.write({ diagnosticId, elapsedMs, event, details });
     };
     const warn = (event: string, details: Record<string, unknown> = {}) => {
-      console.warn('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      console.warn('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs, event, ...details });
+      window.marionDiagnostics?.write({ diagnosticId, elapsedMs, event, details });
     };
     const errorLog = (event: string, details: Record<string, unknown> = {}) => {
-      console.error('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      console.error('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs, event, ...details });
+      window.marionDiagnostics?.write({ diagnosticId, elapsedMs, event, details });
     };
     log('session.start');
     try {
@@ -256,6 +262,20 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
           });
         }
         const content = msg.serverContent;
+        if (content?.modelTurn?.parts) {
+          log('gemini.model_turn.parts', {
+            partCount: content.modelTurn.parts.length,
+            parts: content.modelTurn.parts.map((part: any) => ({
+              keys: Object.keys(part),
+              textLength: typeof part.text === 'string' ? part.text.length : null,
+              functionCall: part.functionCall ? {
+                name: typeof part.functionCall.name === 'string' ? part.functionCall.name : 'unknown',
+                argumentKeys: part.functionCall.args && typeof part.functionCall.args === 'object' ? Object.keys(part.functionCall.args) : [],
+              } : null,
+              inlineData: part.inlineData ? { mimeType: part.inlineData.mimeType ?? null, dataLength: typeof part.inlineData.data === 'string' ? part.inlineData.data.length : null } : null,
+            })),
+          });
+        }
         if (content?.interrupted) {
           for (const source of sources.current) { try { source.stop(); } catch {} }
           sources.current.clear(); playAt.current = audio.current?.currentTime ?? 0; setStatus('listening');
