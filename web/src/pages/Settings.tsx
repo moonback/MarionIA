@@ -131,10 +131,22 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
   const [dirty, setDirty] = useState(false);
   const [version, setVersion] = useState(0);
   const [capRaw, setCapRaw] = useState('');
-  const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
+  const [tools, setTools] = useState<{ name: string; description: string; confirm?: boolean; autonomous?: boolean }[]>([]);
   const [active, setActive] = useState<string>(SECTIONS[0][0]);
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
-  useEffect(() => { api.listTools().then(setTools).catch(() => {}); }, []);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let alive = true;
+    const load = () => api.listTools().then((items) => {
+      if (!alive) return;
+      setTools(items);
+      return api.getMcpStatus().then((status) => {
+        if (alive && status.some((server) => server.status === 'connecting')) timer = setTimeout(load, 1500);
+      });
+    }).catch(() => {});
+    load();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [version]);
   if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
 
   const touch = () => { setSaved(false); setDirty(true); };
@@ -313,16 +325,23 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
 
           <Section id="settings-integrations" title="Outils et intégrations" intro="Les outils qui demandent ton accord et les serveurs MCP connectés.">
             <fieldset className="confirm-tools">
-              <legend>Demander avant d'agir</legend>
-              <p>Dans une conversation, Marion attend ton accord avant d'utiliser ces outils. Les tâches planifiées n'ont de toute façon pas accès aux outils d'écriture et de planification.</p>
-              {tools.map((t) => (
-                <label key={t.name}>
-                  <input type="checkbox" checked={s.confirmTools.includes(t.name)}
-                    onChange={(e) => set('confirmTools', e.target.checked ? [...s.confirmTools, t.name] : s.confirmTools.filter((n) => n !== t.name))} />
-                  <span><code>{t.name}</code><small>{t.description}</small></span>
-                </label>
-              ))}
-              {err('confirmTools')}
+              <legend>Autorisations des outils</legend>
+              <p>Choisis le comportement de chaque outil. « Automatique » ignore la demande de confirmation, y compris pour les actions sensibles. « Interdit » bloque toujours l'exécution. Les tâches planifiées restent limitées aux outils déclarés sûrs pour le mode autonome.</p>
+              {tools.map((t) => {
+                const mode = s.toolApprovalModes[t.name] ?? (t.confirm || s.confirmTools.includes(t.name) ? 'ask' : 'auto');
+                return (
+                  <label key={t.name}>
+                    <span><code>{t.name}</code><small>{t.description}</small></span>
+                    <select aria-label={`Autorisation pour ${t.name}`} value={mode}
+                      onChange={(e) => set('toolApprovalModes', { ...s.toolApprovalModes, [t.name]: e.target.value as 'ask' | 'auto' | 'deny' })}>
+                      <option value="ask">Toujours demander</option>
+                      <option value="auto">Accepter automatiquement</option>
+                      <option value="deny">Interdire</option>
+                    </select>
+                  </label>
+                );
+              })}
+              {err('toolApprovalModes')}
             </fieldset>
             <McpServers value={s.mcpServers} onChange={(v) => set('mcpServers', v)} version={version} />
             {err('mcpServers')}

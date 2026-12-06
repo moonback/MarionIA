@@ -97,7 +97,11 @@ export async function runAgent(o: {
       onEvent({ type: 'tool_call', id: call.id, name, args: args ?? call.function.arguments });
       const tool = tools.find((t) => t.name === name);
       let refused = false;
-      if (tool && args !== undefined && o.approve && (tool.confirm || settings.confirmTools.includes(name))) {
+      const configuredMode = settings.toolApprovalModes[name];
+      const approvalMode = configuredMode ?? (tool?.confirm || settings.confirmTools.includes(name) ? 'ask' : 'auto');
+      if (tool && approvalMode === 'deny') {
+        refused = true;
+      } else if (tool && args !== undefined && approvalMode === 'ask' && o.ctx.mode === 'interactive' && o.approve) {
         onEvent({ type: 'approval', id: call.id, name });
         refused = !(await o.approve({ id: call.id, name, args }));
       }

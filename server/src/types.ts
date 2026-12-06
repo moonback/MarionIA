@@ -14,6 +14,8 @@ export type Settings = {
   modelMonthlyCaps: ModelCap[];
   /** Tools that wait for the user's approval in a conversation (scheduled runs have no one to ask). */
   confirmTools: string[];
+  /** Per-tool execution policy: ask for approval, execute automatically, or block. Missing entries retain legacy defaults. */
+  toolApprovalModes: Record<string, 'ask' | 'auto' | 'deny'>;
   /** MCP servers launched over stdio; their tools are offered in conversations only. */
   mcpServers: McpServerConfig[];
   /** Tools never offered to the model (built-in names or mcp__server__tool). */
@@ -67,6 +69,7 @@ export const DEFAULT_SETTINGS: Settings = {
   monthlyCostCap: 0,
   modelMonthlyCaps: [],
   confirmTools: ['file_write', 'schedule_job', 'update_job', 'cancel_job', 'forget'],
+  toolApprovalModes: {},
   mcpServers: [],
   disabledTools: [],
   liveVoiceModel: 'gemini-3.8-live',
