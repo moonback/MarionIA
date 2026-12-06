@@ -6,6 +6,7 @@ import type { LlmClient } from './types.ts';
 import type { McpManager } from './mcp.ts';
 import type { TelegramService } from './telegram/index.ts';
 import type { BrowserManager } from './browser/browserManager.ts';
+import type { UpdateService } from './update.ts';
 import { register as chat } from './routes/chat.ts';
 import { register as conversations } from './routes/conversations.ts';
 import { register as memories } from './routes/memories.ts';
@@ -25,8 +26,9 @@ import { register as voice } from './routes/voice.ts';
 import { register as telegram } from './routes/telegram.ts';
 import { register as knowledge } from './routes/knowledge.ts';
 import { register as browser } from './routes/browser.ts';
+import { register as update } from './routes/update.ts';
 
-export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager };
+export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager; update?: UpdateService };
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const localHostname = (v: string, isUrl: boolean): boolean => {
@@ -42,7 +44,7 @@ export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger
     if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
       return reply.code(403).send({ error: 'Forbidden' });
   });
-  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser]) register(app, deps);
+  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser, update]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?');

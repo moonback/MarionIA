@@ -17,6 +17,7 @@ import type { TelegramStatus } from '../../server/src/telegram/index.ts';
 import type { TelegramChat } from '../../server/src/types.ts';
 import type { Dashboard } from '../../server/src/routes/dashboard.ts';
 import type { ActivityRow } from '../../server/src/activity.ts';
+import type { UpdateInfo } from '../../server/src/update.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -64,6 +65,9 @@ export const addMemory = (content: string, tags: string, personaId: number | nul
 export const setMemoryPersona = (id: number, personaId: number | null) => fetch(`/api/memories/${id}`, send('PATCH', { personaId })).then((r) => json<Memory>(r));
 export const suggestMemories = (conversationId: string) => fetch(`/api/conversations/${conversationId}/memory-suggestions`, send('POST')).then((r) => json<{ facts: string[] }>(r));
 export const deleteMemory = (id: number) => fetch(`/api/memories/${id}`, send('DELETE')).then((r) => json<void>(r));
+export const getUpdate = (force = false) => fetch(`/api/update${force ? '?force=1' : ''}`).then((r) => json<UpdateInfo>(r));
+export const downloadUpdate = () => fetch('/api/update/download', send('POST')).then((r) => json<unknown>(r));
+export const restartForUpdate = () => fetch('/api/update/restart', send('POST')).then((r) => json<unknown>(r));
 export const listTasks = (includeDone: boolean) => fetch('/api/tasks' + (includeDone ? '?includeDone=1' : '')).then((r) => json<Task[]>(r));
 export const addTask = (title: string, dueAt: string | null) => fetch('/api/tasks', send('POST', { title, dueAt })).then((r) => json<Task>(r));
 export const setTaskDone = (id: number, done: boolean) => fetch(`/api/tasks/${id}`, send('PATCH', { done })).then((r) => json<Task>(r));

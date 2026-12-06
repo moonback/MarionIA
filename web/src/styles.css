@@ -874,6 +874,15 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .theme-swatch.light { background: #ffffff; }
 .theme-swatch.dark { background: #1f1f21; }
 .theme-swatch.auto { background: linear-gradient(135deg, #ffffff 50%, #1f1f21 50%); }
+/* Updates: installed and latest versions, status, actions, release notes */
+.update-panel { display: flex; flex-direction: column; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.update-versions { display: flex; flex-wrap: wrap; gap: 10px 36px; }
+.update-versions > div { display: flex; flex-direction: column; gap: 4px; }
+.update-versions code { font-family: var(--mono); font-size: 13px; }
+.update-status { margin: 0; color: var(--muted); font-size: 13px; }
+.update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.update-notes { margin: 8px 0 0; max-height: 240px; overflow: auto; white-space: pre-wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font: inherit; font-size: 12.5px; line-height: 1.5; }
+.update-checked { color: var(--faint); font-size: 12px; }
 :root[data-theme=dark] .settings-section { background: color-mix(in srgb, var(--panel) 70%, var(--bg)); }
 .settings-section-head { padding: 18px 0 14px; border-bottom: 1px solid var(--line); }
 .settings-section-head h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }

@@ -109,7 +109,9 @@ app.whenReady().then(async () => {
   });
 
   const { startServer } = await import('../server/src/index.ts');
-  serverApp = await startServer({ browserHost });
+  // Mises à jour GitHub : seulement dans l'app installée (en développement, les réglages affichent un lien vers la release).
+  const updater = app.isPackaged ? (await import('./updater.mjs')).createUpdater() : undefined;
+  serverApp = await startServer({ browserHost, updater });
   await win.loadURL(serverUrl);
   win.on('closed', () => {
     ipcMain.removeAllListeners('marion-browser:set-bounds');

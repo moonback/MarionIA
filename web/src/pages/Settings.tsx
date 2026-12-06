@@ -4,6 +4,7 @@ import * as api from '../api.ts';
 import { cleanMcp, parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
 import { Backups } from '../components/Backups.tsx';
+import { UpdateSettings } from '../components/UpdateSettings.tsx';
 import { Knowledge } from '../components/Knowledge.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { McpServers } from '../components/McpServers.tsx';
@@ -21,6 +22,7 @@ const SECTIONS = [
   ['settings-knowledge', 'Base de connaissances'],
   ['settings-integrations', 'Outils et intégrations'],
   ['settings-backups', 'Sauvegardes'],
+  ['settings-update', 'Mise à jour'],
   ['settings-data', 'Données'],
 ] as const;
 /** Tabs whose controls are saved by the « Enregistrer » bar; the others apply immediately. */
@@ -335,6 +337,9 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
         </form>
         <Section id="settings-backups" title="Sauvegardes" intro="Crée, restaure ou supprime des sauvegardes. Ces actions s'appliquent tout de suite, sans passer par Enregistrer.">
           <Backups />
+        </Section>
+        <Section id="settings-update" title="Mise à jour" intro="Marion se met à jour depuis les releases publiées sur GitHub (moonback/MarionIA). Les mises à jour s'appliquent tout de suite, sans passer par Enregistrer.">
+          <UpdateSettings />
         </Section>
         <Section id="settings-data" title="Données" intro="Ces actions s'appliquent tout de suite, sans passer par Enregistrer.">
           <div className="setting-row">
