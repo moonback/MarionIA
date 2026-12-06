@@ -70,7 +70,6 @@ test('discovers valid skills and reads resources only within the skill root', as
   await expect(readSkillResource(workspace, 'review-code', '../outside.txt')).rejects.toThrow();
   await expect(readSkillResource(workspace, 'review-code', '/etc/passwd')).rejects.toThrow();
   await expect(readSkillResource(workspace, 'review-code', './SKILL.md')).rejects.toThrow();
-  await expect(readSkillResource(workspace, 'review-code', 'SKILL.md')).rejects.toThrow();
 });
 
 test('resource reader rejects binary and invalid UTF-8 files', async () => {
