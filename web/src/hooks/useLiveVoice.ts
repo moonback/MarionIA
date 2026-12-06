@@ -308,6 +308,13 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
           setStatus('listening');
         }
         if (msg.toolCall?.functionCalls?.length) {
+          log('gemini.tool_call.received', {
+            functionCallCount: msg.toolCall.functionCalls.length,
+            functionCalls: msg.toolCall.functionCalls.map((call: { id?: string; name?: string }) => ({
+              id: call.id ?? null,
+              name: call.name ?? 'unknown',
+            })),
+          });
           void (async () => {
             const utterance = inputTranscript.current.trim();
             inputTranscript.current = '';
@@ -334,7 +341,36 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
                 functionResponses.push({ id: call.id, name: call.name, response: { result: error } });
               }
             }
-            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+            if (ws.readyState === WebSocket.OPEN) {
+              const responseSummary = functionResponses.map((response) => ({
+                id: response.id ?? null,
+                name: response.name ?? 'unknown',
+              }));
+              log('tool_response.send.start', {
+                functionResponseCount: functionResponses.length,
+                functionResponses: responseSummary,
+              });
+              try {
+                ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+                log('tool_response.sent', {
+                  functionResponseCount: functionResponses.length,
+                  functionResponses: responseSummary,
+                  bufferedAmount: ws.bufferedAmount,
+                });
+              } catch (e) {
+                errorLog('tool_response.send.failed', {
+                  functionResponseCount: functionResponses.length,
+                  functionResponses: responseSummary,
+                  message: redactDiagnosticText(e instanceof Error ? e.message : String(e)),
+                  readyState: ws.readyState,
+                });
+              }
+            } else {
+              warn('tool_response.send.skipped', {
+                functionResponseCount: functionResponses.length,
+                readyState: ws.readyState,
+              });
+            }
           })();
         }
         if (msg.goAway) {
