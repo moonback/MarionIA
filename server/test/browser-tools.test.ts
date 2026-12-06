@@ -4,6 +4,7 @@ import { EventBus } from '../src/events.ts';
 import { BrowserManager } from '../src/browser/browserManager.ts';
 import type { BrowserHost, BrowserAction, BrowserActionResult, BrowserNavigationResult } from '../src/browser/types.ts';
 import { browserTools } from '../src/tools/browser.ts';
+import { buildToolset } from '../src/tools/index.ts';
 import { fakeClient } from './fakes.ts';
 
 class FakeBrowserHost implements BrowserHost {
@@ -56,6 +57,12 @@ test('registers the complete V1 browser toolset with closed JSON schemas', () =>
     'browser_click', 'browser_type', 'browser_press_key', 'browser_scroll', 'browser_back', 'browser_close_tab',
   ]);
   for (const tool of browserTools) expect(tool.parameters).toMatchObject({ additionalProperties: false });
+});
+
+test('only exposes browser tools to desktop conversations', () => {
+  expect(buildToolset('interactive').some((tool) => tool.name.startsWith('browser_'))).toBe(false);
+  expect(buildToolset('interactive', true).some((tool) => tool.name === 'browser_open')).toBe(true);
+  expect(buildToolset('autonomous', true).some((tool) => tool.name === 'browser_click')).toBe(false);
 });
 
 test('opens a page, lists tabs and returns a bounded page snapshot', async () => {
