@@ -95,7 +95,7 @@ app.whenReady().then(async () => {
 
   // Les liens externes s'ouvrent dans le navigateur système, jamais dans une fenêtre Electron.
   win.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (/^https?:\\/\\//i.test(target)) void shell.openExternal(target);
+    if (/^https?:\/\//i.test(target)) void shell.openExternal(target);
     return { action: 'deny' };
   });
 
