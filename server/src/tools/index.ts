@@ -9,12 +9,13 @@ import { planTools } from './plan.ts';
 import { telegramTools } from './telegram.ts';
 import { imageTools } from './image.ts';
 import { documentTools } from './documents.ts';
+import { browserTools } from './browser.ts';
 import { knowledgeTools } from '../knowledge.ts';
 
 // Later tasks push their tools here.
-export const registry: ToolDef[] = [...memoryTools, ...knowledgeTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools, ...telegramTools, ...imageTools, ...documentTools];
+export const registry: ToolDef[] = [...memoryTools, ...knowledgeTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools, ...telegramTools, ...imageTools, ...documentTools, ...browserTools];
 
-export function buildToolset(mode: 'interactive' | 'autonomous'): ToolDef[] {
-  const ready = registry.filter((t) => t.available?.() ?? true);
+export function buildToolset(mode: 'interactive' | 'autonomous', includeBrowser = false): ToolDef[] {
+  const ready = registry.filter((t) => (t.available?.() ?? true) && (includeBrowser || !t.name.startsWith('browser_')));
   return mode === 'autonomous' ? ready.filter((t) => t.autonomousSafe) : ready;
 }

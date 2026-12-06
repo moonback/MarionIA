@@ -18,7 +18,7 @@ import { Dialog } from './Dialog.tsx';
 import { KnowledgeDialog } from './KnowledgeDialog.tsx';
 import { IconBook, IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
-export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; reloadKey?: number }) {
+export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void; reloadKey?: number }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -164,7 +164,7 @@ export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: 
         {messages.map((m) => {
           const index = m.role === 'user' ? ++userIndex : -1;
           const turn = userIndex; // the exchange this message belongs to: what a branch from here keeps
-          return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)}
+          return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)} onOpenBrowser={onOpenBrowser}
             onEdit={index >= 0 && !busy && !liveActive && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined}
             onBranch={onBranch && turn >= 0 && !busy && !liveActive ? () => void api.branchConversation(id, turn).then(onBranch)
               .catch((e: Error) => setMessages((cur) => applyEvent(cur, { type: 'error', message: e.message }))) : undefined} />;

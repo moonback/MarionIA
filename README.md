@@ -45,7 +45,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 | **Accueil** | Tableau de bord : tâches du jour, prochaines exécutions, dépense du jour, suggestions. |
 | **Voix** | Conversation vocale en continu avec Gemini Live (interruptions, transcription des deux côtés). |
 | **Telegram** | Discuter depuis ton téléphone : appairage par code, approbations par boutons, photos, documents et messages vocaux. Aucun port ouvert. |
-| **Outils** | Recherche web, lecture de pages, génération d'images, notifications, serveurs **MCP**. Page de gestion et historique des appels. |
+| **Outils** | Recherche web simple et approfondie (`web_search`, `web_research`), lecture de pages, navigateur intégré Electron pilotable par Marion, génération d'images, notifications et serveurs **MCP**. Page de gestion et historique des appels. |
 | **Personnalisation** | Personas (ton, consignes, modèle, outils autorisés, mémoire propre), thème clair / sombre / automatique, lecture vocale réglable. |
 | **Coûts** | Plafond journalier, budgets mensuels global et par modèle (alertes à 50 / 80 / 100 %), estimation avant envoi, consommation par jour et par modèle, sauvegardes planifiées et restauration en un clic. |
 | **Plateformes** | Navigateur, application installable (PWA), application de bureau Electron, démarrage automatique sous Windows. |
@@ -205,7 +205,8 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 |---|---|
 | Documents | `document_create` (demande ton accord) |
 | Fichiers (`workspace/`) | `file_list`, `file_read`, `file_write` (demande ton accord), `file_propose` |
-| Web | `web_search`, `fetch_url` |
+| Web | `web_search`, `web_research` (recherches multi-requêtes et sources consultées), `fetch_url` |
+| Navigateur (Electron) | `browser_open`, `browser_search`, `browser_list_tabs`, `browser_switch_tab`, `browser_get_page`, `browser_click`, `browser_type`, `browser_press_key`, `browser_scroll`, `browser_back`, `browser_close_tab` |
 | Mémoire | `remember`, `recall` (mots-clés et sens), `forget` — limités aux souvenirs partagés et à ceux de la persona de la conversation |
 | Base de connaissances | `knowledge_search` |
 | Tâches | `task_add`, `task_list`, `task_update`, `task_complete` — chaque ajout, modification ou fin de tâche apparaît en clair dans la conversation |
@@ -214,7 +215,7 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 | Plan | `update_plan` |
 | Images | `generate_image` (modèle choisi dans **Réglages → Génération d'images**) |
 
-La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels. Pour des idées de demandes, vois les [20 exemples de tâches](docs/exemples-de-taches.md).
+La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels. Pour des idées de demandes, vois les [23 exemples de tâches](docs/exemples-de-taches.md).
 
 </details>
 
@@ -288,6 +289,7 @@ docs/        Plans et spécifications de conception
 
 ## Limites connues
 
+- Le navigateur intégré et ses outils de pilotage sont réservés à l'application de bureau Electron ; la PWA ne fournit pas le contrôle du navigateur.
 - Les conversations Telegram n'ont pas encore de résumé automatique.
 - La conversation vocale ne propose pas les outils soumis à approbation.
 

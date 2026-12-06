@@ -16,6 +16,7 @@ import { UsagePage } from './pages/Usage.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
 import { HomePage } from './pages/Home.tsx';
+import { BrowserPage } from './pages/Browser.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('home');
@@ -26,6 +27,8 @@ export function App() {
   const [chatReload, setChatReload] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   const [toast, setToast] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [browserTabToOpen, setBrowserTabToOpen] = useState<{ id: string; url: string; title: string } | null>(null);
+  const [browserPanelOpen, setBrowserPanelOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasNavOpen = useRef(false);
@@ -132,7 +135,7 @@ export function App() {
         onNew={() => guard(create())}
         onGoal={(g) => guard(api.createJob({ name: g.slice(0, 60), prompt: g, schedule: { type: 'once', at: new Date().toISOString() } }).then(() => setToast('Objectif lancé : le résultat arrivera par notification.')))}
         onSelect={(id) => { setActiveId(id); setPage('chat'); setNavOpen(false); }}
-        onPage={(p) => { setPage(p); setNavOpen(false); }}
+        onPage={(p) => { setPage(p); if (p !== 'browser') { setBrowserTabToOpen(null); setBrowserPanelOpen(false); } setNavOpen(false); }}
         onUpdate={(id, patch) => api.updateConversation(id, patch).then(refresh).then(() => {}, (e: Error) => setError(e.message))}
         onDelete={(id) => guard(api.deleteConversation(id).then(async () => {
           const list = await refresh();
@@ -176,8 +179,16 @@ export function App() {
         )}
         {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} />
           : page === 'chat'
-          ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
-              onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} />
+          ? activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
+              <div className="chat-browser-conversation">
+                <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
+                  onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} onOpenBrowser={(tab) => { setBrowserTabToOpen(tab); setBrowserPanelOpen(true); setNavOpen(false); }} />
+              </div>
+              {browserPanelOpen && <aside className="chat-browser-panel" aria-label="Navigateur intégré">
+                <BrowserPage initialTab={browserTabToOpen} onClose={() => { setBrowserPanelOpen(false); setBrowserTabToOpen(null); }} />
+              </aside>}
+            </div>
+          : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />
@@ -197,5 +208,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  home: 'Accueil', chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
 };

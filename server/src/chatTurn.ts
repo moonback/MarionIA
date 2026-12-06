@@ -11,8 +11,8 @@ export const textOf = (c: string | ContentPart[]): string =>
   typeof c === 'string' ? c : c.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
 
 /** Built-in interactive tools plus MCP tools, narrowed to the persona's allowed list. */
-export const toolsFor = (mcp: McpManager | undefined, persona: Persona | null): ToolDef[] =>
-  allowedTools([...buildToolset('interactive'), ...(mcp?.tools() ?? [])], persona);
+export const toolsFor = (mcp: McpManager | undefined, persona: Persona | null, includeBrowser = false): ToolDef[] =>
+  allowedTools([...buildToolset('interactive', includeBrowser), ...(mcp?.tools() ?? [])], persona);
 
 /** Names the conversation after its first exchange; null when the model gives nothing (failures are the caller's to ignore). */
 export async function generateTitle(db: DatabaseSync, client: LlmClient, conversationId: string): Promise<string | null> {
