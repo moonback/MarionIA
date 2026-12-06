@@ -83,7 +83,7 @@ export class BrowserManager {
       if (typeof update.title === 'string') tab.title = update.title;
       if (update.status) tab.status = update.status;
       if (typeof update.error === 'string') tab.error = update.error;
-      else if (update.status === 'ready') tab.error = undefined;
+      else if (update.status === 'ready' || update.status === 'loading') tab.error = undefined;
       tab.updatedAt = this.now().toISOString();
       return;
     }
