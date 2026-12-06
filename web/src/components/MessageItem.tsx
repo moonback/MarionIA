@@ -89,7 +89,7 @@ function BranchButton({ onBranch }: { onBranch(): void }) {
   </button>;
 }
 
-export function MessageItem({ m, onEdit, onDecide, onBranch }: { m: UiMessage; onEdit?(text: string): void; onDecide?(callId: string, approved: boolean): Promise<unknown>; onBranch?(): void }) {
+export function MessageItem({ m, onEdit, onDecide, onBranch, onOpenBrowser }: { m: UiMessage; onEdit?(text: string): void; onDecide?(callId: string, approved: boolean): Promise<unknown>; onBranch?(): void; onOpenBrowser?(tabId: string): void }) {
   const [editing, setEditing] = useState(false);
   const parts = typeof m.content === 'string' ? [] : m.content;
   const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' && !parseFileBlock(p.text) ? p.text : '')).filter(Boolean).join('\n');
@@ -109,7 +109,7 @@ export function MessageItem({ m, onEdit, onDecide, onBranch }: { m: UiMessage; o
         const task = taskChange(t); // a task Marion added, changed or completed: one readable line instead of the raw tool card
         if (task) return <TaskLine key={t.id} change={task} />;
         const job = jobChange(t); // same for a scheduled run Marion created or cancelled
-        return job ? <JobLine key={t.id} change={job} /> : <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} />;
+        return job ? <JobLine key={t.id} change={job} /> : <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} onOpenBrowser={onOpenBrowser} />;
       })}
       {m.role === 'user'
         ? <div className="bubble-wrap">
