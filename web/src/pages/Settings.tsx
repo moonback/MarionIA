@@ -134,7 +134,19 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
   const [tools, setTools] = useState<{ name: string; description: string; confirm?: boolean; autonomous?: boolean }[]>([]);
   const [active, setActive] = useState<string>(SECTIONS[0][0]);
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
-  useEffect(() => { api.listTools().then(setTools).catch(() => {}); }, []);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let alive = true;
+    const load = () => api.listTools().then((items) => {
+      if (!alive) return;
+      setTools(items);
+      return api.getMcpStatus().then((status) => {
+        if (alive && status.some((server) => server.status === 'connecting')) timer = setTimeout(load, 1500);
+      });
+    }).catch(() => {});
+    load();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [version]);
   if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
 
   const touch = () => { setSaved(false); setDirty(true); };
