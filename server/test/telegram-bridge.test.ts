@@ -4,7 +4,7 @@ import { EventBus } from '../src/events.ts';
 import { getConversation, getMessages } from '../src/conversations.ts';
 import { createBridge } from '../src/telegram/bridge.ts';
 import { Pairing } from '../src/telegram/pairing.ts';
-import type { ChatRequest, LlmClient, TurnResult } from '../src/types.ts';
+import { DEFAULT_SETTINGS, type ChatRequest, type LlmClient, type TurnResult } from '../src/types.ts';
 import { fakeClient } from './fakes.ts';
 import { fakeTelegram, textUpdate } from './telegramFakes.ts';
 
@@ -58,7 +58,7 @@ test('replies with the model answer in a linked telegram conversation', async ()
   await bridge.handle(textUpdate(ME, 'Salut Marion'));
   const id = link()!;
   const conv = getConversation(db, id)!;
-  expect(conv).toMatchObject({ channel: 'telegram', kind: 'chat', title: 'Salutations', model: 'anthropic/claude-sonnet-5.5' });
+  expect(conv).toMatchObject({ channel: 'telegram', kind: 'chat', title: 'Salutations', model: DEFAULT_SETTINGS.defaultModel });
   expect(getMessages(db, id).map((m) => [m.role, m.content])).toEqual([['user', 'Salut Marion'], ['assistant', 'Bonjour **Marie**']]);
   expect(tg.screen()).toEqual(['Bonjour <b>Marie</b>']);
   expect(tg.sent.some((s) => s.method === 'sendChatAction')).toBe(true);

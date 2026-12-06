@@ -84,7 +84,8 @@ test('API: mcpServers is validated strictly, saving starts the servers, /api/mcp
     [{ ...server(), command: ' ' }], [{ ...server(), args: [1] }], [{ ...server(), env: ['PAS DE SIGNE'] }], [{ ...server(), enabled: 'oui' }],
   ]) expect((await put(bad)).statusCode, JSON.stringify(bad)).toBe(400);
   expect((await put([server()])).statusCode).toBe(200);
-  await vi.waitFor(async () => expect((await app.inject('/api/mcp')).json()[0].status).toBe('ready'));
+  // Starting a child process can exceed vi.waitFor's default 1 s when the machine is busy (full test run, CI).
+  await vi.waitFor(async () => expect((await app.inject('/api/mcp')).json()[0].status).toBe('ready'), { timeout: 15_000 });
   expect((await put([])).statusCode).toBe(200);
   await vi.waitFor(async () => expect((await app.inject('/api/mcp')).json()).toEqual([]));
   db.close();

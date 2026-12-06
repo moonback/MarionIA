@@ -3,7 +3,7 @@ name: UI checks
 on:
   push:
     branches:
-      - feat/ui-ux-complete-redesign
+      - main
   pull_request:
     branches:
       - main
@@ -11,18 +11,28 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ui-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Marion runs on Node 24 (README): node:sqlite and native TypeScript execution.
+          node-version: 24
+          cache: npm
       - name: Install dependencies
-        run: npm install
+        # Electron's binary is only needed for the desktop build, not for the tests.
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: npm ci
       - name: Run tests
         run: npm test
       - name: Build production bundle

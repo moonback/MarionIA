@@ -5,7 +5,7 @@ import { EventBus } from '../src/events.ts';
 import { createConversation, getConversation, getMessages } from '../src/conversations.ts';
 import { createBridge } from '../src/telegram/bridge.ts';
 import { Pairing } from '../src/telegram/pairing.ts';
-import type { ChatRequest, ContentPart, LlmClient, ModelInfo } from '../src/types.ts';
+import { DEFAULT_SETTINGS, type ChatRequest, type ContentPart, type LlmClient, type ModelInfo } from '../src/types.ts';
 import { fakeClient } from './fakes.ts';
 import { callbackUpdate, fakeTelegram, textUpdate } from './telegramFakes.ts';
 
@@ -26,7 +26,7 @@ function client(o: { vision?: boolean; transcript?: string; turns?: number } = {
   const completes: ChatRequest[] = [];
   return Object.assign(c, {
     completes,
-    async listModels() { return [model('anthropic/claude-sonnet-5.5', o.vision ?? true)]; },
+    async listModels() { return [model(DEFAULT_SETTINGS.defaultModel, o.vision ?? true)]; }, // the conversation's model must be listed to know it can see images
     async complete(req: ChatRequest) { completes.push(req); return { content: o.transcript ?? '', annotations: [], usage: { promptTokens: 1, completionTokens: 1, cost: 0.01 } }; },
   }) satisfies LlmClient;
 }

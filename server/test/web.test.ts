@@ -3,6 +3,7 @@ import dns from 'node:dns';
 import { openDb } from '../src/db.ts';
 import { fetchUrlTool, htmlToText, isPrivateHost, webSearchTool } from '../src/tools/web.ts';
 import { buildToolset } from '../src/tools/index.ts';
+import { DEFAULT_SETTINGS } from '../src/types.ts';
 
 let db: ReturnType<typeof openDb>;
 let fetchSpy: ReturnType<typeof vi.spyOn>;
@@ -108,7 +109,7 @@ test('web_search maps url_citation annotations to sources and records usage', as
   };
   const r: any = await webSearchTool.run({ query: 'météo' }, { db, client, conversationId: null } as any);
   expect(r).toEqual({ answer: 'Réponse', sources: [{ title: 'A', url: 'https://a.example' }] });
-  expect(requests[0]).toMatchObject({ model: 'anthropic/claude-haiku-5.5', plugins: [{ id: 'web', max_results: 5 }], messages: [{ role: 'user', content: 'météo' }] });
+  expect(requests[0]).toMatchObject({ model: DEFAULT_SETTINGS.utilityModel, plugins: [{ id: 'web', max_results: 5 }], messages: [{ role: 'user', content: 'météo' }] });
   expect(db.prepare('SELECT cost FROM usage').get()).toEqual({ cost: 0.002 });
   expect(buildToolset('autonomous').map((t) => t.name)).toEqual(expect.arrayContaining(['web_search', 'fetch_url']));
 });

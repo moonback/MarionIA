@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { MIGRATIONS, openDb, migrate, getSettings, setSettings, recordUsage, getCostSince } from '../src/db.ts';
+import { DEFAULT_SETTINGS } from '../src/types.ts';
 
 test('migrations create tables and are idempotent', () => {
   const db = openDb(':memory:');
@@ -11,10 +12,10 @@ test('migrations create tables and are idempotent', () => {
 });
 test('settings merge defaults', () => {
   const db = openDb(':memory:');
-  expect(getSettings(db).defaultModel).toBe('anthropic/claude-sonnet-5.5');
+  expect(getSettings(db).defaultModel).toBe(DEFAULT_SETTINGS.defaultModel);
   expect(getSettings(db).dailyCostCap).toBe(1);
   setSettings(db, { dailyCostCap: 2 });
-  expect(getSettings(db)).toMatchObject({ dailyCostCap: 2, utilityModel: 'anthropic/claude-haiku-5.5' });
+  expect(getSettings(db)).toMatchObject({ dailyCostCap: 2, utilityModel: DEFAULT_SETTINGS.utilityModel });
 });
 test('getCostSince sums usage after a timestamp', () => {
   const db = openDb(':memory:');
