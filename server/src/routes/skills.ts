@@ -34,19 +34,21 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
     const errors = validateSkill(parsed.metadata, name);
     if (errors.length) return reply.code(400).send({ error: errors.join(' ') });
     const staging = path.join(root, `.create-${crypto.randomUUID()}`);
+    let destinationCreated = false;
     try {
+      await fs.mkdir(destination, { recursive: false });
+      destinationCreated = true;
       await fs.mkdir(staging, { recursive: false });
       await fs.writeFile(path.join(staging, 'SKILL.md'), manifest, { flag: 'wx', mode: 0o600 });
-      try { await fs.rename(staging, destination); }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'EEXIST' || (error as NodeJS.ErrnoException).code === 'ENOTEMPTY')
-          return reply.code(409).send({ error: `Le Skill « ${name} » existe déjà.` });
-        throw error;
-      }
+      await fs.rename(path.join(staging, 'SKILL.md'), path.join(destination, 'SKILL.md'));
+      await fs.rm(staging, { recursive: true, force: true });
       const installed = await getSkill(workspaceDir, name);
       return reply.code(201).send({ skill: installed.info });
     } catch (error) {
       await fs.rm(staging, { recursive: true, force: true });
+      if (destinationCreated) await fs.rm(destination, { recursive: true, force: true });
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+        return reply.code(409).send({ error: `Le Skill « ${name} » existe déjà.` });
       return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
     }
   });
