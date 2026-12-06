@@ -18,7 +18,7 @@ import { Dialog } from './Dialog.tsx';
 import { KnowledgeDialog } from './KnowledgeDialog.tsx';
 import { IconBook, IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
-export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tabId: string): void; reloadKey?: number }) {
+export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void; reloadKey?: number }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
