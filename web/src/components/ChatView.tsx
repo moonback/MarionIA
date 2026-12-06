@@ -31,7 +31,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
   const [kbOpen, setKbOpen] = useState(false);
   useEffect(() => { api.listPersonas().then(setPersonas).catch(() => {}); }, [id]);
   const voice = useVoice();
-  const live = useLiveVoice({ conversationId: id, onTranscript: (role, text) => setMessages((current) => [...current, {
+  const live = useLiveVoice({ conversationId: id, onOpenBrowser, onTranscript: (role, text) => setMessages((current) => [...current, {
     id: `live-${crypto.randomUUID()}`, conversationId: id, role, content: text, createdAt: new Date().toISOString(),
   }]) });
   const liveActive = live.status === 'connecting' || live.status === 'listening' || live.status === 'speaking';
