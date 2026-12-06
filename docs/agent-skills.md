@@ -44,6 +44,6 @@ Ouvre ensuite la page **Skills** de MarionIA pour actualiser le catalogue, consu
 
 ## Compatibilité et sécurité
 
-Le parseur prend en charge les champs courants du format Agent Skills, les scalaires YAML, les listes, les maps imbriquées simples et les blocs multilignes. Les extensions Claude Code (sous-agents, hooks, tâches en arrière-plan, invocation slash et substitutions d'arguments) ne sont pas encore implémentées.
+Le parseur prend en charge les champs courants du format Agent Skills, les scalaires YAML, les listes, les maps imbriquées simples et les blocs multilignes. L'invocation `/nom-du-skill` accepte les arguments et développe `$ARGUMENTS`, `$ARGUMENTS[N]` et `$N` (indexation à partir de zéro pour `$ARGUMENTS[N]`). Les champs `argument-hint` et `paths` sont conservés et signalés dans l'interface, mais l'autocomplétion et le filtrage automatique par chemin ne sont pas encore actifs. Les extensions Claude Code `context: fork`, `agent`, `hooks` et `background` ne sont pas exécutées.
 
 Les scripts sont affichés comme fichiers mais ne sont jamais exécutés. Le contenu des skills est traité comme une donnée non fiable et ne peut pas contourner les permissions, confirmations ou règles de MarionIA. Les chemins de ressources sont confinés au dossier du skill.
