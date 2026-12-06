@@ -22,7 +22,13 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
   app.post('/api/conversations', async (req, reply) => {
     const { model, projectId } = (req.body ?? {}) as { model?: unknown; projectId?: unknown };
     if (model !== undefined && (typeof model !== 'string' || !model.trim())) return reply.code(400).send({ error: 'model invalide' });
-    return createConversation(db, { kind: 'chat', model: model ?? getSettings(db).defaultModel });
+    if (projectId !== undefined && projectId !== null && typeof projectId !== 'string') return reply.code(400).send({ error: 'projectId invalide' });
+    const project = typeof projectId === 'string' ? getProject(db, projectId) : null;
+    if (projectId && !project) return reply.code(404).send({ error: 'Projet introuvable' });
+    if (project?.archived) return reply.code(409).send({ error: 'Projet archivé' });
+    const conversation = createConversation(db, { kind: 'chat', model: model ?? project?.model ?? getSettings(db).defaultModel, projectId: project?.id ?? null });
+    if (project) logProjectEvent(db, { projectId: project.id, kind: 'conversation_created', summary: 'Conversation créée dans le projet.', entityType: 'conversation', entityId: conversation.id });
+    return conversation;
   });
 
   app.get('/api/conversations/:id', async (req, reply) => {
