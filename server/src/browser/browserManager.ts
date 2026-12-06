@@ -151,7 +151,10 @@ export class BrowserManager {
     this.controllers.delete(tabId);
     await this.host.closeTab(tabId);
     session.tabs = session.tabs.filter((item) => item.id !== tabId);
-    if (this.activeTabId === tabId) this.activeTabId = session.tabs.at(-1)?.id ?? null;
+    if (this.activeTabId === tabId) {
+      this.activeTabId = session.tabs.at(-1)?.id ?? null;
+      if (this.activeTabId) this.host.switchTab?.(this.activeTabId);
+    }
   }
 
   async closeSession(sessionId: string): Promise<void> {
