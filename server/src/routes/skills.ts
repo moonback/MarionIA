@@ -37,7 +37,7 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
     const apiBase = `https://api.github.com/repos/${owner}/${repository}`;
     const headers = { accept: 'application/vnd.github+json', 'user-agent': 'MarionIA-Agent-Skills' };
     const getJson = async (target: string) => {
-      const response = await fetch(target, { headers, signal: AbortSignal.timeout(15000) });
+      const response = await fetch(target, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
       if (!response.ok) throw new Error(response.status === 404 ? 'Dossier GitHub introuvable.' : `GitHub a répondu HTTP ${response.status}.`);
       return response.json() as Promise<any>;
     };
