@@ -1,4 +1,4 @@
-import dns from 'node:dns';
+import dns, { type LookupAddress } from 'node:dns';
 import { isIP } from 'node:net';
 
 const MAX_URL_LENGTH = 2_048;
@@ -43,14 +43,14 @@ export async function validateBrowserUrl(input: unknown): Promise<string> {
   try { url = new URL(raw); } catch { throw new Error('URL invalide.'); }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Seuls les protocoles http et https sont autorisés.');
   if (url.username || url.password) throw new Error('Les identifiants intégrés dans une URL sont interdits.');
-  const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
+  const host = url.hostname.replace(/^\\[|\\]$/g, '').replace(/\\.$/, '').toLowerCase();
   if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
     throw new Error('Les hôtes locaux sont interdits.');
   }
   if (isIP(host)) {
     if (isNonPublicAddress(host)) throw new Error('Les adresses IP privées ou spéciales sont interdites.');
   } else {
-    let records: Awaited<ReturnType<typeof dns.promises.lookup>>;
+    let records: LookupAddress[];
     try { records = await dns.promises.lookup(host, { all: true, verbatim: true }); }
     catch { throw new Error('Hôte introuvable ou non résolvable.'); }
     if (!records.length || records.some((record) => isNonPublicAddress(record.address))) {
