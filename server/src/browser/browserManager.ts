@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { BrowserHost, BrowserManagerOptions, BrowserSession, BrowserState, BrowserTab, BrowserNavigationResult } from './types.ts';
+import type { BrowserHost, BrowserManagerOptions, BrowserSession, BrowserState, BrowserTab, BrowserNavigationResult, BrowserHostTabUpdate } from './types.ts';
 import { validateBrowserUrl } from './browserPolicy.ts';
 
 const DEFAULT_MAX_TABS = 8;
@@ -21,6 +21,7 @@ export class BrowserManager {
     this.timeoutMs = options.navigationTimeoutMs ?? DEFAULT_TIMEOUT;
     this.now = options.now ?? (() => new Date());
     this.createId = options.createId ?? randomUUID;
+    this.host.setOnTabUpdated?.((tabId, update) => this.updateTabFromHost(tabId, update));
     if (!Number.isInteger(this.maxTabs) || this.maxTabs < 1 || this.maxTabs > 20) throw new Error('maxTabsPerSession doit être compris entre 1 et 20.');
     if (!Number.isInteger(this.timeoutMs) || this.timeoutMs < 100 || this.timeoutMs > 120_000) throw new Error('navigationTimeoutMs invalide.');
   }
@@ -70,6 +71,21 @@ export class BrowserManager {
     } finally {
       clearTimeout(timer);
       if (this.controllers.get(tab.id) === controller) this.controllers.delete(tab.id);
+    }
+  }
+
+  updateTabFromHost(tabId: string, update: BrowserHostTabUpdate): void {
+    if (this.stopped) return;
+    for (const session of this.sessions.values()) {
+      const tab = session.tabs.find((item) => item.id === tabId);
+      if (!tab) continue;
+      if (typeof update.url === 'string') tab.url = update.url;
+      if (typeof update.title === 'string') tab.title = update.title;
+      if (update.status) tab.status = update.status;
+      if (typeof update.error === 'string') tab.error = update.error;
+      else if (update.status === 'ready') tab.error = undefined;
+      tab.updatedAt = this.now().toISOString();
+      return;
     }
   }
 
