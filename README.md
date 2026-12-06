@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/public/icon.svg" width="88" alt="Logo de Marion" />
+<img src="web/public/logo.png" width="88" alt="Logo de Marion" />
 
 # Marion
 
