@@ -60,7 +60,11 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (!regenerate) { clearVariants(db, id); addMessage(db, { conversationId: id, role: 'user', content: content as string | ContentPart[] }); }
 
     const persona = conv.personaId === null ? null : getPersona(db, conv.personaId);
-    const project = conv.projectId ? getProject(db, conv.projectId) : null;\n    if (conv.projectId && !project) return reply.code(409).send({ error: 'Projet associé introuvable.' });\n    if (project?.archived) return reply.code(409).send({ error: 'Projet archivé : réactive-le avant de poursuivre.' });\n    const projectTools = project ? toolsFor(mcp, persona, !!browser).filter((t) => project.allowedTools.includes(t.name) && !t.name.startsWith('memory') && !['remember','forget','file_propose'].includes(t.name) && !t.name.startsWith('file_')) : toolsFor(mcp, persona, !!browser);\n    const projectDocs = project ? projectDocumentPaths(db, project.id) : undefined;
+    const project = conv.projectId ? getProject(db, conv.projectId) : null;
+    if (conv.projectId && !project) return reply.code(409).send({ error: 'Projet associé introuvable.' });
+    if (project?.archived) return reply.code(409).send({ error: 'Projet archivé : réactive-le avant de poursuivre.' });
+    const projectTools = project ? toolsFor(mcp, persona, !!browser).filter((t) => project.allowedTools.includes(t.name) && !t.name.startsWith('memory') && !['remember','forget','file_propose'].includes(t.name) && !t.name.startsWith('file_')) : toolsFor(mcp, persona, !!browser);
+    const projectDocs = project ? projectDocumentPaths(db, project.id) : undefined;
     const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
     const userText = textOf(asked);
 
