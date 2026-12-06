@@ -62,6 +62,12 @@ app.whenReady().then(async () => {
   });
 
   browserHost = new ElectronBrowserHost(win);
+  // Caméra et micro : seulement pour l'interface Marion (les pages du navigateur intégré restent refusées).
+  const marionOrigin = new URL(serverUrl).origin;
+  win.webContents.session.setPermissionRequestHandler((_wc, permission, callback, details) => {
+    callback(permission === 'media' && new URL(details.requestingUrl || 'about:blank').origin === marionOrigin);
+  });
+  win.webContents.session.setPermissionCheckHandler((_wc, permission, requestingOrigin) => permission === 'media' && requestingOrigin === marionOrigin);
   ipcMain.on('marion-browser:set-bounds', (event, bounds) => {
     if (!win || event.sender !== win.webContents || event.senderFrame !== event.sender.mainFrame) return;
     try {

@@ -80,6 +80,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
         + 'À l’oral, cite la source naturellement, par exemple « d’après ta note sur les skills » : ne prononce jamais de numéros entre crochets, '
         + 'de chemins ni d’extensions de fichier, et ne fais pas de liste de sources.' : '',
       memories,
+      'Quand l’utilisateur active sa caméra, tu reçois en direct des images de sa webcam : tu peux les décrire et y réagir.',
       recentContext ? 'Historique récent de la conversation :\n' + recentContext : '',
     ].filter(Boolean).join('\n\n');
 

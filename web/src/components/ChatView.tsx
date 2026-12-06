@@ -16,7 +16,7 @@ import type { Variants } from '../../../server/src/variants.ts';
 import type { Persona } from '../../../server/src/personas.ts';
 import { Dialog } from './Dialog.tsx';
 import { KnowledgeDialog } from './KnowledgeDialog.tsx';
-import { IconBook, IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
+import { IconBook, IconCamera, IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
 export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void; reloadKey?: number }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -118,6 +118,11 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
         {personaId !== null && <span className="persona-badge" title="Persona actif">{personas.find((p) => p.id === personaId)?.name ?? 'Persona'}</span>}
         <div className="chat-head-actions">
           {live.error && <span className="live-voice-error" role="alert">{live.error}</span>}
+          {liveActive && (
+            <button type="button" className={'icon-btn live-camera-btn' + (live.cameraStream ? ' active' : '')} aria-pressed={!!live.cameraStream}
+              aria-label={live.cameraStream ? 'Arrêter la caméra en direct' : 'Montrer la caméra à Marion'} title={live.cameraStream ? 'Arrêter la caméra' : 'Montrer la caméra à Marion pendant la conversation'}
+              onClick={() => live.cameraStream ? live.stopCamera() : void live.startCamera()}><IconCamera /></button>
+          )}
           <button type="button" className="icon-btn" aria-label="Base de connaissances : ajouter des documents" title="Base de connaissances"
             aria-haspopup="dialog" onClick={() => setKbOpen(true)}><IconBook /></button>
           <button type="button" className={'live-voice-btn' + (liveActive ? ' active' : '') + (live.status === 'speaking' ? ' speaking' : '')}
@@ -187,11 +192,19 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
         )}
         <div ref={bottom} />
       </div>
+      {live.cameraStream && <LiveCameraPreview stream={live.cameraStream} />}
       <PlanPanel steps={latestPlan(messages)} />
       {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send}
         estimate={(t, signal) => api.estimateMessage(id, t, model, signal)} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else abort.current?.abort(); }} />}
     </>
   );
+}
+
+/** Aperçu de la caméra partagée avec Marion pendant la conversation vocale. */
+function LiveCameraPreview({ stream }: { stream: MediaStream }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => { if (video.current) video.current.srcObject = stream; }, [stream]);
+  return <video ref={video} className="live-camera-preview" autoPlay muted playsInline aria-label="Aperçu de ta caméra partagée avec Marion" />;
 }
 
 const MARK = { done: '✓', doing: '◐', todo: '○' } as const;

@@ -659,6 +659,9 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 }
 .composer .icon:hover:not(:disabled) { background: var(--hover); color: var(--text); border: 0; }
 .composer > .icon:first-of-type { grid-area: attach; }
+.composer .icon.camera { grid-row: 4; grid-column: 2; justify-self: start; }
+.live-camera-preview { position: fixed; right: 20px; bottom: 110px; width: 200px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: #000; box-shadow: 0 10px 30px -12px #000000aa; z-index: 40; transform: scaleX(-1); }
+.live-camera-btn.active { color: var(--accent); }
 .composer .icon[aria-pressed] { grid-area: mic; }
 .composer .icon.listening { background: var(--danger); color: #fff; --pulse: var(--danger); animation: pulse-ring 1.2s ease-out infinite; }
 .send-btn {

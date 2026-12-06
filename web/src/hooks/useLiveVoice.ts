@@ -31,6 +31,13 @@ const decodePcm = (data: string) => {
   return out;
 };
 
+const blobToBase64 = async (blob: Blob) => {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+  return btoa(binary);
+};
+
 const parseWebSocketMessage = async (data: unknown): Promise<any> => {
   let payload: string;
   if (typeof data === 'string') payload = data;
@@ -70,10 +77,56 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
   const rejectPendingSetup = useRef<((error: Error) => void) | null>(null);
   const onOpenBrowserRef = useRef(onOpenBrowser);
   onOpenBrowserRef.current = onOpenBrowser;
+  const camera = useRef<MediaStream | null>(null);
+  const cameraTimer = useRef<number | null>(null);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+
+  /** Arrête l'envoi des images de la webcam (le flux est libéré). */
+  const stopCamera = useCallback(() => {
+    if (cameraTimer.current !== null) { window.clearInterval(cameraTimer.current); cameraTimer.current = null; }
+    camera.current?.getTracks().forEach((t) => t.stop());
+    camera.current = null;
+    setCameraStream(null);
+  }, []);
+
+  /** Envoie une image JPEG par seconde à la session en cours, tant que la caméra est active. */
+  const startCamera = useCallback(async () => {
+    const ws = socket.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN || camera.current) return;
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } } });
+    } catch (e) {
+      setError((e as Error).name === 'NotAllowedError' ? 'Accès à la webcam refusé : autorise la caméra pour Marion.' : 'Webcam indisponible.');
+      return;
+    }
+    if (socket.current !== ws || ws.readyState !== WebSocket.OPEN) { stream.getTracks().forEach((t) => t.stop()); return; }
+    const video = document.createElement('video');
+    video.srcObject = stream; video.muted = true; video.playsInline = true;
+    await video.play().catch(() => {});
+    const canvas = document.createElement('canvas');
+    camera.current = stream;
+    setCameraStream(stream);
+    stream.getVideoTracks()[0]?.addEventListener('ended', stopCamera);
+    cameraTimer.current = window.setInterval(() => {
+      if (!video.videoWidth || socket.current !== ws || ws.readyState !== WebSocket.OPEN) return;
+      const scale = Math.min(1, 640 / video.videoWidth);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob || socket.current !== ws || ws.readyState !== WebSocket.OPEN) return;
+        void blobToBase64(blob).then((data) => {
+          if (socket.current === ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ realtimeInput: { video: { mimeType: 'image/jpeg', data } } }));
+        }).catch(() => { /* one frame lost: the next one follows in a second */ });
+      }, 'image/jpeg', 0.7);
+    }, 1000);
+  }, [stopCamera]);
 
   const stop = useCallback(() => {
     if (stopping.current) return;
     stopping.current = true;
+    stopCamera();
 
     // Stop producing audio before touching the transport. ScriptProcessor callbacks
     // can still run briefly after disconnect(), so they also check the socket state.
@@ -437,5 +490,5 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
   }, [conversationId, onTranscript, onToolEvent, status, stop]);
 
   useEffect(() => () => stop(), [stop]);
-  return { status, error, start, stop };
+  return { status, error, start, stop, cameraStream, startCamera, stopCamera };
 }

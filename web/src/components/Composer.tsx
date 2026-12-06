@@ -8,7 +8,7 @@ import type { Estimate } from '../../../server/src/routes/usage.ts';
 import { filterPrompts, slashQuery } from '../prompts.ts';
 import { filterFiles, mentionAt } from '../mentions.ts';
 import * as api from '../api.ts';
-import { IconArrowUp, IconFile, IconMic, IconPaperclip, IconStop, IconX } from './Icons.tsx';
+import { IconArrowUp, IconCamera, IconFile, IconMic, IconPaperclip, IconStop, IconX } from './Icons.tsx';
 
 type Props = {
   busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void;
@@ -111,6 +111,30 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
     ];
   };
 
+  /** Une photo de la webcam, jointe comme une image (même règles que les images envoyées). */
+  const takePhoto = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) { setNotice('Caméra indisponible dans ce contexte.'); return; }
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const video = document.createElement('video');
+      video.srcObject = stream; video.muted = true; video.playsInline = true;
+      await video.play();
+      await new Promise((r) => requestAnimationFrame(() => r(null))); // first frame is often black
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d')?.drawImage(video, 0, 0);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.9));
+      if (!blob) throw new Error('capture');
+      await addFiles([new File([blob], 'photo-webcam.jpg', { type: 'image/jpeg' })]);
+    } catch (e) {
+      const denied = (e as Error).name === 'NotAllowedError';
+      setNotice(denied ? 'Accès à la webcam refusé : autorise la caméra pour Marion.' : 'Webcam indisponible.');
+    } finally {
+      stream?.getTracks().forEach((t) => t.stop());
+    }
+  };
+
   const addFiles = async (all: File[]) => {
     const pics = all.filter((f) => f.type.startsWith('image/'));
     const msgs = await Promise.all([addImages(pics), addDocs(all.filter((f) => !f.type.startsWith('image/')))]);
@@ -154,6 +178,8 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
         type="button" className="icon" aria-label="Joindre un fichier" title="Joindre un document (PDF, DOCX, texte) ou une image — ou glissez-le ici"
         onClick={() => file.current?.click()}
       ><IconPaperclip size={19} /></button>
+      <button type="button" className="icon camera" aria-label="Prendre une photo avec la webcam" title="Prendre une photo avec la webcam" onClick={() => void takePhoto()}
+      ><IconCamera size={19} /></button>
       <input ref={file} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
       {menuOpen && (
         <ul className="slash-menu" id="slash-menu" role="listbox" aria-label="Prompts favoris">
