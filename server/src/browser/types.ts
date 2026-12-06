@@ -19,6 +19,7 @@ export type BrowserSession = {
 };
 
 export type BrowserNavigationResult = { url: string; title?: string };
+export type BrowserHostTabUpdate = Partial<Pick<BrowserTab, 'url' | 'title' | 'status' | 'error'>>;
 
 export interface BrowserHost {
   createTab(tabId: string, partition: string): Promise<void>;
@@ -27,6 +28,7 @@ export interface BrowserHost {
   forward(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
   reload(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
   switchTab?(tabId: string): void;
+  setOnTabUpdated?(listener: (tabId: string, update: BrowserHostTabUpdate) => void): void;
   closeTab(tabId: string): Promise<void>;
   dispose(): Promise<void>;
 }
