@@ -102,11 +102,11 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE project_decisions (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'proposed'
     CHECK(status IN ('proposed','accepted','replaced','cancelled')),
-    source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+    source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, source_document_id INTEGER REFERENCES kb_files(id) ON DELETE SET NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
   CREATE TABLE project_requirements (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', priority TEXT NOT NULL DEFAULT 'medium'
     CHECK(priority IN ('low','medium','high')), status TEXT NOT NULL DEFAULT 'proposed'
-    CHECK(status IN ('proposed','in_progress','validated','blocked')), evidence TEXT NOT NULL DEFAULT '',
+    CHECK(status IN ('proposed','in_progress','validated','blocked')), evidence TEXT NOT NULL DEFAULT '', evidence_type TEXT CHECK(evidence_type IS NULL OR evidence_type IN ('document','task','test')), evidence_ref TEXT,
     source_conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
   CREATE TABLE project_events (id INTEGER PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     kind TEXT NOT NULL, actor TEXT NOT NULL DEFAULT 'user', summary TEXT NOT NULL, entity_type TEXT, entity_id TEXT, created_at TEXT NOT NULL);
