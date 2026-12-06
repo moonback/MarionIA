@@ -1,4 +1,7 @@
-import { autoUpdater } from 'electron-updater';
+// electron-updater est du CommonJS : on prend l'export par défaut, sinon l'import nommé échoue au démarrage.
+import pkg from 'electron-updater';
+
+const { autoUpdater } = pkg;
 
 /**
  * Mises à jour de l'application installée : electron-updater lit latest.yml dans la dernière release GitHub
