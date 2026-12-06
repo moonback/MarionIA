@@ -36,7 +36,7 @@ app.whenReady().then(async () => {
 
   browserHost = new ElectronBrowserHost(win);
   ipcMain.on('marion-browser:set-bounds', (event, bounds) => {
-    if (!win || event.sender !== win.webContents) return;
+    if (!win || event.sender !== win.webContents || event.senderFrame !== event.sender.mainFrame) return;
     try {
       const senderUrl = event.senderFrame?.url;
       if (!senderUrl || new URL(senderUrl).origin !== new URL(serverUrl).origin) return;
