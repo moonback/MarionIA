@@ -117,4 +117,8 @@ export async function readSkillResource(workspaceDir: string, name: string, rela
 export async function setSkillEnabled(workspaceDir: string, name: string, enabled: boolean): Promise<void> {
   const { root } = await getSkill(workspaceDir, name), marker = path.join(root, '.disabled');
   if (enabled) await fs.rm(marker, { force: true });
-  else { try { await fs.writeFile(marker, 'disabled\\n', { flag: 'wx' }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; } }
+  else {
+    try { await fs.writeFile(marker, 'disabled\n', { flag: 'wx' }); }
+    catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
+  }
+}
