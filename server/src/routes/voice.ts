@@ -68,6 +68,10 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const recentContext = messages.filter((m) => m.role === 'user' || m.role === 'assistant')
       .slice(-12).map((m) => `${m.role === 'user' ? 'Utilisateur' : 'Marion'} : ${typeof m.content === 'string' ? m.content : m.content.map((p) => p.type === 'text' ? p.text : '[image]').join(' ')}`).join('\n').slice(-9000);
     const memories = await memoryContext(db, recentUserText || 'conversation vocale', client, persona?.id ?? null);
+    // Voice exposes only tools that are allowed, enabled and executable without an approval prompt.
+    const safeTools = allowedTools(buildToolset('interactive'), persona)
+      .filter((t) => !settings.disabledTools.includes(t.name))
+      .filter((t) => !t.confirm && !settings.confirmTools.includes(t.name));
     const systemInstruction = [
       persona?.instructions ?? settings.persona,
       settings.voiceInstructions,
@@ -81,8 +85,6 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
     // The browser receives a single-use, short-lived Live token, never the long-lived API key.
     // The token is locked to this exact model and setup to prevent configuration escalation.
-    const safeTools = allowedTools(buildToolset('interactive'), persona)
-      .filter((t) => !t.confirm && !settings.confirmTools.includes(t.name));
     const fullSetup = {
       model: `models/${MODEL}`,
       generationConfig: {
