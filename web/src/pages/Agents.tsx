@@ -136,7 +136,7 @@ export function AgentsPage() {
         <div className="agent-section-head"><strong>Plan simulé — aucune action exécutée</strong><span className="agent-status">{statusLabels[selectedRun.status]}</span></div>
         <pre>{JSON.stringify(selectedRun.plan, null, 2)}</pre>
         <p className="agent-muted">L’exécution utilisera exactement cette configuration. La confirmation place la mission dans la file persistante.</p>
-        <button className="primary" disabled={busy} onClick={() => void execute()}>Confirmer et mettre en file</button>
+        <div className="agent-actions"><button className="secondary" disabled={busy} onClick={() => void withBusy(async () => { await api.cancelAgentRun(selectedRun.id); setSelectedRun(await api.getAgentRun(selectedRun.id)); })}>Abandonner la simulation</button><button className="primary" disabled={busy} onClick={() => void execute()}>Confirmer et mettre en file</button></div>
       </div>}
     </section>
 
