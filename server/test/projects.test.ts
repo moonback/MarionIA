@@ -29,7 +29,12 @@ test('links tasks and documents, then preserves tasks and conversations when a p
  const p=(await app.inject({method:'POST',url:'/api/projects',payload:{name:'Gamma'}})).json();
  const task=(await app.inject({method:'POST',url:'/api/tasks',payload:{title:'Build',projectId:p.id}})).json();expect(task.projectId).toBe(p.id);
  db.prepare('INSERT INTO kb_files(path,mtime,size) VALUES(?,?,?)').run('spec.md',1,12);
- expect((await app.inject({method:'POST',url:`/api/projects/${p.id}/documents`,payload:{path:'spec.md'}})).statusCode).toBe(200);
+ const linkedDoc=await app.inject({method:'POST',url:`/api/projects/${p.id}/documents`,payload:{path:'spec.md'}});
+ expect(linkedDoc.statusCode).toBe(200);
+ const decision=await app.inject({method:'POST',url:`/api/projects/${p.id}/decisions`,payload:{title:'Valider la spécification',sourceDocumentId:linkedDoc.json().id}});
+ expect(decision.statusCode).toBe(200);expect(decision.json().source_document_id).toBe(linkedDoc.json().id);
+ const requirement=await app.inject({method:'POST',url:`/api/projects/${p.id}/requirements`,payload:{title:'Tâche prouvée',status:'validated',evidence:'Exécution réussie',evidenceType:'task',evidenceRef:String(task.id)}});
+ expect(requirement.statusCode).toBe(200);expect(requirement.json().evidence_ref).toBe(String(task.id));
  const c=(await app.inject({method:'POST',url:'/api/conversations',payload:{projectId:p.id}})).json();
  expect((await app.inject({method:'DELETE',url:`/api/projects/${p.id}`})).statusCode).toBe(200);
  expect((db.prepare('SELECT project_id FROM conversations WHERE id=?').get(c.id) as {project_id:string|null}).project_id).toBeNull();
