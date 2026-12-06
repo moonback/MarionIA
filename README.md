@@ -114,7 +114,7 @@ Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse
 
 ## Outils
 
-- Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`
+- Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`, `file_propose`. `file_propose` ne modifie rien : il dépose une proposition de changement, que tu compares et appliques ou refuses dans l'**éditeur** (onglet Fichiers → aperçu → « Modifier », avec le diff par rapport à la version enregistrée).
 - Web : `fetch_url`, `web_search`
 - Mémoire : `remember`, `recall`, `forget` (`recall` cherche par mots-clés et par le sens, avec le modèle d'embeddings choisi dans Réglages ; vide = mots-clés seulement)
 - Base de connaissances : `knowledge_search` (voir ci-dessous)

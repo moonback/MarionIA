@@ -897,6 +897,20 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .file-preview-image img { max-width: 100%; max-height: 60dvh; border-radius: 8px; }
 .file-preview-text pre { margin: 0; padding: 14px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; max-height: 60dvh; overflow: auto; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
 .file-preview-text small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.proposal-badge { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; background: var(--accent-soft); color: var(--accent-text); white-space: nowrap; }
+.file-editor { display: flex; flex-direction: column; gap: 14px; }
+.file-editor h3 { margin: 0 0 8px; font-size: 13.5px; }
+.file-editor-text { width: 100%; min-height: 34dvh; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; line-height: 1.5; tab-size: 4; }
+.file-diff { margin: 0; padding: 12px; max-height: 26dvh; overflow: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.file-diff span { display: block; }
+.file-diff .diff-add { background: var(--success-soft); color: var(--success); }
+.file-diff .diff-del { background: var(--danger-soft); color: var(--danger); }
+.file-proposals { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.file-proposals ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.file-proposals li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.file-proposals li small { display: block; color: var(--muted); font-size: 12px; }
+.file-proposals > small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.file-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 /* Tools */
 .workspace-tabs { display: flex; gap: 2px; width: fit-content; max-width: 100%; padding: 4px; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }

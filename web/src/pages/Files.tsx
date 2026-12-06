@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WorkspaceEntry } from '../../../server/src/routes/files.ts';
 import * as api from '../api.ts';
 import { Dialog } from '../components/Dialog.tsx';
+import { FileEditor } from '../components/FileEditor.tsx';
 import { KnowledgeDialog } from '../components/KnowledgeDialog.tsx';
 
 const PREVIEW_LIMIT = 100_000; // characters shown for text files
@@ -21,8 +22,19 @@ export function FilesPage() {
   const [renameTarget, setRenameTarget] = useState<WorkspaceEntry | null>(null);
   const [renameName, setRenameName] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceEntry | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [proposed, setProposed] = useState<Set<string>>(new Set());
+  const editorDirty = useRef(false);
 
   const load = useCallback(() => api.listFiles(dir, root).then(setItems).catch((e: Error) => { setItems([]); setError(e.message); }), [dir, root]);
+  // Files with a pending proposal from Marion get a badge; the list is global, so it is read on each folder change.
+  const loadProposals = useCallback(() => { api.listProposals().then((ps) => setProposed(new Set(ps.map((p) => p.path)))).catch(() => {}); }, []);
+  useEffect(() => { if (root === 'workspace') loadProposals(); }, [root, dir, loadProposals]);
+  const closeEditor = () => {
+    if (editorDirty.current && !window.confirm('Des modifications ne sont pas enregistrées. Fermer quand même ?')) return;
+    editorDirty.current = false;
+    setEditing(null);
+  };
   // The index follows files renamed or deleted here; failures (no embeddings model…) are shown in Réglages, not here.
   const reindex = () => { if (root === 'knowledge') api.reindexKnowledge().catch(() => {}); };
   const switchRoot = (r: api.FilesRoot) => { if (r === root) return; setRoot(r); setDir(''); setSelected(null); setError(null); };
@@ -82,6 +94,7 @@ export function FilesPage() {
             <li key={e.path} className={selected?.path === e.path ? 'editing' : undefined}>
               <button type="button" className="file-open" onClick={() => open(e)}>
                 <span aria-hidden>{e.isDir ? '📁' : IMAGE.test(e.name) ? '🖼' : '📄'}</span> {e.name}
+                {root === 'workspace' && proposed.has(e.path) && <span className="proposal-badge">proposition de Marion</span>}
                 {!e.isDir && <small>{size(e.size)} · {new Date(e.modifiedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</small>}
               </button>
               <span className="backup-actions">
@@ -99,10 +112,14 @@ export function FilesPage() {
         <p>{deleteTarget?.isDir ? "Supprimer « " + deleteTarget.name + " » et tout son contenu ?" : "Supprimer « " + (deleteTarget?.name ?? "") + " » ?"}</p>
       </Dialog>
       <Dialog open={!!selected} title={selected?.name ?? "Aperçu du fichier"} description={selected ? `${size(selected.size)} · ${selected.path}` : undefined} onClose={() => setSelected(null)}
-        actions={selected && <><a className="secondary" href={api.fileUrl(selected.path, false, root)} target="_blank" rel="noreferrer">Ouvrir dans un nouvel onglet</a><a className="primary" href={api.fileUrl(selected.path, true, root)}>Télécharger</a></>}>
+        actions={selected && <>{root === 'workspace' && TEXT.test(selected.name) && <button type="button" className="secondary" onClick={() => { setEditing(selected.path); setSelected(null); }}>Modifier</button>}<a className="secondary" href={api.fileUrl(selected.path, false, root)} target="_blank" rel="noreferrer">Ouvrir dans un nouvel onglet</a><a className="primary" href={api.fileUrl(selected.path, true, root)}>Télécharger</a></>}>
         {selected && (IMAGE.test(selected.name) ? <div className="file-preview-image"><img src={api.fileUrl(selected.path, false, root)} alt={selected.name} /></div>
           : TEXT.test(selected.name) ? <div className="file-preview-text"><pre>{text ?? 'Chargement de l’aperçu…'}</pre>{text?.endsWith('\n…') && <small>Aperçu limité aux {PREVIEW_LIMIT.toLocaleString('fr-FR')} premiers caractères.</small>}</div>
           : <p className="empty">Aucun aperçu disponible pour ce type de fichier. Tu peux ouvrir ou télécharger le fichier.</p>)}
+      </Dialog>
+      <Dialog open={!!editing} size="lg" title={editing?.split('/').pop() ?? 'Éditeur'} description={editing ?? undefined} onClose={closeEditor}>
+        {editing && <FileEditor key={editing} path={editing} onDirtyChange={(d) => { editorDirty.current = d; }}
+          onChanged={() => { load(); loadProposals(); }} />}
       </Dialog>
     </div>
   );

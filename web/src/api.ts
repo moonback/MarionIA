@@ -9,7 +9,7 @@ import type { McpStatus } from '../../server/src/mcp.ts';
 import type { Variants } from '../../server/src/variants.ts';
 import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
 import type { Persona } from '../../server/src/personas.ts';
-import type { WorkspaceEntry } from '../../server/src/routes/files.ts';
+import type { FileProposal, WorkspaceEntry } from '../../server/src/routes/files.ts';
 import type { ToolHistoryEntry, ToolOverview } from '../../server/src/routes/settings.ts';
 import type { TelegramStatus } from '../../server/src/telegram/index.ts';
 import type { TelegramChat } from '../../server/src/types.ts';
@@ -106,6 +106,12 @@ export const listFiles = (dir = '', root: FilesRoot = 'workspace') => fetch('/ap
 export const fileUrl = (path: string, download = false, root: FilesRoot = 'workspace') => `/api/files/raw?path=${encodeURIComponent(path)}${download ? '&download=1' : ''}${rootQ(root)}`;
 export const renameFile = (from: string, to: string, root: FilesRoot = 'workspace') => fetch('/api/files/rename?' + rootQ(root).slice(1), send('POST', { from, to })).then((r) => json<{ path: string }>(r));
 export const deleteFile = (path: string, root: FilesRoot = 'workspace') => fetch('/api/files?path=' + encodeURIComponent(path) + rootQ(root), send('DELETE')).then((r) => json<void>(r));
+export const getFileText = (path: string) => fetch(fileUrl(path)).then((r) => (r.ok ? r.text() : json<string>(r)));
+export const saveFile = (path: string, content: string) => fetch('/api/files/content', send('PUT', { path, content })).then((r) => json<{ path: string }>(r));
+export const listProposals = (path?: string) =>
+  fetch('/api/proposals' + (path === undefined ? '' : '?path=' + encodeURIComponent(path))).then((r) => json<FileProposal[]>(r));
+export const applyProposal = (id: number) => fetch(`/api/proposals/${id}/apply`, send('POST')).then((r) => json<{ path: string }>(r));
+export const rejectProposal = (id: number) => fetch(`/api/proposals/${id}`, send('DELETE')).then((r) => json<void>(r));
 
 export const createVoiceSession = (conversationId: string) =>
   fetch('/api/voice/session', send('POST', { conversationId })).then((r) => json<{ token: string; model: string; setup: Record<string, unknown>; expiresInSeconds: number; diagnosticId?: string }>(r));

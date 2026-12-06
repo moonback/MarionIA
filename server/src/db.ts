@@ -63,6 +63,9 @@ export const MIGRATIONS: string[] = [
   CREATE TRIGGER kb_chunks_ai AFTER INSERT ON kb_chunks BEGIN INSERT INTO kb_fts(rowid, text) VALUES (new.id, new.text); END;
   CREATE TRIGGER kb_chunks_ad AFTER DELETE ON kb_chunks BEGIN INSERT INTO kb_fts(kb_fts, rowid, text) VALUES ('delete', old.id, old.text); END;
   CREATE TABLE kb_state (key TEXT PRIMARY KEY, value TEXT);`,
+  // Changes Marion proposes on a workspace file; they reach the disk only when the user applies them in the editor.
+  `CREATE TABLE file_proposals (id INTEGER PRIMARY KEY, path TEXT NOT NULL, content TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
+    conversation_id TEXT, created_at TEXT NOT NULL);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
