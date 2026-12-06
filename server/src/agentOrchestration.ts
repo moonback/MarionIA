@@ -248,7 +248,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   const safeTools = buildToolset('autonomous');
   const unavailable = team.members.flatMap((m) => team.allowedTools.filter((name) => m.tools.includes(name) && !safeTools.some((tool) => tool.name === name)));
   if (unavailable.length) throw new Error(`Outils devenus indisponibles depuis la simulation : ${[...new Set(unavailable)].join(', ')}. Relance une simulation.`);
-  const outputs: { member: AgentMember; conversationId: string; output: string; critiques: string[] }[] = [];
+  const outputs: { member: AgentMember; conversationId: string; initialOutput: string; output: string; critiques: string[] }[] = [];
   const memberInsert = db.prepare('INSERT INTO agent_run_members (run_id,member_id,member_name,role,conversation_id) VALUES (?,?,?,?,?)');
   for (const member of team.members) {
     const model = member.model ?? getSettings(db).defaultModel;
@@ -270,7 +270,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
       const errors = validateAgainstSchema(value, contract.schema as Record<string, any>);
       if (errors.length) throw new Error(`Sortie de ${member.name} non conforme : ${errors.join('; ')}`);
     }
-    outputs.push({ member, conversationId: conv.id, output, critiques: [] });
+    outputs.push({ member, conversationId: conv.id, initialOutput: output, output, critiques: [] });
     db.prepare('UPDATE agent_run_members SET output=?,contract_valid=? WHERE run_id=? AND member_id=?')
       .run(output, member.outputContractId ? 1 : null, run.id, member.id);
   }
@@ -303,7 +303,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   ] });
   recordUsage(db, { conversationId: null, model, ...synthesis.usage });
   const result = { synthesis: synthesis.content, agents: outputs.map((o) => ({ memberId: o.member.id, name: o.member.name,
-    role: o.member.role, conversationId: o.conversationId, output: o.output, critiques: o.critiques })) };
+    role: o.member.role, conversationId: o.conversationId, initialOutput: o.initialOutput, output: o.output, critiques: o.critiques })) };
   db.prepare("UPDATE agent_runs SET status='completed',result_json=?,finished_at=? WHERE id=?")
     .run(JSON.stringify(result), nowIso(), run.id);
 }
