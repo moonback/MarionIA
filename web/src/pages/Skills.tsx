@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import * as api from '../api.ts';
 import type { SkillInfo } from '../../../server/src/skills.ts';
 
@@ -12,7 +12,7 @@ export function SkillsPage() {
   const load = useCallback(() => api.listSkills().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
   const open = (name: string) => api.getSkill(name).then(setSelected).catch((e: Error) => setError(e.message));
-  const importFromGitHub = async (event: React.FormEvent) => {\n    event.preventDefault(); setImporting(true); setError(null);\n    try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }\n    catch (e) { setError((e as Error).message); } finally { setImporting(false); }\n  };\n  const toggle = async (skill: SkillInfo) => {
+  const importFromGitHub = async (event: FormEvent) => {\n    event.preventDefault(); setImporting(true); setError(null);\n    try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }\n    catch (e) { setError((e as Error).message); } finally { setImporting(false); }\n  };\n  const toggle = async (skill: SkillInfo) => {
     setBusy(skill.name); setError(null);
     try { await api.setSkillEnabled(skill.name, !skill.enabled); await load(); if (selected?.name === skill.name) await open(skill.name); }
     catch (e) { setError((e as Error).message); } finally { setBusy(null); }
