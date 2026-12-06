@@ -36,8 +36,8 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
 
   app.delete('/api/agent-teams/:id', async (req, reply) => {
     const id = (req.params as { id: string }).id;
-    const active = db.prepare("SELECT 1 FROM agent_runs WHERE team_id=? AND status IN ('queued','running','simulated') LIMIT 1").get(id);
-    if (active) return reply.code(409).send({ error: 'Cette équipe possède une simulation ou une mission en attente ou en cours.' });
+    const history = db.prepare('SELECT 1 FROM agent_runs WHERE team_id=? LIMIT 1').get(id);
+    if (history) return reply.code(409).send({ error: 'Cette équipe possède un historique de missions ; sa suppression est bloquée pour préserver la traçabilité.' });
     const r = db.prepare('DELETE FROM agent_teams WHERE id=?').run(id);
     return r.changes ? reply.code(204).send() : reply.code(404).send({ error: 'Équipe introuvable.' });
   });
