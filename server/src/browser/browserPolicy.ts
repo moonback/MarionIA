@@ -43,7 +43,7 @@ export async function validateBrowserUrl(input: unknown): Promise<string> {
   try { url = new URL(raw); } catch { throw new Error('URL invalide.'); }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Seuls les protocoles http et https sont autorisés.');
   if (url.username || url.password) throw new Error('Les identifiants intégrés dans une URL sont interdits.');
-  const host = url.hostname.replace(/^\\[|\\]$/g, '').replace(/\\.$/, '').toLowerCase();
+  const host = url.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '').toLowerCase();
   if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
     throw new Error('Les hôtes locaux sont interdits.');
   }
