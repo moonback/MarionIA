@@ -18,7 +18,8 @@ const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark:
 export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'usage' | 'settings';
 
 const LINKS: [Page, string, ReactNode][] = [
-  ['home', 'Accueil', <IconHome />],\n  ['browser', 'Navigateur', <IconMonitor />],
+  ['home', 'Accueil', <IconHome />],
+  ['browser', 'Navigateur', <IconMonitor />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['personas', 'Personas', <IconUsers />],
   ['files', 'Fichiers', <IconFolder />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],
   ['jobs', 'Planifiées', <IconClock />], ['usage', 'Consommation', <IconChart />], ['settings', 'Réglages', <IconSettings />],
@@ -119,7 +120,8 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
     const active = c.id === activeId && page === 'chat';
     return (
       <div key={c.id} className={'conv' + (active ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')} style={{ '--i': Math.min(i, 14) } as CSSProperties}>
-        <button className="conv-title" onClick={() => onSelect(c.id)} title={c.summary ? `${c.title ?? 'Nouvelle conversation'}\n${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page' : undefined}>
+        <button className="conv-title" onClick={() => onSelect(c.id)} title={c.summary ? `${c.title ?? 'Nouvelle conversation'}
+${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page' : undefined}>
           {c.label && <span className="conv-dot" role="img" aria-label={`Étiquette ${labelInfo(c.label).name}`} style={{ background: labelInfo(c.label).color }} />}
           {c.channel === 'telegram' && <IconSend size={13} className="conv-channel" role="img" aria-hidden={false} aria-label="Telegram" />}{c.title ?? 'Nouvelle conversation'}
         </button>
