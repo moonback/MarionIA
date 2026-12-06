@@ -162,7 +162,7 @@ export class ElectronBrowserHost {
       const amount = Math.max(100, Math.min(1200, Math.round(action.amount)));
       const top = action.direction === 'down' ? amount : -amount;
       await this.evaluate(tabId, 'window.scrollBy({top:' + top + ',behavior:"instant"})');
-      this.documentVersions.set(tabId, current + 1);
+      this.documentVersions.set(tabId, Math.max(this.documentVersions.get(tabId) ?? current, current) + 1);
       return { ok: true, message: 'Défilement effectué ; relance un snapshot avant une autre action.' };
     }
     const elementId = String(action.elementId || '');
