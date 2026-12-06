@@ -5,6 +5,7 @@ export class ElectronBrowserHost {
   constructor(window) {
     this.window = window;
     this.views = new Map();
+    this.mounted = new Set();
     this.activeTabId = null;
     this.bounds = null;
     this.disposed = false;
@@ -125,12 +126,13 @@ export class ElectronBrowserHost {
   syncView() {
     if (!this.window || this.window.isDestroyed() || !this.bounds) return;
     for (const [tabId, view] of this.views) {
-      const mounted = this.window.contentView.children.includes(view);
+      const mounted = this.mounted.has(tabId);
       if (tabId === this.activeTabId && this.bounds.width > 0 && this.bounds.height > 0) {
-        if (!mounted) this.window.contentView.addChildView(view);
+        if (!mounted) { this.window.contentView.addChildView(view); this.mounted.add(tabId); }
         view.setBounds(this.bounds);
       } else if (mounted) {
         this.window.contentView.removeChildView(view);
+        this.mounted.delete(tabId);
       }
     }
   }
@@ -140,8 +142,9 @@ export class ElectronBrowserHost {
     if (!view) return;
     this.views.delete(tabId);
     if (this.activeTabId === tabId) this.activeTabId = this.views.keys().next().value ?? null;
-    if (this.window && !this.window.isDestroyed() && this.window.contentView.children.includes(view)) {
+    if (this.window && !this.window.isDestroyed() && this.mounted.has(tabId)) {
       this.window.contentView.removeChildView(view);
+      this.mounted.delete(tabId);
     }
     const wc = view.webContents;
     if (!wc.isDestroyed()) {
