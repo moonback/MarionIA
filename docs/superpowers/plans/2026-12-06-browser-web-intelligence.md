@@ -333,7 +333,7 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 - [x] Définir une représentation normalisée des sources (titre, URL canonique, requêtes associées, extrait, date de consultation et état de lecture).
 - [x] Orchestrer 1 à 5 requêtes complémentaires en parallèle avec une limite stricte.
 - [x] Dédupliquer les sources par URL canonique et retirer les fragments.
-- [ ] Classer les résultats par pertinence et diversité des domaines.
+- [x] Classer les résultats par corroboration entre requêtes et diversité des domaines.
 - [ ] Ouvrir les sources sélectionnées dans des onglets contrôlés lorsque l'utilisateur demande une inspection visuelle.
 - [x] Extraire les passages utiles depuis les pages publiques via fetch_url, avec les protections SSRF, redirections, taille et délai existantes.
 - [x] Retourner les synthèses de recherche et les extraits consultés avec URL et date de consultation.
@@ -342,7 +342,7 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 - [x] Ajouter dans les messages du chat un bouton « Ouvrir dans le navigateur » pour chaque appel browser_open réussi ; le bouton réactive l'onglet exact, y compris depuis un message historique.
 **Acceptation :** une demande de recherche approfondie produit une synthèse sourcée, vérifiable, sans citations inventées ; tout onglet ouvert par Marion est réouvrable directement depuis le message correspondant.
 
-**Note d'avancement :** première tranche implémentée sur la branche : outil web_research (1 à 5 requêtes, déduplication, lecture de 1 à 5 sources, extraits de 5 Ko maximum et date de consultation) et action de reprise d'onglet browser_open depuis les messages. Les recherches et lectures sont parallélisées avec un plafond de cinq opérations par lot. Les tests ajoutés ne sont pas encore exécutés localement ; le classement de pertinence, la progression/annulation et les validations runtime restent à faire.
+**Note d'avancement :** première tranche implémentée sur la branche : outil web_research (1 à 5 requêtes, déduplication par URL canonique, classement par corroboration et diversité des domaines, lecture de 1 à 5 sources, extraits de 5 Ko maximum et date de consultation) et action de reprise de l'onglet exact browser_open depuis les messages, y compris après rechargement de la conversation. Les recherches et lectures sont parallélisées avec un plafond de cinq opérations par lot. Les tests ajoutés ne sont pas encore exécutés localement ; le classement de pertinence, la progression/annulation et les validations runtime restent à faire.
 
 ### Phase 5 — Durcissement sécurité/performance (1,5 à 2,5 jours)
 - [ ] Tests SSRF IPv4/IPv6, DNS, redirections et schémas interdits.
