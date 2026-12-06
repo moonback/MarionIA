@@ -178,7 +178,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
               </Fragment>
             ))}
           </nav>
-          {jobConvs.length > 0 && (
+          {/* {jobConvs.length > 0 && (
             <nav className="conv-list" aria-label="Exécutions autonomes">
               <p className="sb-label">Exécutions autonomes</p>
               {jobConvs.map((c) => (
@@ -187,7 +187,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
                 </div>
               ))}
             </nav>
-          )}
+          )} */}
         </div>
       )}
       {collapsed && <div className="sb-spacer" />}
