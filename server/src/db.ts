@@ -66,6 +66,9 @@ export const MIGRATIONS: string[] = [
   // Changes Marion proposes on a workspace file; they reach the disk only when the user applies them in the editor.
   `CREATE TABLE file_proposals (id INTEGER PRIMARY KEY, path TEXT NOT NULL, content TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '',
     conversation_id TEXT, created_at TEXT NOT NULL);`,
+  // Organisation of the conversation list: a free folder name and one colour label (see LABEL_KEYS).
+  `ALTER TABLE conversations ADD COLUMN folder TEXT;
+  ALTER TABLE conversations ADD COLUMN label TEXT;`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

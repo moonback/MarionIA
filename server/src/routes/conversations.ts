@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { branchConversation, createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations, setConversationFlags } from '../conversations.ts';
+import { branchConversation, createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations, setConversationFlags, setConversationOrganization } from '../conversations.ts';
+import { LABEL_KEYS, type Label } from '../types.ts';
 import { getSettings } from '../db.ts';
 import { showVariant, variantInfo } from '../variants.ts';
 import { getPersona } from '../personas.ts';
@@ -46,11 +47,16 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
 
   app.patch('/api/conversations/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const body = (req.body ?? {}) as { title?: unknown; pinned?: unknown; archived?: unknown; personaId?: unknown };
+    const body = (req.body ?? {}) as { title?: unknown; pinned?: unknown; archived?: unknown; personaId?: unknown; folder?: unknown; label?: unknown };
     if (!getConversation(db, id)) return reply.code(404).send({ error: 'Conversation introuvable' });
-    const { title, pinned, archived, personaId } = body;
-    if (Object.keys(body).some((k) => !['title', 'pinned', 'archived', 'personaId'].includes(k)) || Object.keys(body).length === 0)
-      return reply.code(400).send({ error: 'title, pinned, archived ou personaId attendu' });
+    const { title, pinned, archived, personaId, folder, label } = body;
+    if (Object.keys(body).some((k) => !['title', 'pinned', 'archived', 'personaId', 'folder', 'label'].includes(k)) || Object.keys(body).length === 0)
+      return reply.code(400).send({ error: 'title, pinned, archived, personaId, folder ou label attendu' });
+    // folder: free name (null to remove it); label: one of LABEL_KEYS (null to remove it).
+    if (folder !== undefined && folder !== null && (typeof folder !== 'string' || !folder.trim() || folder.trim().length > 60))
+      return reply.code(400).send({ error: 'folder : nom de 1 à 60 caractères, ou null' });
+    if (label !== undefined && label !== null && !(LABEL_KEYS as readonly unknown[]).includes(label))
+      return reply.code(400).send({ error: 'label : couleur inconnue' });
     const persona = typeof personaId === 'number' ? getPersona(db, personaId) : null;
     if (personaId !== undefined && personaId !== null && !persona) return reply.code(400).send({ error: 'personaId : persona introuvable' });
     if (title !== undefined && (typeof title !== 'string' || !title.trim())) return reply.code(400).send({ error: 'title ne doit pas être vide' });
@@ -60,6 +66,8 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     try {
       if (typeof title === 'string') renameConversation(db, id, title.trim());
       setConversationFlags(db, id, { pinned: pinned as boolean | undefined, archived: archived as boolean | undefined });
+      if (folder !== undefined || label !== undefined)
+        setConversationOrganization(db, id, { folder: folder === undefined ? undefined : folder === null ? null : (folder as string).trim(), label: label as Label | null | undefined });
       // Choosing a persona also switches to its model, if it has one.
       if (personaId !== undefined) db.prepare('UPDATE conversations SET persona_id = ?, model = COALESCE(?, model) WHERE id = ?').run(persona?.id ?? null, persona?.model ?? null, id);
       db.exec('COMMIT');

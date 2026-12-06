@@ -1,9 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Conversation, StoredMessage } from './types.ts';
+import type { Conversation, Label, StoredMessage } from './types.ts';
 
 const toConv = (r: any): Conversation => ({
   id: r.id, title: r.title, kind: r.kind, model: r.model, createdAt: r.created_at, updatedAt: r.updated_at,
   pinned: !!r.pinned, archived: !!r.archived, personaId: r.persona_id ?? null, channel: r.channel ?? 'web',
+  folder: r.folder ?? null, label: r.label ?? null,
 });
 
 export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; model: string; title?: string; jobId?: number; channel?: 'web' | 'telegram' }): Conversation {
@@ -12,7 +13,7 @@ export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; 
   const channel = o.channel ?? 'web';
   db.prepare('INSERT INTO conversations (id, title, kind, model, created_at, updated_at, job_id, channel) VALUES (?,?,?,?,?,?,?,?)')
     .run(id, o.title ?? null, o.kind, o.model, now, now, o.jobId ?? null, channel);
-  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now, pinned: false, archived: false, personaId: null, channel };
+  return { id, title: o.title ?? null, kind: o.kind, model: o.model, createdAt: now, updatedAt: now, pinned: false, archived: false, personaId: null, channel, folder: null, label: null };
 }
 
 /** Pinned first, then most recent; archived conversations only when asked for. */
@@ -28,6 +29,11 @@ export function getConversation(db: DatabaseSync, id: string): Conversation | nu
 
 export function renameConversation(db: DatabaseSync, id: string, title: string): void {
   db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(title, id);
+}
+
+export function setConversationOrganization(db: DatabaseSync, id: string, o: { folder?: string | null; label?: Label | null }): void {
+  if (o.folder !== undefined) db.prepare('UPDATE conversations SET folder = ? WHERE id = ?').run(o.folder, id);
+  if (o.label !== undefined) db.prepare('UPDATE conversations SET label = ? WHERE id = ?').run(o.label, id);
 }
 
 export function setConversationFlags(db: DatabaseSync, id: string, f: { pinned?: boolean; archived?: boolean }): void {

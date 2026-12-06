@@ -911,6 +911,12 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .file-proposals li small { display: block; color: var(--muted); font-size: 12px; }
 .file-proposals > small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .file-editor-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.conv-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.label-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 0; padding: 0; margin: 8px 0 0; }
+.label-picker legend { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.label-choice { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; }
+.label-choice[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.label-choice .conv-dot { margin: 0; width: 14px; height: 14px; }
 .home-page { display: flex; flex-direction: column; gap: 14px; }
 .home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .home-card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--panel); display: flex; flex-direction: column; gap: 12px; }

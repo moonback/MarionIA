@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { Conversation } from '../../../server/src/types.ts';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import type { Conversation, Label } from '../../../server/src/types.ts';
 import type { SearchHit } from '../../../server/src/conversations.ts';
 import * as api from '../api.ts';
+import { LABELS, labelInfo } from '../labels.ts';
 import { snippetParts } from '../search.ts';
 import { useTheme, type Theme } from '../hooks/useTheme.ts';
 import { Dialog } from './Dialog.tsx';
@@ -47,6 +48,9 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
   const [goalOpen, setGoalOpen] = useState(false);
   const [goalText, setGoalText] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
+  const [organizeTarget, setOrganizeTarget] = useState<Conversation | null>(null);
+  const [folderText, setFolderText] = useState('');
+  const [labelChoice, setLabelChoice] = useState<Label | null>(null);
   const loadArchives = async () => {
     setArchivesLoading(true);
     setArchivesError(false);
@@ -100,17 +104,29 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
   const list = archives ?? convs;
   const pinned = archives ? [] : list.filter((c) => c.pinned);
   const recent = archives ? list : list.filter((c) => !c.pinned);
+  // Recent conversations with a folder are listed under the folder's name; the others stay under "Récentes".
+  const loose = recent.filter((c) => !c.folder || archives);
+  const folderNames = [...new Set(convs.map((c) => c.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const saveOrganize = () => {
+    const c = organizeTarget;
+    if (!c) return;
+    const folder = folderText.trim();
+    void update(c.id, { folder: folder || null, label: labelChoice });
+    setOrganizeTarget(null);
+  };
 
   const convRow = (c: Conversation, i: number) => {
     const active = c.id === activeId && page === 'chat';
     return (
       <div key={c.id} className={'conv' + (active ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')} style={{ '--i': Math.min(i, 14) } as CSSProperties}>
         <button className="conv-title" onClick={() => onSelect(c.id)} title={c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page' : undefined}>
+          {c.label && <span className="conv-dot" role="img" aria-label={`Étiquette ${labelInfo(c.label).name}`} style={{ background: labelInfo(c.label).color }} />}
           {c.channel === 'telegram' && <IconSend size={13} className="conv-channel" role="img" aria-hidden={false} aria-label="Telegram" />}{c.title ?? 'Nouvelle conversation'}
         </button>
         <Menu label={`Actions pour « ${c.title ?? 'Nouvelle conversation'} »`} trigger={<IconMore size={16} />} triggerClassName="icon-btn conv-more"
           items={[
             { label: 'Renommer', icon: <IconEdit size={16} />, onSelect: () => { setRenameTarget(c); setRenameText(c.title ?? ''); } },
+            { label: 'Classer…', icon: <IconFolder size={16} />, onSelect: () => { setOrganizeTarget(c); setFolderText(c.folder ?? ''); setLabelChoice(c.label); } },
             ...(!archives ? [{ label: c.pinned ? 'Désépingler' : 'Épingler', icon: <IconPin size={16} />, onSelect: () => void update(c.id, { pinned: !c.pinned }) }] : []),
             { label: archives ? 'Désarchiver' : 'Archiver', icon: archives ? <IconUnarchive size={16} /> : <IconArchive size={16} />, onSelect: () => void update(c.id, { archived: !archives }) },
             'separator',
@@ -148,8 +164,14 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
             {archives && !archivesLoading && !archivesError && <p className="sb-label">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
             {!archives && convs.length === 0 && <p className="search-empty">Aucune conversation pour l’instant.</p>}
             {pinned.length > 0 && <><p className="sb-label"><IconPin size={12} /> Épinglées</p>{pinned.map(convRow)}</>}
-            {!archives && recent.length > 0 && <p className="sb-label">Récentes</p>}
-            {recent.map((c, i) => convRow(c, i + pinned.length))}
+            {!archives && loose.length > 0 && <p className="sb-label">Récentes</p>}
+            {loose.map((c, i) => convRow(c, i + pinned.length))}
+            {!archives && folderNames.map((f) => (
+              <Fragment key={f}>
+                <p className="sb-label"><IconFolder size={12} /> {f}</p>
+                {recent.filter((c) => c.folder === f).map((c, i) => convRow(c, i))}
+              </Fragment>
+            ))}
           </nav>
           {jobConvs.length > 0 && (
             <nav className="conv-list" aria-label="Exécutions autonomes">
@@ -184,6 +206,21 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
           }))} />
       </div>
 
+      <Dialog open={!!organizeTarget} title="Classer la conversation" description={organizeTarget?.title ?? 'Nouvelle conversation'} onClose={() => setOrganizeTarget(null)}
+        actions={<><button type="button" className="secondary" onClick={() => setOrganizeTarget(null)}>Annuler</button><button type="button" className="primary" onClick={saveOrganize}>Enregistrer</button></>}>
+        <label className="dialog-field">Dossier (vide pour aucun)
+          <input value={folderText} list="folder-options" maxLength={60} placeholder="ex. Projet Alpha" onChange={(e) => setFolderText(e.target.value)} />
+        </label>
+        <datalist id="folder-options">{folderNames.map((f) => <option key={f} value={f} />)}</datalist>
+        <fieldset className="label-picker"><legend>Étiquette</legend>
+          <button type="button" className="label-choice" aria-pressed={labelChoice === null} onClick={() => setLabelChoice(null)}>Aucune</button>
+          {LABELS.map((l) => (
+            <button key={l.key} type="button" className="label-choice" aria-pressed={labelChoice === l.key} aria-label={l.name} title={l.name} onClick={() => setLabelChoice(l.key)}>
+              <span className="conv-dot" aria-hidden style={{ background: l.color }} />
+            </button>
+          ))}
+        </fieldset>
+      </Dialog>
       <Dialog open={searchOpen} size="lg" title="Rechercher" description="Retrouve un message ou une conversation." onClose={() => { setSearchOpen(false); setQ(''); }}>
         <div className="palette">
           <label className="palette-input">

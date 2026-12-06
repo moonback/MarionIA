@@ -1,4 +1,4 @@
-import type { ContentPart, Conversation, Job, ModelInfo, Schedule, Settings, StoredMessage } from '../../server/src/types.ts';
+import type { ContentPart, Conversation, Job, Label, ModelInfo, Schedule, Settings, StoredMessage } from '../../server/src/types.ts';
 import type { Memory } from '../../server/src/tools/memory.ts';
 import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
@@ -38,7 +38,7 @@ export const showVariant = (id: string, n: number) =>
   fetch(`/api/conversations/${id}/variants/${n}`, send('POST')).then((r) => json<{ messages: StoredMessage[]; variants: Variants }>(r));
 export const branchConversation = (id: string, turn: number) =>
   fetch(`/api/conversations/${id}/branch`, send('POST', { turn })).then((r) => json<Conversation>(r));
-export type ConversationPatch = { title?: string; pinned?: boolean; archived?: boolean; personaId?: number | null };
+export type ConversationPatch = { title?: string; pinned?: boolean; archived?: boolean; personaId?: number | null; folder?: string | null; label?: Label | null };
 export const updateConversation = (id: string, patch: ConversationPatch) =>
   fetch(`/api/conversations/${id}`, send('PATCH', patch)).then((r) => json<Conversation>(r));
 export const deleteConversation = (id: string) =>
