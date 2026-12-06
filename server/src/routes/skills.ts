@@ -63,13 +63,15 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
         return reply.code(400).send({ error: 'Description et instructions obligatoires ; instructions limitées à 180 Ko.' });
       const skill = await getSkill(workspaceDir, name);
       const current = await fs.readFile(path.join(skill.root, 'SKILL.md'), 'utf8');
-      const updated = current.replace(/^(description:\s*)(?:"(?:\\\\.|[^"])*"|'.*'|[^\\n]*)(\\r?\\n)/m, (_m, prefix, newline) => prefix + JSON.stringify(description) + newline);
+      const updated = current.replace(/^(description:\s*)(?:"(?:\\.|[^"])*"|'[^']*'|[^\n]*)(\r?\n)/m, (_m, prefix, newline) => prefix + JSON.stringify(description) + newline);
       if (updated === current && skill.info.description !== description)
         return reply.code(400).send({ error: 'Impossible de mettre à jour le champ description du frontmatter.' });
+      const frontmatter = updated.match(/^---\r?\n[\s\S]*?\r?\n---\s*(?:\r?\n|$)/)?.[0];
+      if (!frontmatter) return reply.code(400).send({ error: 'Frontmatter SKILL.md invalide.' });
       const parsed = parseSkillFrontmatter(updated);
       const errors = validateSkill(parsed.metadata, name);
       if (errors.length) return reply.code(400).send({ error: errors.join(' ') });
-      const next = updated.slice(0, updated.length - parsed.body.length) + instructions + '\\n';
+      const next = frontmatter + instructions + '\n';
       const temp = path.join(skill.root, `.skill-${crypto.randomUUID()}.tmp`);
       try { await fs.writeFile(temp, next, { flag: 'wx', mode: 0o600 }); await fs.rename(temp, path.join(skill.root, 'SKILL.md')); }
       finally { await fs.rm(temp, { force: true }); }
