@@ -2,6 +2,8 @@
 
 Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **81 fonctionnalités** (les 51 premières, dont Telegram, puis 30 ajoutées dans les sections 8 à 11), regroupées par thème et réparties en cinq phases.
 
+**Avancement : 32 / 81 livrées** (marquées ✅ dans les tableaux). Dernières livraisons : **45** budgets mensuels global et par modèle, **67** mémoire par persona.
+
 Les principes restent ceux du projet : tout tourne en local, écoute sur `127.0.0.1` uniquement, coût maîtrisé, aucune donnée envoyée ailleurs qu'au modèle choisi.
 
 ## Légende
@@ -158,23 +160,24 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 
 ## Phases
 
-### Phase 1 — Fondations (P0)
+### Phase 1 — Fondations (P0) — 9 / 9 ✅ terminée
 Les essentiels qui rendent Marion fiable au quotidien :
 **1** recherche, **4** modifier et relancer, **7** export, **8** coloration du code, **13** glisser-déposer, **19** client MCP, **32** validation humaine, **38** thème clair / sombre, **48** sauvegarde.
 
-### Phase 2 — Productivité (P1, effort S / M)
-**2, 5, 10, 11, 15, 28, 29, 30, 31, 34, 35, 39, 40, 42, 44, 45, 47, 50**.
+### Phase 2 — Productivité (P1, effort S / M) — 14 / 19
+**2, 5, 10, 11, 15, 28, 29, 30, 31, 34, 35, 39, 40, 42, 44, 45, 47, 50, 51**.
+Reste : **39** palette de commandes, **40** raccourcis clavier, **44** accessibilité renforcée, **47** modèles locaux, **50** journal d'audit.
 
-### Phase 3 — Puissance (P1, effort L)
-**14** base de connaissances, **20** exécution de code.
+### Phase 3 — Puissance (P1, effort L) — 1 / 2
+**14** base de connaissances ✅, **20** exécution de code.
 
-### Phase 4 — Confort et extensions (P2)
+### Phase 4 — Confort et extensions (P2) — 7 / 21
 **3, 6, 9, 12, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 33, 36, 37, 41, 43, 46, 49**.
 
-### Phase 5 — Ajouts (sections 8 à 11, items 52 à 81)
+### Phase 5 — Ajouts (sections 8 à 11, items 52 à 81) — 1 / 30
 - **P0 (à faire en premier)** : **76** clés API chiffrées.
 - **P1** : **52, 56, 57, 59, 62, 66, 69, 70, 71, 74, 75, 78, 79**.
-- **P2** : **53, 54, 55, 58, 60, 61, 63, 64, 65, 67, 68, 72, 73, 77, 80, 81**.
+- **P2** : **53, 54, 55, 58, 60, 61, 63, 64, 65, 67 ✅, 68, 72, 73, 77, 80, 81**.
 
 ## Critères de « terminé »
 

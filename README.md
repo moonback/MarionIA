@@ -38,7 +38,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 | **Saisie** | Glisser-déposer de PDF, DOCX, TXT et CSV ; prompts favoris avec `/` ; documents de la base de connaissances avec `@`. |
 | **Documents** | Marion crée des fichiers **Markdown, DOCX ou PDF** (PDF mis en page : titre, filets, pieds de page). Ouverture et téléchargement directement dans le fil. |
 | **Fichiers** | Explorateur du `workspace/` : parcourir, prévisualiser, renommer, supprimer. **Éditeur intégré** avec diff : Marion propose des modifications, tu les compares et les appliques ou les refuses. |
-| **Mémoire** | Souvenirs recherchés par mots-clés **et par le sens** (embeddings) ; Marion propose de mémoriser les faits importants, tu valides. |
+| **Mémoire** | Souvenirs recherchés par mots-clés **et par le sens** (embeddings) ; Marion propose de mémoriser les faits importants, tu valides. Chaque souvenir est **partagé** ou **propre à une persona** : une persona ne voit que les souvenirs partagés et les siens. |
 | **Base de connaissances** | Indexation d'un dossier local (texte, Markdown, code, PDF, Word, CSV), recherche hybride, réponses avec sources citées `[1]`. |
 | **Tâches** | Liste de tâches, plan multi-étapes visible pendant l'exécution, routines quotidiennes prêtes à l'emploi. |
 | **Planification** | Tâches planifiées (une fois, intervalle, chaque jour, chaque semaine) avec notifications et résultat dans une conversation. |
@@ -46,7 +46,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 | **Voix** | Conversation vocale en continu avec Gemini Live (interruptions, transcription des deux côtés). |
 | **Telegram** | Discuter depuis ton téléphone : appairage par code, approbations par boutons, photos, documents et messages vocaux. Aucun port ouvert. |
 | **Outils** | Recherche web, lecture de pages, génération d'images, notifications, serveurs **MCP**. Page de gestion et historique des appels. |
-| **Personnalisation** | Personas (ton, consignes, modèle, outils autorisés), thème clair / sombre / automatique, lecture vocale réglable. |
+| **Personnalisation** | Personas (ton, consignes, modèle, outils autorisés, mémoire propre), thème clair / sombre / automatique, lecture vocale réglable. |
 | **Coûts** | Plafond journalier, budgets mensuels global et par modèle (alertes à 50 / 80 / 100 %), estimation avant envoi, consommation par jour et par modèle, sauvegardes planifiées et restauration en un clic. |
 | **Plateformes** | Navigateur, application installable (PWA), application de bureau Electron, démarrage automatique sous Windows. |
 
@@ -99,7 +99,7 @@ Les variables sont lues dans `.env`, à la racine du dépôt.
 | `MARION_PORT` | non | `3737` | Port d'écoute local. |
 | `MARION_DATA_DIR` | non | `./data` | Dossier de la base, des sauvegardes et des journaux. |
 
-Les réglages courants (modèles, plafond de coût, personas, outils qui demandent ton accord, base de connaissances, serveurs MCP, Telegram) se modifient dans **Réglages**.
+Les réglages courants (modèles, plafonds de coût journalier et mensuels, personas, outils qui demandent ton accord, base de connaissances, serveurs MCP, Telegram) se modifient dans **Réglages**.
 
 > Les clés ne sont jamais écrites dans les journaux et ne sont jamais envoyées au navigateur.
 
@@ -206,7 +206,7 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 | Documents | `document_create` (demande ton accord) |
 | Fichiers (`workspace/`) | `file_list`, `file_read`, `file_write` (demande ton accord), `file_propose` |
 | Web | `web_search`, `fetch_url` |
-| Mémoire | `remember`, `recall` (mots-clés et sens), `forget` |
+| Mémoire | `remember`, `recall` (mots-clés et sens), `forget` — limités aux souvenirs partagés et à ceux de la persona de la conversation |
 | Base de connaissances | `knowledge_search` |
 | Tâches | `task_add`, `task_list`, `task_complete` |
 | Planification | `schedule_job`, `list_jobs`, `cancel_job` |
