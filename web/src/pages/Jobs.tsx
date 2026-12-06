@@ -28,7 +28,7 @@ export const ROUTINES: { name: string; prompt: string; schedule: Schedule }[] = 
       + "S'il n'y en a aucune, réponds seulement « Rien d'urgent »." },
 ];
 
-export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpenRun(id: string): void }) {
+export function JobsPage({ refreshKey, onOpenRun, onHistoryCleared }: { refreshKey: number; onOpenRun(id: string): void; onHistoryCleared(): void }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [runs, setRuns] = useState<{ job: Job; items: Conversation[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
