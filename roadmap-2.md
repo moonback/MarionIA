@@ -99,88 +99,57 @@ Cette mention ajoute un contexte de référence ; elle n'élargit pas les autori
 
 ## 2. Agents spécialisés et orchestration avancée
 
+<badge color="warning">Implémentée sur branche — revue et CI en attente</badge>
+
+Les cinq fonctionnalités de cette section sont implémentées dans la branche `feature/specialized-agents-orchestration`. Elles ne sont pas encore fusionnées dans `main`. Les tests ajoutés couvrent les contrats, la simulation, la confirmation et l'exécution persistante ; leur résultat doit être confirmé par la CI.
+
 ### 2.1 — Équipes d'agents spécialisés
-**Priorité : P1 · Effort : L**
+**Priorité : P1 · Effort : L · Statut : Implémentée sur branche**
 
-Permettre de composer une équipe d'agents spécialisés ayant chacun un rôle, des consignes, des outils autorisés et un périmètre de responsabilité. Un coordinateur distribue le travail et consolide les résultats.
+- Écran **Équipes d’agents** pour créer et consulter des équipes de 1 à 8 agents.
+- Chaque agent possède un nom, un rôle, des consignes, un modèle facultatif, des contrats et une liste d'outils.
+- Les outils exposés sont limités à ceux disponibles en mode autonome ; les droits effectifs sont l'intersection des autorisations de l'équipe et de celles de l'agent.
+- Chaque agent travaille dans une conversation distincte. Les contributions individuelles et la synthèse du coordinateur sont enregistrées.
+- Les exécutions utilisent les conversations et les budgets de consommation existants.
 
-**Périmètre**
-- Définir des rôles tels que chercheur, développeur, relecteur ou analyste.
-- Affecter à chaque rôle un modèle et une liste d'outils autorisés.
-- Transmettre aux agents uniquement le contexte nécessaire.
-- Présenter les contributions et la synthèse du coordinateur.
-
-**Critères d'acceptation**
-- Les permissions d'un agent ne dépassent jamais celles de l'équipe.
-- Les résultats individuels restent consultables.
-- Le coordinateur signale les désaccords au lieu de les masquer.
-- Les coûts de chaque agent sont comptabilisés séparément.
+**Contrôle de sécurité** : aucun outil non autorisé en mode autonome n'est exposé à un agent d'équipe. Une équipe ne peut pas augmenter les permissions d'un outil.
 
 ### 2.2 — Arbitrage entre agents
-**Priorité : P2 · Effort : L**
+**Priorité : P2 · Effort : L · Statut : Implémentée sur branche**
 
-Ajouter un mécanisme de confrontation structurée des analyses : plusieurs agents peuvent examiner une même question, critiquer les arguments et produire une conclusion motivée.
-
-**Périmètre**
-- Définir un nombre maximal de participants et de tours.
-- Demander des arguments, preuves et limites à chaque participant.
-- Détecter les points d'accord et de désaccord.
-- Laisser l'utilisateur choisir la conclusion ou demander une synthèse neutre.
-
-**Critères d'acceptation**
-- Les opinions sont attribuées à leur agent source.
-- Une affirmation non vérifiée n'est pas transformée en fait par consensus.
-- Le nombre de tours et le budget sont plafonnés.
+- Jusqu'à trois tours configurables : contribution initiale puis critiques croisées des résultats.
+- Synthèse finale du coordinateur avec conclusion, accords, désaccords non résolus, preuves disponibles, hypothèses et limites.
+- Les contributions restent attribuées à leur agent source.
+- Le prompt de synthèse interdit de présenter un consensus comme une preuve.
 
 ### 2.3 — Contrats d'entrée et de sortie des agents
-**Priorité : P1 · Effort : M**
+**Priorité : P1 · Effort : M · Statut : Implémentée sur branche**
 
-Définir des contrats structurés pour les agents : données attendues, format de sortie, règles de validation et comportement en cas d'information manquante.
-
-**Périmètre**
-- Schémas JSON validables pour les entrées et sorties.
-- Champs obligatoires, facultatifs et contraintes de type.
-- Messages d'erreur exploitables par l'orchestrateur.
-- Versionnement des contrats.
-
-**Critères d'acceptation**
-- Une sortie invalide est rejetée ou renvoyée en correction sans être utilisée silencieusement.
-- Les contrats sont testés avec des cas valides et invalides.
-- Une évolution de schéma est versionnée.
+- Création de contrats JSON versionnés et immuables : une nouvelle version est créée lors d'une nouvelle publication sous le même nom.
+- Validation des types objet, tableau, chaîne, nombre, entier, booléen et null ; propriétés, champs obligatoires, éléments de tableau, longueurs, bornes numériques et interdiction de propriétés supplémentaires.
+- Validation du contrat d'entrée avant la création de la simulation.
+- Les agents reçoivent le schéma de sortie dans leurs consignes ; une sortie JSON invalide ou non conforme fait échouer la mission plutôt que d'être consommée silencieusement.
 
 ### 2.4 — Files de travail et priorités d'exécution
-**Priorité : P1 · Effort : L**
+**Priorité : P1 · Effort : L · Statut : Implémentée sur branche**
 
-Introduire une file de travail centralisée pour réguler les exécutions concurrentes, éviter les surcharges et donner la priorité aux actions urgentes.
-
-**Périmètre**
-- Files distinctes par catégorie de travail.
-- Priorités configurables et limites de concurrence.
-- Annulation d'un élément en attente.
-- Affichage de la position et de l'état d'un travail.
-
-**Critères d'acceptation**
-- Une limite de concurrence est respectée même après redémarrage.
-- Les travaux en attente ne sont pas perdus lors d'un arrêt normal.
-- Une priorité élevée ne peut pas bloquer indéfiniment les autres files.
+- File SQLite persistante avec catégories « équipe » et « arbitrage ».
+- Priorités de 0 à 3, avec vieillissement de la priorité effective pour éviter qu'une mission ancienne reste indéfiniment bloquée.
+- Un seul worker et une seule mission exécutée simultanément.
+- Les missions en attente survivent au redémarrage ; une mission interrompue alors qu'elle était en cours est marquée en échec avec une explication, sans relance silencieuse.
+- Annulation possible avant le démarrage (simulation ou attente).
+- État, dates, résultats et erreurs consultables dans l'interface.
 
 ### 2.5 — Mode simulation avant exécution
-**Priorité : P0 · Effort : M**
+**Priorité : P0 · Effort : M · Statut : Implémentée sur branche**
 
-Permettre à Marion de présenter un plan d'action simulé avant de lancer une opération complexe. La simulation décrit les effets attendus sans modifier les données ni appeler les outils qui produisent des effets externes.
+- La simulation décrit les agents, leurs rôles, modèles, outils autorisés, contrats et tours d'arbitrage.
+- Le plan conserve un instantané de la configuration de l'équipe afin qu'une modification ultérieure ne change pas une mission déjà présentée.
+- Une empreinte SHA-256 lie la confirmation au plan exact ; un plan modifié ou une empreinte incorrecte est refusé.
+- La simulation ne lance aucun agent et n'appelle aucun outil.
+- Seule l'action explicite **Confirmer et mettre en file** démarre l'exécution ; les outils exécutés restent limités à la liste autonome autorisée.
 
-**Périmètre**
-- Construire une liste ordonnée d'actions envisagées.
-- Identifier les fichiers, ressources et systèmes qui seraient touchés.
-- Signaler les étapes irréversibles ou incertaines.
-- Demander une confirmation sur le plan final avant exécution.
-
-**Critères d'acceptation**
-- Le mode simulation n'effectue aucune écriture ni action externe.
-- Le plan exécuté correspond à la version confirmée.
-- Toute différence entre plan et exécution provoque une nouvelle demande d'accord.
-
----
+**Limites de cette première livraison** : la concurrence est volontairement limitée à un worker ; l'annulation d'une mission déjà démarrée n'est pas proposée. Les contrats couvrent un sous-ensemble contrôlé de JSON Schema, pas l'intégralité de la spécification.
 
 ## 3. Fiabilité, contrôle et sécurité
 
