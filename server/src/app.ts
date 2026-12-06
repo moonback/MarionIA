@@ -38,6 +38,7 @@ const localHostname = (v: string, isUrl: boolean): boolean => {
 
 export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger'] = false): FastifyInstance {
   const app = fastify({ bodyLimit: 25 * 1024 * 1024, logger: loggerOpts });
+  app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: 5 * 1024 * 1024 }, (_req, body, done) => done(null, body));
   if (deps.browser) app.addHook('onClose', async () => { await deps.browser!.shutdown(); });
   app.addHook('onRequest', async (req, reply) => {
     const origin = req.headers.origin;
