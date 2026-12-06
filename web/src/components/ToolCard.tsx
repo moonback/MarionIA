@@ -12,6 +12,15 @@ export function generatedImageUrl(run: ToolRun): string | null {
   } catch { return null; }
 }
 
+/** Workspace path of the document a finished document_create run saved, and its file name; null for any other run. */
+export function createdDocument(run: ToolRun): { path: string; name: string } | null {
+  if (run.name !== 'document_create' || run.status !== 'done' || !run.result) return null;
+  try {
+    const p: unknown = JSON.parse(run.result).path;
+    return typeof p === 'string' && /^(?!.*\.\.)[^\0]+\.(md|docx|pdf)$/i.test(p) ? { path: p, name: p.split('/').pop()! } : null;
+  } catch { return null; }
+}
+
 export function ToolCard({ run, onDecide }: { run: ToolRun; onDecide?(approved: boolean): Promise<unknown> }) {
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState('');
@@ -23,6 +32,7 @@ export function ToolCard({ run, onDecide }: { run: ToolRun; onDecide?(approved: 
   const refused = !!run.result?.startsWith('Refusé par l'); // also for reloaded runs, which only keep the result text
   const status = waiting ? 'à valider' : refused ? 'refusé' : run.status === 'error' && run.result === 'interrompu' ? 'interrompu' : STATUS[run.status];
   const image = generatedImageUrl(run);
+  const doc = createdDocument(run);
   const prompt = String((run.args as { prompt?: unknown } | null)?.prompt ?? 'Image générée');
   return (
     <>
@@ -45,6 +55,14 @@ export function ToolCard({ run, onDecide }: { run: ToolRun; onDecide?(approved: 
         </div>
       </details>
       {image && <img className="generated-image" src={image} alt={prompt} />}
+      {doc && (
+        <div className="doc-card">
+          <span className="doc-icon" aria-hidden>{doc.name.split('.').pop()!.toUpperCase()}</span>
+          <span className="doc-name">{doc.name}</span>
+          {!/\.docx$/i.test(doc.name) && <a className="secondary" href={`/api/files/raw?path=${encodeURIComponent(doc.path)}`} target="_blank" rel="noreferrer">Ouvrir</a>}
+          <a className="primary" href={`/api/files/raw?path=${encodeURIComponent(doc.path)}&download=1`}>Télécharger</a>
+        </div>
+      )}
     </>
   );
 }

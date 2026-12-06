@@ -102,7 +102,7 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 
 Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse en cours), `/cout` (dépense du jour), `/aide`.
 
-- Les outils sensibles (`file_write`, `schedule_job`, `cancel_job`, `forget`, et la liste des Réglages) demandent ton accord par des boutons **Approuver / Refuser**. Sans réponse en 10 minutes, ou après `/stop`, l'action est refusée.
+- Les outils sensibles (`file_write`, `document_create`, `schedule_job`, `cancel_job`, `forget`, et la liste des Réglages) demandent ton accord par des boutons **Approuver / Refuser**. Sans réponse en 10 minutes, ou après `/stop`, l'action est refusée.
 - Le plafond de coût journalier est vérifié avant chaque message Telegram : une fois atteint, Marion répond sans appeler le modèle.
 - Un seul message traité à la fois par discussion.
 - **Photos** : jusqu'à 4 par message (albums regroupés), 5 Mo chacune, si le modèle de la conversation lit les images.
@@ -114,6 +114,7 @@ Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse
 
 ## Outils
 
+- Documents : `document_create` écrit un Markdown, un DOCX ou un PDF dans `workspace/` à partir d'un texte en Markdown (titres, listes, paragraphes ; gras et italique retirés). Il demande ton accord, comme `file_write`.
 - Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`, `file_propose`. `file_propose` ne modifie rien : il dépose une proposition de changement, que tu compares et appliques ou refuses dans l'**éditeur** (onglet Fichiers → aperçu → « Modifier », avec le diff par rapport à la version enregistrée).
 - Web : `fetch_url`, `web_search`
 - Mémoire : `remember`, `recall`, `forget` (`recall` cherche par mots-clés et par le sens, avec le modèle d'embeddings choisi dans Réglages ; vide = mots-clés seulement)
