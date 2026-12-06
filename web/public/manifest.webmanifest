@@ -1,9 +1,10 @@
 {
-  "name": "Marion",
+  "name": "MarionIA",
   "short_name": "Marion",
+  "description": "Votre assistante IA personnelle",
   "display": "standalone",
   "start_url": "/",
-  "background_color": "#0b0b10",
-  "theme_color": "#0b0b10",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "background_color": "#07152f",
+  "theme_color": "#07152f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
