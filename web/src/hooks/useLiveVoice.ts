@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../api.ts';
+import type { AgentEvent } from '../../../server/src/types.ts';
 
 type SetupResponse = { token: string; setup: Record<string, unknown>; diagnosticId?: string };
 type Role = 'user' | 'assistant';
@@ -49,7 +50,7 @@ const redactDiagnosticText = (value: string) => value
 
 export type LiveVoiceStatus = 'idle' | 'connecting' | 'listening' | 'speaking' | 'error';
 
-export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { conversationId: string; onTranscript(role: Role, text: string): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
+export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onToolEvent }: { conversationId: string; onTranscript(role: Role, text: string): void; onToolEvent?(event: Extract<AgentEvent, { type: 'tool_call' | 'tool_result' }>): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
   const [status, setStatus] = useState<LiveVoiceStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const socket = useRef<WebSocket | null>(null);
@@ -125,13 +126,19 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
     const startedAt = performance.now();
     const log = (event: string, details: Record<string, unknown> = {}) => {
       // Never log credentials, audio payloads, transcripts, prompts or tool arguments.
-      console.info('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      console.info('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs, event, ...details });
+      window.marionDiagnostics?.write({ diagnosticId, elapsedMs, event, details });
     };
     const warn = (event: string, details: Record<string, unknown> = {}) => {
-      console.warn('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      console.warn('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs, event, ...details });
+      window.marionDiagnostics?.write({ diagnosticId, elapsedMs, event, details });
     };
     const errorLog = (event: string, details: Record<string, unknown> = {}) => {
-      console.error('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs: Math.round(performance.now() - startedAt), event, ...details });
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      console.error('[MarionIA][GeminiLive]', { diagnosticId, elapsedMs, event, ...details });
+      window.marionDiagnostics?.write({ diagnosticId, elapsedMs, event, details });
     };
     log('session.start');
     try {
@@ -255,6 +262,20 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
           });
         }
         const content = msg.serverContent;
+        if (content?.modelTurn?.parts) {
+          log('gemini.model_turn.parts', {
+            partCount: content.modelTurn.parts.length,
+            parts: content.modelTurn.parts.map((part: any) => ({
+              keys: Object.keys(part),
+              textLength: typeof part.text === 'string' ? part.text.length : null,
+              functionCall: part.functionCall ? {
+                name: typeof part.functionCall.name === 'string' ? part.functionCall.name : 'unknown',
+                argumentKeys: part.functionCall.args && typeof part.functionCall.args === 'object' ? Object.keys(part.functionCall.args) : [],
+              } : null,
+              inlineData: part.inlineData ? { mimeType: part.inlineData.mimeType ?? null, dataLength: typeof part.inlineData.data === 'string' ? part.inlineData.data.length : null } : null,
+            })),
+          });
+        }
         if (content?.interrupted) {
           for (const source of sources.current) { try { source.stop(); } catch {} }
           sources.current.clear(); playAt.current = audio.current?.currentTime ?? 0; setStatus('listening');
@@ -307,6 +328,13 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
           setStatus('listening');
         }
         if (msg.toolCall?.functionCalls?.length) {
+          log('gemini.tool_call.received', {
+            functionCallCount: msg.toolCall.functionCalls.length,
+            functionCalls: msg.toolCall.functionCalls.map((call: { id?: string; name?: string }) => ({
+              id: call.id ?? null,
+              name: call.name ?? 'unknown',
+            })),
+          });
           void (async () => {
             const utterance = inputTranscript.current.trim();
             inputTranscript.current = '';
@@ -316,8 +344,10 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
             }
             const functionResponses = [];
             for (const call of msg.toolCall.functionCalls) {
+              onToolEvent?.({ type: 'tool_call', id: call.id, name: call.name, args: call.args ?? {} });
               try {
                 const result = await api.executeVoiceTool(conversationId, call.id, call.name, call.args ?? {});
+                onToolEvent?.({ type: 'tool_result', id: call.id, name: call.name, result: result.result, isError: result.isError });
                 if (call.name === 'browser_open' && typeof result.result === 'string') {
                   try {
                     const opened = JSON.parse(result.result)?.tab;
@@ -326,10 +356,41 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
                 }
                 functionResponses.push({ id: call.id, name: call.name, response: { result: result.result } });
               } catch (e) {
-                functionResponses.push({ id: call.id, name: call.name, response: { result: `Erreur outil : ${(e as Error).message}` } });
+                const error = `Erreur outil : ${(e as Error).message}`;
+                onToolEvent?.({ type: 'tool_result', id: call.id, name: call.name, result: error, isError: true });
+                functionResponses.push({ id: call.id, name: call.name, response: { result: error } });
               }
             }
-            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+            if (ws.readyState === WebSocket.OPEN) {
+              const responseSummary = functionResponses.map((response) => ({
+                id: response.id ?? null,
+                name: response.name ?? 'unknown',
+              }));
+              log('tool_response.send.start', {
+                functionResponseCount: functionResponses.length,
+                functionResponses: responseSummary,
+              });
+              try {
+                ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
+                log('tool_response.sent', {
+                  functionResponseCount: functionResponses.length,
+                  functionResponses: responseSummary,
+                  bufferedAmount: ws.bufferedAmount,
+                });
+              } catch (e) {
+                errorLog('tool_response.send.failed', {
+                  functionResponseCount: functionResponses.length,
+                  functionResponses: responseSummary,
+                  message: redactDiagnosticText(e instanceof Error ? e.message : String(e)),
+                  readyState: ws.readyState,
+                });
+              }
+            } else {
+              warn('tool_response.send.skipped', {
+                functionResponseCount: functionResponses.length,
+                readyState: ws.readyState,
+              });
+            }
           })();
         }
         if (msg.goAway) {
@@ -373,7 +434,7 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
       errorLog('session.failed', { message: redactDiagnosticText(e instanceof Error ? e.message : String(e)) });
       stop(); setStatus('error'); setError(e instanceof Error ? e.message : String(e));
     }
-  }, [conversationId, onTranscript, status, stop]);
+  }, [conversationId, onTranscript, onToolEvent, status, stop]);
 
   useEffect(() => () => stop(), [stop]);
   return { status, error, start, stop };

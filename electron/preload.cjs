@@ -8,3 +8,15 @@ contextBridge.exposeInMainWorld('marionBrowser', Object.freeze({
     });
   },
 }));
+
+contextBridge.exposeInMainWorld('marionDiagnostics', Object.freeze({
+  write(entry) {
+    if (!entry || typeof entry.event !== 'string') return;
+    ipcRenderer.send('marion-diagnostics:append', {
+      diagnosticId: typeof entry.diagnosticId === 'string' ? entry.diagnosticId : null,
+      elapsedMs: Number.isFinite(entry.elapsedMs) ? entry.elapsedMs : null,
+      event: entry.event.slice(0, 120),
+      details: entry.details && typeof entry.details === 'object' ? entry.details : {},
+    });
+  },
+}));

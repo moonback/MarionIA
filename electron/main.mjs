@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, shell, ipcMain } from 'electron';
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ElectronBrowserHost } from './browserHost.mjs';
@@ -8,6 +9,7 @@ let browserHost = null;
 let serverUrl = null;
 let serverApp = null;
 let quitting = false;
+let diagnosticLogPath = null;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -23,6 +25,17 @@ app.on('before-quit', (event) => {
 });
 
 app.whenReady().then(async () => {
+  const logDir = join(app.getPath('userData'), 'logs');
+  mkdirSync(logDir, { recursive: true });
+  diagnosticLogPath = join(logDir, 'marion-gemini-live.log');
+  writeFileSync(diagnosticLogPath, [
+    'MarionIA Gemini Live diagnostic log',
+    `Started: ${new Date().toISOString()}`,
+    'Privacy: no audio, transcripts, prompts, credentials, tool arguments or tool results are recorded.',
+    '',
+  ].join('\n'), 'utf8');
+  console.log(`[MarionIA] Gemini Live diagnostic log: ${diagnosticLogPath}`);
+
   const { loadConfig } = await import('../server/src/config.ts');
   const cfg = loadConfig();
   if (!cfg.apiKey) {
@@ -55,6 +68,25 @@ app.whenReady().then(async () => {
     } catch { /* malformed or untrusted IPC payload */ }
   });
 
+  ipcMain.on('marion-diagnostics:append', (event, entry) => {
+    if (!win || event.sender !== win.webContents || event.senderFrame !== event.sender.mainFrame || !diagnosticLogPath) return;
+    try {
+      const senderUrl = event.senderFrame?.url;
+      if (!senderUrl || new URL(senderUrl).origin !== new URL(serverUrl).origin) return;
+      if (!entry || typeof entry !== 'object' || typeof entry.event !== 'string') return;
+      const safeEntry = {
+        timestamp: new Date().toISOString(),
+        diagnosticId: typeof entry.diagnosticId === 'string' ? entry.diagnosticId.slice(0, 80) : null,
+        elapsedMs: Number.isFinite(entry.elapsedMs) ? entry.elapsedMs : null,
+        event: entry.event.slice(0, 120),
+        details: entry.details && typeof entry.details === 'object' ? entry.details : {},
+      };
+      appendFileSync(diagnosticLogPath, JSON.stringify(safeEntry) + '\n', 'utf8');
+    } catch (error) {
+      console.error('[MarionIA] unable to append Gemini Live diagnostic', error);
+    }
+  });
+
   win.webContents.on('will-navigate', (event, target) => {
     try {
       if (new URL(target).origin !== new URL(serverUrl).origin) event.preventDefault();
@@ -72,6 +104,7 @@ app.whenReady().then(async () => {
   await win.loadURL(serverUrl);
   win.on('closed', () => {
     ipcMain.removeAllListeners('marion-browser:set-bounds');
+    ipcMain.removeAllListeners('marion-diagnostics:append');
     win = null;
     browserHost = null;
   });
