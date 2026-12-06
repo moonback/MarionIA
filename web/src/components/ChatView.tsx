@@ -11,13 +11,13 @@ import { useVoice } from '../hooks/useVoice.ts';
 import { useLiveVoice } from '../hooks/useLiveVoice.ts';
 import { toSpeechText } from '../speech.ts';
 import { download, fileName, toMarkdown } from '../exportChat.ts';
-import type { ContentPart, ModelInfo } from '../../../server/src/types.ts';
+import type { ContentPart, Conversation, ModelInfo } from '../../../server/src/types.ts';
 import type { Variants } from '../../../server/src/variants.ts';
 import type { Persona } from '../../../server/src/personas.ts';
 import { Dialog } from './Dialog.tsx';
 import { IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
-export function ChatView({ id, title, onTitle, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; reloadKey?: number }) {
+export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; reloadKey?: number }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -158,8 +158,11 @@ export function ChatView({ id, title, onTitle, reloadKey = 0 }: { id: string; ti
         {messages.length === 0 && <div className="empty chat-empty"><div className="empty-logo"><Logo size={48} /></div><h2>Que souhaites-tu faire aujourd’hui ?</h2><p>Je suis Marion. Une idée, une question ou un projet : commençons ici.</p></div>}
         {messages.map((m) => {
           const index = m.role === 'user' ? ++userIndex : -1;
+          const turn = userIndex; // the exchange this message belongs to: what a branch from here keeps
           return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)}
-            onEdit={index >= 0 && !busy && !liveActive && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined} />;
+            onEdit={index >= 0 && !busy && !liveActive && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined}
+            onBranch={onBranch && turn >= 0 && !busy && !liveActive ? () => void api.branchConversation(id, turn).then(onBranch)
+              .catch((e: Error) => setMessages((cur) => applyEvent(cur, { type: 'error', message: e.message }))) : undefined} />;
         })}
         {busy && !liveActive && messages.at(-1)?.role === 'user' && (
           <div className="msg assistant pending" aria-hidden><div className="msg-avatar"><Logo size={26} /></div><div className="msg-body"><div className="prose thinking" /></div></div>

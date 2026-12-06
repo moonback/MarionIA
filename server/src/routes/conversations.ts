@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations, setConversationFlags } from '../conversations.ts';
+import { branchConversation, createConversation, deleteConversation, getConversation, getMessages, listConversations, renameConversation, searchConversations, setConversationFlags } from '../conversations.ts';
 import { getSettings } from '../db.ts';
 import { showVariant, variantInfo } from '../variants.ts';
 import { getPersona } from '../personas.ts';
@@ -34,6 +34,14 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     if (!getConversation(db, id)) return reply.code(404).send({ error: 'Conversation introuvable' });
     if (!/^\d{1,4}$/.test(n) || !showVariant(db, id, Number(n))) return reply.code(404).send({ error: 'Variante introuvable' });
     return { messages: getMessages(db, id), variants: variantInfo(db, id) };
+  });
+
+  app.post('/api/conversations/:id/branch', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { turn } = (req.body ?? {}) as { turn?: unknown };
+    if (!getConversation(db, id)) return reply.code(404).send({ error: 'Conversation introuvable' });
+    if (typeof turn !== 'number' || !Number.isInteger(turn) || turn < 0) return reply.code(400).send({ error: 'turn doit être un entier positif' });
+    return branchConversation(db, id, turn) ?? reply.code(404).send({ error: 'Message introuvable' });
   });
 
   app.patch('/api/conversations/:id', async (req, reply) => {
