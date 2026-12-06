@@ -6,10 +6,21 @@ import { ElectronBrowserHost } from './browserHost.mjs';
 let win = null;
 let browserHost = null;
 let serverUrl = null;
+let serverApp = null;
+let quitting = false;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
+app.on('before-quit', (event) => {
+  if (!serverApp || quitting) return;
+  event.preventDefault();
+  quitting = true;
+  void serverApp.close().catch((error) => console.error('[electron] server shutdown failed', error)).finally(() => {
+    serverApp = null;
+    app.quit();
+  });
+});
 
 app.whenReady().then(async () => {
   const { loadConfig } = await import('../server/src/config.ts');
@@ -51,7 +62,7 @@ app.whenReady().then(async () => {
   });
 
   const { startServer } = await import('../server/src/index.ts');
-  await startServer({ browserHost });
+  serverApp = await startServer({ browserHost });
   await win.loadURL(serverUrl);
   win.on('closed', () => {
     ipcMain.removeAllListeners('marion-browser:set-bounds');
