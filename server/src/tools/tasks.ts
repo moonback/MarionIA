@@ -44,6 +44,12 @@ export function deleteTask(db: DatabaseSync, id: number): boolean {
 export type TaskChange = { action: 'added' | 'updated' | 'completed'; task: Task };
 const change = (action: TaskChange['action'], task: Task) => JSON.stringify({ action, task } satisfies TaskChange);
 
+// A missing conversation context means the global (non-project) task list.
+function conversationProject(db: DatabaseSync, conversationId: string | undefined): { project_id: string | null } | undefined {
+  if (!conversationId) return undefined;
+  return db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(conversationId) as { project_id: string | null } | undefined;
+}
+
 export const taskTools: ToolDef[] = [
   {
     name: 'task_add', autonomousSafe: true,
@@ -52,7 +58,7 @@ export const taskTools: ToolDef[] = [
     async run(args, ctx) {
       const title = String(args?.title ?? '').trim();
       if (!title) throw new Error('title est requis');
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const project = conversationProject(ctx.db, ctx.conversationId);
       const t = addTask(ctx.db, { title, notes: args.notes ? String(args.notes) : '', dueAt: args.dueAt ? String(args.dueAt) : null, projectId: project?.project_id ?? null });
       if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_created',summary:`Tâche créée : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());
       return change('added', t);
@@ -67,7 +73,7 @@ export const taskTools: ToolDef[] = [
       required: ['id'],
     },
     async run(args, ctx) {
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const project = conversationProject(ctx.db, ctx.conversationId);
       const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;
       if ((current?.project_id ?? null) !== (project?.project_id ?? null)) throw new Error('Cette tâche ne fait pas partie du périmètre de la conversation.');
       const p: { title?: string; notes?: string; dueAt?: string | null } = {};
@@ -89,7 +95,7 @@ export const taskTools: ToolDef[] = [
     description: 'Liste les tâches (les non faites par défaut).',
     parameters: { type: 'object', properties: { includeDone: { type: 'boolean' } } },
     async run(args, ctx) {
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const project = conversationProject(ctx.db, ctx.conversationId);
       const ts = listTasks(ctx.db, { includeDone: !!args?.includeDone, projectId: project?.project_id ?? null });
       return ts.length ? ts.map((t) => `[${t.id}] ${t.done ? '(faite) ' : ''}${t.title}${t.dueAt ? ` — échéance ${t.dueAt}` : ''}`).join('\n') : 'Aucune tâche.';
     },
@@ -99,7 +105,7 @@ export const taskTools: ToolDef[] = [
     description: 'Marque une tâche comme faite.',
     parameters: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'] },
     async run(args, ctx) {
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const project = conversationProject(ctx.db, ctx.conversationId);
       const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;
       if ((current?.project_id ?? null) !== (project?.project_id ?? null)) throw new Error('Cette tâche ne fait pas partie du périmètre de la conversation.');
       const t = updateTask(ctx.db, Number(args?.id), { done: true });
