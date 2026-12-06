@@ -1,6 +1,6 @@
 # Roadmap de Marion
 
-Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **81 fonctionnalités** (les 51 premières, dont Telegram, puis 30 ajoutées dans les sections 8 à 11), regroupées par thème et réparties en cinq phases.
+Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **82 fonctionnalités** (les 51 premières, dont Telegram, puis 31 ajouts dans les sections 8 à 12), regroupées par thème et réparties en cinq phases.
 
 **Avancement : 32 / 81 livrées** (marquées ✅ dans les tableaux). Dernières livraisons : **45** budgets mensuels global et par modèle, **67** mémoire par persona.
 
@@ -174,9 +174,9 @@ Reste : **39** palette de commandes, **40** raccourcis clavier, **44** accessibi
 ### Phase 4 — Confort et extensions (P2) — 7 / 21
 **3, 6, 9, 12, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 33, 36, 37, 41, 43, 46, 49**.
 
-### Phase 5 — Ajouts (sections 8 à 11, items 52 à 81) — 1 / 30
+### Phase 5 — Ajouts (sections 8 à 12, items 52 à 82) — 1 / 31
 - **P0 (à faire en premier)** : **76** clés API chiffrées.
-- **P1** : **52, 56, 57, 59, 62, 66, 69, 70, 71, 74, 75, 78, 79**.
+- **P1** : **52, 56, 57, 59, 62, 66, 69, 70, 71, 74, 75, 78, 79, 82 (en cours)**.
 - **P2** : **53, 54, 55, 58, 60, 61, 63, 64, 65, 67 ✅, 68, 72, 73, 77, 80, 81**.
 
 ## Critères de « terminé »
@@ -186,3 +186,10 @@ Chaque fonctionnalité est livrée avec :
 - le respect des garde-fous existants (workspace isolé, plafond de coût, écoute locale) ;
 - une mise à jour du `README.md` si elle ajoute un outil, une variable ou un réglage ;
 - une interface accessible au clavier et lisible en thème clair comme sombre.
+
+
+## 12. Navigation et intelligence Web (ajout)
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 82 | En cours — Navigateur intégré et recherche approfondie | Navigateur Electron isolé pilotable par Marion, outils de navigation dans les conversations Desktop, reprise d'un onglet depuis le message d'origine dans un panneau latéral, recherche multi-requêtes avec déduplication, corroboration et consultation des sources. Restent à livrer : progression et annulation propagée, workflow commun chat/voix, ouverture contrôlée des sources sélectionnées et durcissement sécurité/performance. | P1 | L |
