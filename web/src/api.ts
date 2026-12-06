@@ -160,3 +160,5 @@ export const setTelegramChatNotify = (chatId: number, notify: boolean) =>
 export const listSkills = () => fetch('/api/skills').then((r) => json<SkillInfo[]>(r));
 export const getSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}`).then((r) => json<SkillInfo & { instructions: string }>(r));
 export const setSkillEnabled = (name: string, enabled: boolean) => fetch(`/api/skills/${encodeURIComponent(name)}/${enabled ? 'enable' : 'disable'}`, send('POST')).then((r) => json<{ enabled: boolean }>(r));
+
+export const importSkill = (url: string) => fetch('/api/skills/import', send('POST', { url })).then((r) => json<{ skill: SkillInfo; files: number; source: string }>(r));
