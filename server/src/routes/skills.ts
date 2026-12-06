@@ -20,6 +20,75 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
     try { await setSkillEnabled(workspaceDir, (req.params as { name: string }).name, false); return { enabled: false }; }
     catch (e) { return reply.code(400).send({ error: e instanceof Error ? e.message : String(e) }); }
   });
+  app.post('/api/skills/import', async (req, reply) => {
+    const url = (req.body as { url?: unknown } | null)?.url;
+    if (typeof url !== 'string' || url.length > 2000) return reply.code(400).send({ error: 'URL GitHub requise.' });
+    let parsedUrl: URL;
+    try { parsedUrl = new URL(url); } catch { return reply.code(400).send({ error: 'URL invalide.' }); }
+    if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== 'github.com' || parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash) {
+      return reply.code(400).send({ error: 'Seules les URL https://github.com/owner/repo/tree/branche/dossier sont acceptées.' });
+    }
+    const parts = parsedUrl.pathname.split('/').filter(Boolean);
+    if (parts.length < 5 || parts[2] !== 'tree') return reply.code(400).send({ error: 'Fournis le lien GitHub vers le dossier du Skill (/tree/branche/dossier).'});
+    const [owner, repository, , ref, ...folderParts] = parts;
+    if (!/^[A-Za-z0-9_.-]{1,100}$/.test(owner) || !/^[A-Za-z0-9_.-]{1,100}$/.test(repository) || !ref || !folderParts.length
+      || folderParts.some((p) => p === '.' || p === '..' || p.startsWith('.git'))) return reply.code(400).send({ error: 'Chemin GitHub invalide.' });
+    const folder = folderParts.join('/');
+    const apiBase = `https://api.github.com/repos/${owner}/${repository}`;
+    const headers = { accept: 'application/vnd.github+json', 'user-agent': 'MarionIA-Agent-Skills' };
+    const getJson = async (target: string) => {
+      const response = await fetch(target, { headers, signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error(response.status === 404 ? 'Dossier GitHub introuvable.' : `GitHub a répondu HTTP ${response.status}.`);
+      return response.json() as Promise<any>;
+    };
+    try {
+      const tree = await getJson(`${apiBase}/git/trees/${encodeURIComponent(ref)}?recursive=1`);
+      if (tree.truncated) throw new Error('Dépôt trop volumineux pour une importation sécurisée.');
+      const prefix = folder + '/';
+      const entries = (tree.tree as any[]).filter((entry) => typeof entry.path === 'string' && entry.path.startsWith(prefix));
+      const files = entries.filter((entry) => entry.type === 'blob' && entry.mode !== '120000' && !entry.path.slice(prefix.length).split('/').some((part: string) => !part || part === '.' || part === '..'));
+      if (!files.some((entry) => entry.path === prefix + 'SKILL.md')) throw new Error('Le dossier sélectionné ne contient pas de SKILL.md à sa racine.');
+      if (files.length > 50) throw new Error('Un Skill ne peut pas contenir plus de 50 fichiers importés.');
+      const total = files.reduce((n: number, entry: any) => n + (Number(entry.size) || 0), 0);
+      if (total > 1024 * 1024 || files.some((entry: any) => Number(entry.size) > 200 * 1024)) throw new Error('Import limité à 1 Mo au total et 200 Ko par fichier.');
+      const downloaded = await Promise.all(files.map(async (entry: any) => {
+        const blob = await getJson(`${apiBase}/git/blobs/${entry.sha}`);
+        if (blob.encoding !== 'base64' || typeof blob.content !== 'string') throw new Error('Format de fichier GitHub non pris en charge.');
+        const bytes = Buffer.from(blob.content.replace(/\\s/g, ''), 'base64');
+        if (bytes.length !== Number(entry.size) || bytes.length > 200 * 1024) throw new Error('Taille de fichier GitHub incohérente.');
+        return { relative: entry.path.slice(prefix.length), content: bytes };
+      }));
+      const manifest = downloaded.find((entry) => entry.relative === 'SKILL.md');
+      if (!manifest) throw new Error('SKILL.md absent.');
+      const metadata = parseSkillFrontmatter(manifest.content.toString('utf8')).metadata;
+      if (typeof metadata.name !== 'string') throw new Error('Le champ name du SKILL.md est obligatoire.');
+      const errors = validateSkill(metadata, metadata.name);
+      if (errors.length) throw new Error(errors.join(' '));
+      const root = await skillsRoot(workspaceDir);
+      const destination = path.join(root, metadata.name);
+      if (await fs.lstat(destination).catch(() => null)) return reply.code(409).send({ error: `Le Skill « ${metadata.name} » existe déjà.` });
+      const staging = path.join(root, `.import-${crypto.randomUUID()}`);
+      try {
+        await fs.mkdir(staging, { recursive: false });
+        for (const entry of downloaded) {
+          const target = path.resolve(staging, entry.relative);
+          const relative = path.relative(staging, target);
+          if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Chemin de fichier importé invalide.');
+          await fs.mkdir(path.dirname(target), { recursive: true });
+          await fs.writeFile(target, entry.content, { flag: 'wx' });
+        }
+        await fs.rename(staging, destination);
+      } catch (error) {
+        await fs.rm(staging, { recursive: true, force: true });
+        throw error;
+      }
+      const installed = await getSkill(workspaceDir, metadata.name);
+      return reply.code(201).send({ skill: installed.info, files: downloaded.length, source: `https://github.com/${owner}/${repository}/tree/${ref}/${folder}` });
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   app.post('/api/skills/:name/validate', async (req, reply) => {
     const name = (req.params as { name: string }).name;
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return reply.code(400).send({ valid: false, errors: ['Nom de skill invalide.'] });
