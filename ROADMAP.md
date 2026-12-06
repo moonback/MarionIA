@@ -1,6 +1,6 @@
 # Roadmap de Marion
 
-Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **50 nouvelles fonctionnalités**, regroupées par thème et réparties en quatre phases.
+Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **81 fonctionnalités** (les 51 premières, dont Telegram, puis 30 ajoutées dans les sections 8 à 11), regroupées par thème et réparties en cinq phases.
 
 Les principes restent ceux du projet : tout tourne en local, écoute sur `127.0.0.1` uniquement, coût maîtrisé, aucune donnée envoyée ailleurs qu'au modèle choisi.
 
@@ -104,6 +104,56 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 49 | Chiffrement de la base | Chiffrer `marion.db` au repos, déverrouillage par phrase de passe au démarrage. | P2 | L |
 | 50 | Journal d'audit | Historique consultable de chaque appel d'outil (qui, quoi, quand, résultat). | P1 | S |
 
+## 8. Conversations et productivité (ajouts)
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 52 | Recherche dans une conversation | `Ctrl+F` dans le fil ouvert, avec navigation entre les occurrences. | P1 | S |
+| 53 | Messages épinglés | Épingler un message précis d'une conversation pour le retrouver vite. | P2 | S |
+| 54 | Dupliquer une conversation | Copier une conversation, avec ou sans son historique. | P2 | S |
+| 55 | Mode lecture | Affichage épuré pour relire une longue conversation, avec sommaire des questions posées. | P2 | S |
+| 56 | Brouillons persistants | Le texte non envoyé est conservé par conversation, même après rechargement. | P1 | S |
+| 57 | Corbeille des conversations | Conversations supprimées récupérables pendant 30 jours. | P1 | S |
+| 58 | Export PDF | Exporter une conversation en PDF (format annoncé « à venir » dans la section 1). | P2 | M |
+
+## 9. Outils et intégrations (ajouts)
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 59 | Recherche web avec sources | Outil de recherche web qui cite les pages consultées, avec leurs liens. | P1 | M |
+| 60 | Export vers Obsidian | Écrire une note Markdown dans un dossier de coffre Obsidian choisi. | P2 | S |
+| 61 | Traduction | Traduire un texte ou un fichier du workspace sans quitter la conversation. | P2 | S |
+| 62 | Calculatrice et conversions | Outil de calcul et d'unités sûr (sans exécution de code arbitraire). | P1 | S |
+| 63 | Résumé de vidéo | Résumer une vidéo YouTube à partir de sa transcription, lorsqu'elle existe. | P2 | M |
+| 64 | Génération de QR codes | Créer un QR code à partir d'un texte ou d'un lien, enregistré dans `images/`. | P2 | S |
+| 65 | Icône de zone de notification | Accès rapide depuis la barre des tâches Windows : ouvrir Marion, lancer ou arrêter une tâche. | P2 | M |
+| 66 | Raccourci global | Raccourci système (par exemple `Ctrl+Alt+M`) pour ouvrir Marion ou démarrer la dictée. | P1 | S |
+
+## 10. Mémoire et autonomie (ajouts)
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 67 | Mémoire par persona | Chaque persona a sa propre mémoire, avec possibilité de partager des souvenirs. | P2 | M |
+| 68 | Souvenirs temporaires | Donner une date d'expiration à un souvenir, qui disparaît ensuite. | P2 | S |
+| 69 | Évaluation des réponses | Pouce haut / bas sur chaque réponse, pour comparer les modèles et les personas. | P1 | S |
+| 70 | Budget par objectif | Plafond de tokens et de coût propre à chaque objectif autonome. | P1 | S |
+| 71 | Notification de fin d'objectif | Notification système avec résumé quand un objectif autonome se termine ou échoue. | P1 | S |
+| 72 | Workflows réutilisables | Enregistrer une suite d'étapes validées et la relancer en un clic. | P2 | L |
+
+## 11. Interface, sécurité et qualité (ajouts)
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 73 | Consultation hors ligne | Mise en cache de l'historique pour le lire sans connexion dans la PWA. | P2 | M |
+| 74 | Coûts par persona et par outil | Tableau de bord qui ventile la dépense par persona, par outil et par modèle. | P1 | S |
+| 75 | Mises à jour de l'application | Vérifier et installer les nouvelles versions de Marion depuis les releases GitHub. | P1 | M |
+| 76 | Clés API chiffrées | Stocker les clés (OpenRouter, Gemini, Telegram) avec le chiffrement du système (Windows DPAPI via `safeStorage`) plutôt qu'en clair. | P0 | S |
+| 77 | Verrouillage par code | Verrouiller l'interface après une période d'inactivité, avec code à 4 à 6 chiffres. | P2 | S |
+| 78 | Tests de bout en bout | Scénarios Playwright sur le parcours principal : créer une conversation, envoyer, exporter. | P1 | M |
+| 79 | Mise en page mobile | Interface adaptée aux petits écrans, barre latérale repliable. | P1 | M |
+| 80 | Mode concentration | Masquer la barre latérale et les notifications pour se concentrer sur la conversation. | P2 | S |
+| 81 | Performances locales | Mesurer le délai avant le premier jeton et le temps des outils, affichés dans les réglages. | P2 | S |
+
 ---
 
 ## Phases
@@ -120,6 +170,11 @@ Les essentiels qui rendent Marion fiable au quotidien :
 
 ### Phase 4 — Confort et extensions (P2)
 **3, 6, 9, 12, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 33, 36, 37, 41, 43, 46, 49**.
+
+### Phase 5 — Ajouts (sections 8 à 11, items 52 à 81)
+- **P0 (à faire en premier)** : **76** clés API chiffrées.
+- **P1** : **52, 56, 57, 59, 62, 66, 69, 70, 71, 74, 75, 78, 79**.
+- **P2** : **53, 54, 55, 58, 60, 61, 63, 64, 65, 67, 68, 72, 73, 77, 80, 81**.
 
 ## Critères de « terminé »
 
