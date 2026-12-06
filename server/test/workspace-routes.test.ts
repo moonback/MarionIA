@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { openDb } from '../src/db.ts';
+import { openDb, setSettings } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
@@ -73,4 +73,19 @@ test('rename and delete', async () => {
   expect((await app.inject({ method: 'DELETE', url: '/api/files?path=docs' })).statusCode).toBe(204);
   expect(existsSync(join(ws, 'docs'))).toBe(false);
   expect((await app.inject({ method: 'DELETE', url: '/api/files?path=docs' })).statusCode).toBe(404);
+});
+
+test('root=knowledge browses the knowledge base folder, confined to it like the workspace', async () => {
+  expect((await app.inject('/api/files?root=knowledge')).statusCode).toBe(404); // no folder chosen yet
+  const kb = join(root, 'kb');
+  mkdirSync(join(kb, 'Notes'), { recursive: true });
+  writeFileSync(join(kb, 'Notes', 'a.md'), 'recette');
+  setSettings(db, { knowledgeDir: kb });
+  expect((await app.inject('/api/files?root=knowledge')).json().map((e: { path: string }) => e.path)).toEqual(['Notes']);
+  expect((await app.inject(`/api/files/raw?root=knowledge&path=${q('Notes/a.md')}`)).body).toBe('recette');
+  expect((await app.inject(`/api/files/raw?root=knowledge&path=${q('../secret.txt')}`)).statusCode).toBe(404);
+  expect((await app.inject('/api/files')).json().map((e: { path: string }) => e.path)).toContain('b.txt'); // workspace unchanged
+  expect((await app.inject({ method: 'DELETE', url: `/api/files?root=knowledge&path=${q('Notes/a.md')}` })).statusCode).toBe(204);
+  expect(existsSync(join(kb, 'Notes', 'a.md'))).toBe(false);
+  expect(existsSync(join(ws, 'b.txt'))).toBe(true);
 });

@@ -4,6 +4,7 @@ import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
 import type { SearchHit } from '../../server/src/conversations.ts';
 import type { Backup } from '../../server/src/backup.ts';
+import type { IndexResult, KnowledgeStatus } from '../../server/src/knowledge.ts';
 import type { McpStatus } from '../../server/src/mcp.ts';
 import type { Variants } from '../../server/src/variants.ts';
 import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
@@ -34,6 +35,8 @@ export const getConversation = (id: string) =>
   fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[]; variants: Variants }>(r));
 export const showVariant = (id: string, n: number) =>
   fetch(`/api/conversations/${id}/variants/${n}`, send('POST')).then((r) => json<{ messages: StoredMessage[]; variants: Variants }>(r));
+export const branchConversation = (id: string, turn: number) =>
+  fetch(`/api/conversations/${id}/branch`, send('POST', { turn })).then((r) => json<Conversation>(r));
 export type ConversationPatch = { title?: string; pinned?: boolean; archived?: boolean; personaId?: number | null };
 export const updateConversation = (id: string, patch: ConversationPatch) =>
   fetch(`/api/conversations/${id}`, send('PATCH', patch)).then((r) => json<Conversation>(r));
@@ -77,6 +80,11 @@ export const toolsOverview = () => fetch('/api/tools/overview').then((r) => json
 export const toolHistory = (name?: string) => fetch('/api/tools/history' + (name ? '?name=' + encodeURIComponent(name) : '')).then((r) => json<ToolHistoryEntry[]>(r));
 export const listTools = () => fetch('/api/tools').then((r) => json<{ name: string; description: string }[]>(r));
 export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));
+export const getKnowledge = () => fetch('/api/knowledge').then((r) => json<KnowledgeStatus>(r));
+export const reindexKnowledge = () => fetch('/api/knowledge/reindex', send('POST')).then((r) => json<IndexResult & { status: KnowledgeStatus }>(r));
+export const addKnowledgeFile = (path: string, data: string) =>
+  fetch('/api/knowledge/files', send('POST', { path, data })).then((r) => json<{ path: string; dir: string }>(r));
+export const clearConversations = () => fetch('/api/conversations', send('DELETE')).then((r) => json<{ deleted: number }>(r));
 export const listBackups = () => fetch('/api/backups').then((r) => json<Backup[]>(r));
 export const createBackup = () => fetch('/api/backups', send('POST')).then((r) => json<Backup>(r));
 export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, send('POST')).then((r) => json<{ restored: string; safety: Backup }>(r));
@@ -91,10 +99,13 @@ export const listPersonas = () => fetch('/api/personas').then((r) => json<Person
 export const createPersona = (p: PersonaInput) => fetch('/api/personas', send('POST', p)).then((r) => json<Persona>(r));
 export const updatePersona = (id: number, p: PersonaInput) => fetch(`/api/personas/${id}`, send('PUT', p)).then((r) => json<Persona>(r));
 export const deletePersona = (id: number) => fetch(`/api/personas/${id}`, send('DELETE')).then((r) => json<void>(r));
-export const listFiles = (dir = '') => fetch('/api/files?dir=' + encodeURIComponent(dir)).then((r) => json<WorkspaceEntry[]>(r));
-export const fileUrl = (path: string, download = false) => `/api/files/raw?path=${encodeURIComponent(path)}${download ? '&download=1' : ''}`;
-export const renameFile = (from: string, to: string) => fetch('/api/files/rename', send('POST', { from, to })).then((r) => json<{ path: string }>(r));
-export const deleteFile = (path: string) => fetch('/api/files?path=' + encodeURIComponent(path), send('DELETE')).then((r) => json<void>(r));
+/** 'knowledge' browses the knowledge base folder instead of the workspace. */
+export type FilesRoot = 'workspace' | 'knowledge';
+const rootQ = (root: FilesRoot) => (root === 'knowledge' ? '&root=knowledge' : '');
+export const listFiles = (dir = '', root: FilesRoot = 'workspace') => fetch('/api/files?dir=' + encodeURIComponent(dir) + rootQ(root)).then((r) => json<WorkspaceEntry[]>(r));
+export const fileUrl = (path: string, download = false, root: FilesRoot = 'workspace') => `/api/files/raw?path=${encodeURIComponent(path)}${download ? '&download=1' : ''}${rootQ(root)}`;
+export const renameFile = (from: string, to: string, root: FilesRoot = 'workspace') => fetch('/api/files/rename?' + rootQ(root).slice(1), send('POST', { from, to })).then((r) => json<{ path: string }>(r));
+export const deleteFile = (path: string, root: FilesRoot = 'workspace') => fetch('/api/files?path=' + encodeURIComponent(path) + rootQ(root), send('DELETE')).then((r) => json<void>(r));
 
 export const createVoiceSession = (conversationId: string) =>
   fetch('/api/voice/session', send('POST', { conversationId })).then((r) => json<{ token: string; model: string; setup: Record<string, unknown>; expiresInSeconds: number; diagnosticId?: string }>(r));

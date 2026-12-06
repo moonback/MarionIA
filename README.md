@@ -117,10 +117,21 @@ Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse
 - Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`
 - Web : `fetch_url`, `web_search`
 - Mémoire : `remember`, `recall`, `forget` (`recall` cherche par mots-clés et par le sens, avec le modèle d'embeddings choisi dans Réglages ; vide = mots-clés seulement)
+- Base de connaissances : `knowledge_search` (voir ci-dessous)
 - Tâches : `task_add`, `task_list`, `task_complete`
 - Tâches planifiées : `schedule_job`, `cancel_job`, `list_jobs` (une fois, intervalle, chaque jour ou chaque semaine ; la page « Planifiées » propose des routines prêtes : briefing du matin, revue de la semaine, rappel de tâches)
 - Notifications : `notify`, `telegram_send` (message sur Telegram, disponible quand le bot est actif ; utile dans les routines : « envoie-moi le briefing sur Telegram »)
 - Plan : `update_plan` (le plan des tâches en plusieurs étapes, coché au fil de l'exécution au-dessus du champ de saisie)
+
+### Base de connaissances (RAG)
+
+Le plus simple : le bouton **livre** à côté de « Conversation vocale » ouvre la fenêtre d'ajout. Choisissez des fichiers ou un dossier entier (ou glissez-les) : ils sont copiés dans le dossier de la base puis indexés. Sans dossier configuré, ils vont dans `workspace/connaissances/` (inclus dans les sauvegardes) ; un fichier du même nom n'est jamais remplacé (`a (2).md`).
+
+Pour indexer un dossier existant sans le copier : **Réglages → Base de connaissances**, indiquez son chemin complet, enregistrez, puis cliquez sur « Indexer maintenant ». Les documents ajoutés par la fenêtre iront alors dans ce dossier. Marion découpe les documents en passages (textes, Markdown, CSV, code, PDF, Word ; les dossiers cachés et `node_modules` sont ignorés, 10 Mo max par fichier, 5 000 passages en tout) et les indexe dans SQLite, par mots-clés et par le sens avec le modèle d'embeddings de **Modèles et coûts** (obligatoire ici).
+
+En conversation, l'outil `knowledge_search` retrouve les passages utiles ; Marion cite ses sources sous la forme `[1] dossier/fichier.md`. Chaque recherche met d'abord l'index à jour (seuls les fichiers nouveaux ou modifiés sont relus). Changer de dossier efface l'index précédent ; changer de modèle d'embeddings ré-indexe les passages.
+
+À savoir : les passages sont envoyés au modèle d'embeddings (OpenRouter) pour être indexés, et ce coût n'est pas compté dans le suivi de consommation. Le modèle ne peut pas lire d'autres fichiers par cet outil : il ne reçoit que des passages, jamais un chemin à ouvrir.
 
 ### Serveurs MCP
 
@@ -143,6 +154,8 @@ Après « Enregistrer », Marion lance le serveur et affiche son état (connect�
 - Écoute locale uniquement (voir l'avertissement en haut).
 
 ## Sauvegarde
+
+**Réglages → Données → Effacer toutes les conversations** supprime définitivement toutes les conversations (archivées et Telegram comprises). La mémoire, les tâches, la base de connaissances et l'historique des tâches planifiées sont conservés ; faites une sauvegarde avant si vous voulez pouvoir revenir en arrière.
 
 Marion sauvegarde la base et l'espace de travail chaque jour dans `data/backups/` (les 7 dernières sauvegardes automatiques sont gardées, les manuelles jamais supprimées d'office). Dans **Réglages → Sauvegardes** : « Sauvegarder maintenant », « Restaurer » ou « Supprimer ». Une restauration remplace conversations, souvenirs, tâches, réglages et `workspace/`, après avoir sauvegardé l'état actuel (type « avant restauration ») pour pouvoir revenir en arrière.
 

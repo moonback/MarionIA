@@ -21,6 +21,24 @@ test('user messages offer Modifier only when editing is allowed', () => {
   expect(renderToStaticMarkup(<MessageItem m={user} />)).not.toContain('Modifier');
 });
 
+test('source references become citation chips, but not in code or links', () => {
+  const html = render('Les skills se chargent à la demande [4], [5].\n\n`arr[1]`\n\n[doc](https://ex.fr)\n\n**Sources**\n1. `skills.md`');
+  expect(html).toContain('<sup class="cite" title="Source 4">4</sup>, <sup class="cite" title="Source 5">5</sup>.');
+  expect(html).toContain('<code>arr[1]</code>');
+  expect(html).toContain('href="https://ex.fr"');
+  expect(html).not.toContain('#source-');
+});
+
+test('Brancher is offered on user and assistant messages only when branching is allowed', () => {
+  const user = { id: 'u', conversationId: 'c', role: 'user' as const, content: 'salut', createdAt: '' };
+  const answer = { ...user, id: 'a', role: 'assistant' as const, content: 'bonjour' };
+  expect(renderToStaticMarkup(<MessageItem m={user} onBranch={() => {}} />)).toContain('>Brancher<');
+  expect(renderToStaticMarkup(<MessageItem m={user} onBranch={() => {}} />)).not.toContain('Modifier');
+  expect(renderToStaticMarkup(<MessageItem m={answer} onBranch={() => {}} />)).toContain('>Brancher<');
+  expect(renderToStaticMarkup(<MessageItem m={answer} />)).not.toContain('Brancher');
+  expect(renderToStaticMarkup(<MessageItem m={{ ...answer, pending: true }} onBranch={() => {}} />)).not.toContain('Brancher');
+});
+
 test('tool cards ask for approval, then show refused runs as such', () => {
   const run = { id: 't', name: 'file_write', args: {}, status: 'running' as const, awaiting: true };
   const m = (toolRuns: unknown[]) => ({ id: 'a', conversationId: 'c', role: 'assistant' as const, content: '', createdAt: '', toolRuns }) as never;

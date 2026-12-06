@@ -41,7 +41,15 @@ export function buildHistory(messages: StoredMessage[]): unknown[] {
 
 export function buildSystemPrompt(o: { settings: Settings; now: Date; extra: string[] }): string {
   const when = o.now.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' });
-  return [o.settings.persona, `Nous sommes le ${when}.`, ...o.extra.filter((e) => e.trim())].join('\n\n');
+  // Added here rather than in the persona text, so it also holds for a persona the user rewrote.
+  const knowledge = o.settings.knowledgeDir
+    ? "Tu as accès à la base de connaissances de l'utilisatrice (ses documents locaux) via l'outil `knowledge_search`. "
+      + "Dès qu'une question peut porter sur ses documents, notes ou fichiers, cherche-y avant de répondre et appuie-toi sur les passages trouvés. "
+      + 'Format des citations : un simple renvoi [1], [2]… juste après l\'information, sans le chemin dans la phrase. '
+      + 'Termine par une seule section, une fois :\n\n**Sources**\n1. `chemin/du/fichier.md`\n2. `autre/fichier.pdf`\n\n'
+      + "Numérote les sources dans l'ordre de leur première citation, et ne cite que celles réellement utilisées. N'invente jamais une source."
+    : '';
+  return [o.settings.persona, `Nous sommes le ${when}.`, knowledge, ...o.extra].filter((e) => e.trim()).join('\n\n');
 }
 
 export async function runAgent(o: {

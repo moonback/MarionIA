@@ -27,7 +27,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 3 | Dossiers et étiquettes | Ranger les conversations par projet ou par étiquette colorée. | P2 | M |
 | 4 | ✅ Modifier et relancer | Éditer un message envoyé et régénérer la réponse à partir de ce point. | P0 | M |
 | 5 | ✅ Régénérer une réponse | Bouton « Régénérer », avec navigation entre les variantes (1/3, 2/3…). | P1 | M |
-| 6 | Branches de conversation | Créer une branche depuis n'importe quel message pour explorer une autre piste. | P2 | L |
+| 6 | ✅ Branches de conversation | Créer une branche depuis n'importe quel message pour explorer une autre piste (bouton « Brancher » : nouvelle conversation avec l'historique jusqu'à cet échange, l'originale reste intacte). | P2 | L |
 | 7 | ✅ Copier et exporter | Copier un message en Markdown ; exporter une conversation en Markdown ou JSON (PDF : à venir). | P0 | S |
 | 8 | ✅ Coloration syntaxique | Coloration des blocs de code, bouton « Copier » et nom du langage. | P0 | S |
 | 9 | Rendu LaTeX et Mermaid | Formules mathématiques (KaTeX) et diagrammes Mermaid dans les réponses. | P2 | M |
@@ -40,7 +40,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
 | 13 | ✅ Glisser-déposer de fichiers | Déposer PDF, DOCX, TXT, CSV dans le composer ; le texte est extrait et joint. | P0 | M |
-| 14 | Base de connaissances (RAG) | Indexer un dossier local (embeddings + SQLite) et citer les sources dans les réponses. | P1 | L |
+| 14 | ✅ Base de connaissances (RAG) | Indexer un dossier local (embeddings + SQLite) et citer les sources dans les réponses (outil `knowledge_search`, index incrémental, recherche par mots-clés et par le sens). | P1 | L |
 | 15 | ✅ Explorateur du workspace | Page pour parcourir, prévisualiser, renommer et supprimer les fichiers de `workspace/`. | P1 | M |
 | 16 | Éditeur intégré | Ouvrir un fichier du workspace dans un éditeur avec diff des modifications proposées par Marion. | P2 | L |
 | 17 | Analyse de tableurs | Lire CSV / XLSX, calculer des statistiques et générer des graphiques. | P2 | M |

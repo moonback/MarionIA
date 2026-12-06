@@ -74,6 +74,29 @@ export function truncateAtUserMessage(db: DatabaseSync, conversationId: string, 
   return true;
 }
 
+/**
+ * New chat holding a copy of the conversation up to the end of its turn-th exchange (0-based user message),
+ * tool calls and results included. Null if there is no such conversation or message.
+ */
+export function branchConversation(db: DatabaseSync, id: string, turn: number): Conversation | null {
+  const src = getConversation(db, id);
+  if (!src) return null;
+  const users = db.prepare("SELECT rowid FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY rowid LIMIT 2 OFFSET ?")
+    .all(id, turn) as { rowid: number }[];
+  if (!users.length) return null;
+  const end = users[1]?.rowid ?? Number.MAX_SAFE_INTEGER; // the next user message starts the next exchange
+  db.exec('BEGIN');
+  try {
+    const c = createConversation(db, { kind: 'chat', model: src.model, title: `${src.title ?? 'Conversation'} (branche)` });
+    db.prepare('UPDATE conversations SET persona_id = ? WHERE id = ?').run(src.personaId, c.id);
+    const insert = db.prepare('INSERT INTO messages (id, conversation_id, role, content_json, tool_calls_json, tool_call_id, created_at) VALUES (?,?,?,?,?,?,?)');
+    for (const r of db.prepare('SELECT * FROM messages WHERE conversation_id = ? AND rowid < ? ORDER BY rowid').all(id, end) as any[])
+      insert.run(crypto.randomUUID(), c.id, r.role, r.content_json, r.tool_calls_json, r.tool_call_id, r.created_at);
+    db.exec('COMMIT');
+    return { ...c, personaId: src.personaId };
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+
 export function deleteConversation(db: DatabaseSync, id: string): void {
   db.prepare('DELETE FROM conversations WHERE id = ?').run(id); // messages cascade
 }

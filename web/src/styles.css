@@ -496,7 +496,21 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .prose h1 { font-size: 22px; } .prose h2 { font-size: 19px; } .prose h3 { font-size: 17px; } .prose h4 { font-size: 15.5px; }
 .prose ul, .prose ol { margin: 0 0 14px; padding-left: 24px; }
 .prose li { margin: 4px 0; }
-.prose li::marker { color: var(--muted); }
+.files-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.kb-dialog { display: flex; flex-direction: column; gap: 14px; }
+.kb-dialog code { font-size: 12px; overflow-wrap: anywhere; }
+.kb-drop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 16px; text-align: center;
+  border: 1.5px dashed var(--line-strong); border-radius: 14px; transition: background .15s, border-color .15s; }
+.kb-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.kb-drop p { margin: 0; color: var(--soft-text); }
+.kb-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.kb-actions button { gap: 8px; }
+.kb-progress { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.kb-progress progress { flex: 1; accent-color: var(--accent); }
+.kb-result { margin: 0; color: var(--text); font-weight: 550; }
+.kb-notes { margin: 0; padding-left: 18px; max-height: 160px; overflow: auto; font-size: 12.5px; }
+.prose .cite { display: inline-block; min-width: 1.6em; margin: 0 1px; padding: 0 5px; border-radius: 6px; background: var(--accent-soft);
+  color: var(--accent-text); font-size: 11px; font-weight: 600; line-height: 1.55; text-align: center; vertical-align: super; cursor: default; }.prose li::marker { color: var(--muted); }
 .prose strong { color: var(--text); font-weight: 650; }
 .prose hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
 .prose blockquote { margin: 0 0 14px; padding: 2px 0 2px 16px; background: none; border-left: 3px solid var(--line-strong); border-radius: 0; color: var(--soft-text); }

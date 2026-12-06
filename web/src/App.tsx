@@ -174,7 +174,8 @@ export function App() {
           </div>
         )}
         {page === 'chat'
-          ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh} />
+          ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
+              onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} />
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />
@@ -183,7 +184,8 @@ export function App() {
           : page === 'tasks' ? <TasksPage />
           : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'usage' ? <UsagePage />
-          : page === 'settings' ? <SettingsPage />
+          : page === 'settings' ? <SettingsPage onConversationsCleared={() => { setConvs([]); setActiveId(null);
+              api.createConversation().then((c) => { setConvs([c]); setActiveId(c.id); }).catch((e: Error) => setError(e.message)); }} />
           : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
         </div>
       </main>
@@ -193,5 +195,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers du workspace', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
 };

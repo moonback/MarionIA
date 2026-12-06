@@ -5,7 +5,7 @@ import rehypeHighlight from 'rehype-highlight';
 import { planOf, type UiMessage } from '../chatState.ts';
 import { ToolCard } from './ToolCard.tsx';
 import { parseFileBlock } from '../files.ts';
-import { IconCheck, IconCopy, IconEdit, IconFile, Logo } from './Icons.tsx';
+import { IconBranch, IconCheck, IconCopy, IconEdit, IconFile, Logo } from './Icons.tsx';
 
 export function CopyButton({ get, label = 'Copier' }: { get(): string; label?: string }) {
   const [status, setStatus] = useState<'idle' | 'done' | 'error'>('idle');
@@ -38,10 +38,28 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   );
 }
 
+type MdNode = { type: string; value?: string; url?: string; children?: MdNode[] };
+/** Source references [1], [2]… in prose become citation links, rendered as chips below. Code and links are left alone. */
+export function remarkCitations() {
+  const walk = (node: MdNode) => {
+    if (!node.children || node.type === 'link') return;
+    node.children = node.children.flatMap((c): MdNode[] => {
+      if (c.type !== 'text') { walk(c); return [c]; }
+      const parts = (c.value ?? '').split(/\[(\d{1,2})\]/);
+      return parts.length === 1 ? [c] : parts.flatMap((p, i): MdNode[] => i % 2
+        ? [{ type: 'link', url: `#source-${p}`, children: [{ type: 'text', value: p }] }]
+        : p ? [{ type: 'text', value: p }] : []);
+    });
+  };
+  return walk;
+}
+
 // Remote images from model output are an exfiltration vector: show alt text instead.
 const MD: Components = {
   img: ({ alt }) => <span>{alt ? `[image : ${alt}]` : '[image]'}</span>,
-  a: ({ node: _n, ...p }) => <a {...p} target="_blank" rel="noreferrer" />,
+  a: ({ node: _n, href, children, ...p }) => href?.startsWith('#source-')
+    ? <sup className="cite" title={`Source ${href.slice(8)}`}>{children}</sup>
+    : <a href={href} {...p} target="_blank" rel="noreferrer">{children}</a>,
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
 };
 
@@ -65,7 +83,13 @@ function EditBox({ initial, onSave, onCancel }: { initial: string; onSave(text: 
   );
 }
 
-export function MessageItem({ m, onEdit, onDecide }: { m: UiMessage; onEdit?(text: string): void; onDecide?(callId: string, approved: boolean): Promise<unknown> }) {
+function BranchButton({ onBranch }: { onBranch(): void }) {
+  return <button type="button" className="copy-btn" title="Créer une nouvelle conversation à partir de ce message" onClick={onBranch}>
+    <span className="copy-icon" aria-hidden><IconBranch size={15} /></span><span>Brancher</span>
+  </button>;
+}
+
+export function MessageItem({ m, onEdit, onDecide, onBranch }: { m: UiMessage; onEdit?(text: string): void; onDecide?(callId: string, approved: boolean): Promise<unknown>; onBranch?(): void }) {
   const [editing, setEditing] = useState(false);
   const parts = typeof m.content === 'string' ? [] : m.content;
   const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' && !parseFileBlock(p.text) ? p.text : '')).filter(Boolean).join('\n');
@@ -88,10 +112,10 @@ export function MessageItem({ m, onEdit, onDecide }: { m: UiMessage; onEdit?(tex
         ? <div className="bubble-wrap">
             {docs.length > 0 && <div className="bubble-files">{docs.map((d, i) => <span key={i} className="file-chip"><span className="file-icon" aria-hidden><IconFile size={15} /></span><span className="file-name">{d}</span></span>)}</div>}
             {(text || images.length > 0) && <div className="bubble">{images.map((u, i) => <img key={i} className="attached" src={u} alt={`Image jointe ${i + 1}`} />)}{text}</div>}
-            {onEdit && <div className="msg-actions"><CopyButton get={() => text} /><button type="button" className="copy-btn" onClick={() => setEditing(true)}><span className="copy-icon" aria-hidden><IconEdit size={15} /></span><span>Modifier</span></button></div>}
+            {(onEdit || onBranch) && <div className="msg-actions"><CopyButton get={() => text} />{onEdit && <button type="button" className="copy-btn" onClick={() => setEditing(true)}><span className="copy-icon" aria-hidden><IconEdit size={15} /></span><span>Modifier</span></button>}{onBranch && <BranchButton onBranch={onBranch} />}</div>}
           </div>
-        : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '') + (m.pending && !text ? ' thinking' : '')}><Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
-      {m.role === 'assistant' && text && !m.pending && <div className="msg-actions"><CopyButton get={() => text} /></div>}
+        : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '') + (m.pending && !text ? ' thinking' : '')}><Markdown remarkPlugins={[remarkGfm, remarkCitations]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
+      {m.role === 'assistant' && text && !m.pending && <div className="msg-actions"><CopyButton get={() => text} />{onBranch && <BranchButton onBranch={onBranch} />}</div>}
       </div>
     </article>
   );

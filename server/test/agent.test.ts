@@ -103,6 +103,8 @@ test('buildSystemPrompt and buildToolset', () => {
   expect(p).toContain('Marion');
   expect(p).toContain('décembre');
   expect(p).toContain('bloc');
+  expect(p).not.toContain('knowledge_search');
+  expect(buildSystemPrompt({ settings: { ...DEFAULT_SETTINGS, knowledgeDir: 'C:\\Notes' }, now: new Date(), extra: [] })).toContain('`knowledge_search`');
   registry.push(echo, { ...echo, name: 'w', autonomousSafe: false });
   expect(buildToolset('autonomous').map((t) => t.name)).toEqual(['echo']);
   expect(buildToolset('interactive')).toHaveLength(2);
