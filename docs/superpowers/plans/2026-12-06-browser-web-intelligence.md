@@ -3,7 +3,7 @@
 - **Projet :** MarionIA
 - **Branche :** `feature/browser-web-intelligence`
 - **Base :** `main` au commit `daed7897ff915746223d6fb5835debf9f54debd3`
-- **Statut :** Phase 1 validée (49 fichiers, 290 tests backend réussis sur Windows) ; Phase 2 en cours
+- **Statut :** Phases 1 et 2 validées par l'utilisateur ; Phase 3 en cours
 - **Objectif :** fournir à Marion un navigateur intégré au desktop, contrôlable par l'agent, et un workflow de recherche Web sourcé.
 
 ## 1. Résumé exécutif
@@ -313,19 +313,22 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 - [ ] Vérifier l'interface avec les tailles de fenêtre et le clavier.
 **Acceptation :** l'utilisateur navigue dans Marion desktop, ouvre plusieurs onglets et retrouve l'état cohérent entre UI et Electron.
 
-**Note d'avancement :** le code d'intégration et les tests API avec BrowserHost simulé sont ajoutés sur la branche. Ils ne sont pas encore exécutés. La validation Phase 2 reste conditionnée au build TypeScript/React, à la suite backend, puis à un essai réel Windows : démarrage, affichage de la vue native dans la zone prévue, navigation, onglets, redirections bloquées, permissions refusées et fermeture propre. Le contrôle réseau Electron revalide chaque requête HTTP(S), mais le risque DNS rebinding doit encore être évalué en test runtime avant de considérer la protection SSRF comme complète.
+**Note d'avancement :** phase 2 explicitement validée par l'utilisateur le 6 décembre 2026 après son essai Windows. Les validations de packaging, PWA et responsive restent des vérifications complémentaires à reprendre lors du durcissement/livraison. Le contrôle réseau Electron revalide chaque requête HTTP(S) ; le risque DNS rebinding reste à éprouver en phase 5.
 
 ### Phase 3 — Snapshots et outils agent (2 à 3 jours)
-- [ ] Construire extraction texte, titres, liens et contrôles accessibles.
-- [ ] Introduire IDs temporaires et documentVersion.
-- [ ] Ajouter browser_open, browser_list_tabs, browser_switch_tab, browser_get_page.
-- [ ] Ajouter browser_click, browser_type, browser_press_key, browser_scroll.
-- [ ] Ajouter back et close_tab.
-- [ ] Enregistrer les outils au registre existant.
-- [ ] Appliquer les permissions/autorisations existantes et les confirmations.
-- [ ] Afficher dans le chat les actions et leur résultat.
-- [ ] Tester l'agent sur sites statiques et SPA.
+- [x] Construire l'extraction bornée du texte, des titres, liens et contrôles accessibles via CDP.
+- [x] Introduire des IDs DOM temporaires et un documentVersion invalidé après navigation ou mutation.
+- [x] Ajouter browser_open, browser_search, browser_list_tabs, browser_switch_tab et browser_get_page.
+- [x] Ajouter browser_click, browser_type, browser_press_key et browser_scroll.
+- [x] Ajouter browser_back et browser_close_tab.
+- [x] Enregistrer les outils au registre existant et les limiter aux conversations Marion Desktop.
+- [x] Appliquer les modes autonome/interactif, les confirmations obligatoires pour clic et touches, et exclure les champs sensibles.
+- [x] Afficher les tool_call/tool_result dans le flux chat existant ; marquer explicitement les contenus Web comme non fiables.
+- [x] Ajouter les tests unitaires du registre, de l'ouverture, du snapshot, des confirmations et du rejet d'IDs périmés.
+- [ ] Exécuter la suite backend, le build et les essais runtime sur sites statiques et SPA.
 **Acceptation :** Marion ouvre une page visible, la lit, agit sur des éléments ciblés et explique l'action exécutée ; les IDs périmés sont rejetés.
+
+**Note d'avancement :** première implémentation ajoutée sur la branche. Les snapshots sont limités (texte 12 Ko, 40 titres, 60 liens, 80 contrôles), n'exposent pas les valeurs des champs et utilisent des IDs temporaires versionnés. Les clics et touches nécessitent une confirmation ; la saisie est limitée aux champs texte non sensibles et n'envoie jamais le formulaire. Les tests ajoutés ne sont pas encore exécutés par l'utilisateur ; la validation de la phase reste en attente des résultats runtime.
 
 ### Phase 4 — Recherche approfondie (1,5 à 2,5 jours)
 - [ ] Créer un modèle Source et un normaliseur.
