@@ -8,6 +8,7 @@ import {
 const duplicate = (e: unknown) => e instanceof Error && /UNIQUE/.test(e.message);
 
 export function register(app: FastifyInstance, { db }: AppDeps): void {
+  app.get('/api/agent-tools', async () => (await import('../tools/index.ts')).buildToolset('autonomous').map(({ name, description }) => ({ name, description })));
   app.get('/api/agent-teams', async () => listTeams(db));
 
   app.post('/api/agent-teams', async (req, reply) => {
