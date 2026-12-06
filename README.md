@@ -1,8 +1,7 @@
 <div align="center">
 
-<img src="web/public/logo.png" width="88" alt="Logo de Marion" />
+<img src="web/public/logo.png" width="160" alt="Logo de Marion" />
 
-# Marion
 
 **Ton assistante IA personnelle, qui tourne entièrement sur ta machine.**
 
