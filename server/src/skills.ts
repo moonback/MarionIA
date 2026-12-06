@@ -64,16 +64,30 @@ export function parseSkillFrontmatter(source: string): { metadata: SkillMetadata
 /** Expand Claude Code argument placeholders for explicit /skill invocations. */
 export function expandSkillArguments(body: string, rawArguments: string): string {
   const tokens: string[] = [];
-  const pattern = /"((?:\\\\.|[^"\\\\])*)"|'((?:\\\\.|[^'\\\\])*)'|(\\\\.)|([^\\s]+)/g;
-  for (const match of rawArguments.matchAll(pattern)) {
-    const value = match[1] ?? match[2] ?? match[3] ?? match[4] ?? '';
-    tokens.push(value.replace(/\\\\(["'\\\\ ])/g, '$1'));
+  let token = '', quote: '"' | "'" | null = null, escaped = false, started = false;
+  for (const char of rawArguments) {
+    if (escaped) { token += char; escaped = false; started = true; continue; }
+    if (char === '\\' && quote !== "'") { escaped = true; started = true; continue; }
+    if (quote) {
+      if (char === quote) quote = null;
+      else token += char;
+      started = true;
+      continue;
+    }
+    if (char === '"' || char === "'") { quote = char; started = true; continue; }
+    if (/\s/.test(char)) {
+      if (started) { tokens.push(token); token = ''; started = false; }
+      continue;
+    }
+    token += char; started = true;
   }
+  if (escaped) token += '\\';
+  if (started) tokens.push(token);
   const indexed = (index: number) => tokens[index] ?? '';
   return body
-    .replace(/\\$ARGUMENTS\\[(\\d+)\\]/g, (_match, index: string) => indexed(Number(index)))
-    .replace(/\\$ARGUMENTS\\b/g, rawArguments)
-    .replace(/\\$(\\d+)\\b/g, (_match, index: string) => indexed(Number(index)));
+    .replace(/\$ARGUMENTS\[(\d+)\]/g, (_match, index: string) => indexed(Number(index)))
+    .replace(/\$ARGUMENTS\b/g, rawArguments)
+    .replace(/\$(\d+)\b/g, (_match, index: string) => indexed(Number(index)));
 }
 
 export function validateSkill(metadata: SkillMetadata, directoryName: string): string[] {
@@ -113,7 +127,9 @@ export async function getSkill(workspaceDir: string, name: string): Promise<{ in
   const errors = validateSkill(parsed.metadata, name);
   if (errors.length) throw new Error(errors.join(' '));
   const warnings: string[] = [];
-  if (parsed.metadata.context === 'fork' || parsed.metadata.agent || parsed.metadata.hooks) warnings.push('Les hooks et sous-agents Claude Code ne sont pas exécutés par MarionIA.');\n  if (parsed.metadata.paths) warnings.push('paths (filtrage par fichiers) est informatif : MarionIA ne filtre pas encore les activations automatiques selon les chemins.');\n  if (parsed.metadata['argument-hint']) warnings.push('argument-hint est conservé dans les métadonnées ; aucune autocomplétion dédiée n’est encore proposée.');
+  if (parsed.metadata.context === 'fork' || parsed.metadata.agent || parsed.metadata.hooks) warnings.push('Les hooks et sous-agents Claude Code ne sont pas exécutés par MarionIA.');
+  if (parsed.metadata.paths) warnings.push('paths (filtrage par fichiers) est informatif : MarionIA ne filtre pas encore les activations automatiques selon les chemins.');
+  if (parsed.metadata['argument-hint']) warnings.push('argument-hint est conservé dans les métadonnées ; aucune autocomplétion dédiée n’est encore proposée.');
   if (parsed.metadata.background) warnings.push('background est une extension Claude Code non prise en charge.');
   return { info: { name, description: parsed.metadata.description, enabled: !(await fs.access(path.join(realDir, '.disabled')).then(() => true).catch(() => false)), directory: name, metadata: parsed.metadata, warnings }, root: realDir, body: parsed.body };
 }
