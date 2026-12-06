@@ -27,7 +27,7 @@ export function App() {
   const [chatReload, setChatReload] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   const [toast, setToast] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [browserTabToOpen, setBrowserTabToOpen] = useState<string | null>(null);
+  const [browserTabToOpen, setBrowserTabToOpen] = useState<{ id: string; url: string; title: string } | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasNavOpen = useRef(false);
@@ -179,8 +179,8 @@ export function App() {
         {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} />
           : page === 'chat'
           ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
-              onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} onOpenBrowser={(tabId) => { setBrowserTabToOpen(tabId); setPage('browser'); setNavOpen(false); }} />
-          : page === 'browser' ? <BrowserPage initialTabId={browserTabToOpen} />
+              onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} onOpenBrowser={(tab) => { setBrowserTabToOpen(tab); setPage('browser'); setNavOpen(false); }} />
+          : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />
