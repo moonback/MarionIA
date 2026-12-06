@@ -75,9 +75,8 @@ export function readSkillZip(archive: Buffer): SkillArchiveFile[] {
       || name.split('/').some((part) => !part || part === '.' || part === '..' || part.startsWith('.'))
       || name.includes(':'))
       throw new Error('Chemin de fichier dangereux dans l’archive ZIP.');
-    if (uncompressedSize > MAX_FILE || (compressedSize === 0 && uncompressedSize > 0)
-      || (compressedSize > 0 && uncompressedSize / compressedSize > 100))
-      throw new Error('Fichier ZIP trop volumineux ou taux de compression excessif.');
+    if (uncompressedSize > MAX_FILE || (compressedSize === 0 && uncompressedSize > 0))
+      throw new Error('Fichier ZIP trop volumineux.');
     total += uncompressedSize;
     if (total > MAX_TOTAL) throw new Error('Un Skill ne peut pas dépasser 1 Mo décompressé.');
     if (files.length >= MAX_FILES) throw new Error('Un Skill ne peut pas contenir plus de 50 fichiers.');
