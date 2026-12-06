@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { getSkill, listSkills, parseSkillFrontmatter, setSkillEnabled, skillsRoot, validateSkill } from '../skills.ts';
+import { deleteSkillResource, getSkill, listSkillFiles, listSkills, parseSkillFrontmatter, readSkillResource, setSkillEnabled, skillsRoot, validateSkill, writeSkillResource } from '../skills.ts';
 
 export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void {
   app.get('/api/skills', async () => listSkills(workspaceDir));
@@ -51,6 +51,61 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
         return reply.code(409).send({ error: `Le Skill « ${name} » existe déjà.` });
       return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
     }
+  });
+
+  app.put('/api/skills/:name', async (req, reply) => {
+    try {
+      const name = (req.params as { name: string }).name;
+      const body = req.body as { description?: unknown; instructions?: unknown } | null;
+      const description = typeof body?.description === 'string' ? body.description.trim() : '';
+      const instructions = typeof body?.instructions === 'string' ? body.instructions.trim() : '';
+      if (!description || description.length > 1024 || !instructions || Buffer.byteLength(instructions, 'utf8') > 180 * 1024)
+        return reply.code(400).send({ error: 'Description et instructions obligatoires ; instructions limitées à 180 Ko.' });
+      const skill = await getSkill(workspaceDir, name);
+      const current = await fs.readFile(path.join(skill.root, 'SKILL.md'), 'utf8');
+      const updated = current.replace(/^(description:\s*)(?:"(?:\\\\.|[^"])*"|'.*'|[^\\n]*)(\\r?\\n)/m, (_m, prefix, newline) => prefix + JSON.stringify(description) + newline);
+      if (updated === current && skill.info.description !== description)
+        return reply.code(400).send({ error: 'Impossible de mettre à jour le champ description du frontmatter.' });
+      const parsed = parseSkillFrontmatter(updated);
+      const errors = validateSkill(parsed.metadata, name);
+      if (errors.length) return reply.code(400).send({ error: errors.join(' ') });
+      const next = updated.slice(0, updated.length - parsed.body.length) + instructions + '\\n';
+      const temp = path.join(skill.root, `.skill-${crypto.randomUUID()}.tmp`);
+      try { await fs.writeFile(temp, next, { flag: 'wx', mode: 0o600 }); await fs.rename(temp, path.join(skill.root, 'SKILL.md')); }
+      finally { await fs.rm(temp, { force: true }); }
+      return { skill: (await getSkill(workspaceDir, name)).info };
+    } catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
+  });
+  app.get('/api/skills/:name/files', async (req, reply) => {
+    try {
+      const name = (req.params as { name: string }).name;
+      const directory = typeof (req.query as { directory?: unknown }).directory === 'string' ? (req.query as { directory: string }).directory : '';
+      return await listSkillFiles(workspaceDir, name, directory);
+    } catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
+  });
+  app.get('/api/skills/:name/file', async (req, reply) => {
+    try {
+      const name = (req.params as { name: string }).name;
+      const file = (req.query as { path?: string }).path ?? '';
+      if (!file) return reply.code(400).send({ error: 'Chemin de fichier requis.' });
+      return { path: file, content: await readSkillResource(workspaceDir, name, file) };
+    } catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
+  });
+  app.put('/api/skills/:name/file', async (req, reply) => {
+    try {
+      const body = req.body as { path?: unknown; content?: unknown } | null;
+      if (typeof body?.path !== 'string' || typeof body.content !== 'string') return reply.code(400).send({ error: 'Chemin et contenu texte requis.' });
+      await writeSkillResource(workspaceDir, (req.params as { name: string }).name, body.path, body.content);
+      return { saved: true };
+    } catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
+  });
+  app.delete('/api/skills/:name/file', async (req, reply) => {
+    try {
+      const file = (req.query as { path?: string }).path ?? '';
+      if (!file) return reply.code(400).send({ error: 'Chemin de fichier requis.' });
+      await deleteSkillResource(workspaceDir, (req.params as { name: string }).name, file);
+      return reply.code(204).send();
+    } catch (error) { return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) }); }
   });
 
   app.post('/api/skills/:name/enable', async (req, reply) => {
