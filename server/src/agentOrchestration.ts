@@ -206,7 +206,8 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
     const model = member.model ?? getSettings(db).defaultModel;
     const conv = createConversation(db, { kind: 'job', model, title: `[${team.name}] ${member.name}` });
     memberInsert.run(run.id, member.id, member.name, member.role, conv.id);
-    addMessage(db, { conversationId: conv.id, role: 'user', content: `Mission de l’équipe « ${team.name} » : ${run.task}\n\nTon rôle : ${member.role}.\nConsignes :\n${member.instructions}\n\nTravaille uniquement dans ton périmètre. Distingue faits, hypothèses et incertitudes. N’invente pas de sources ni de vérifications.` });
+    const outputContract = member.outputContractId ? getContract(db, member.outputContractId) : null;
+    addMessage(db, { conversationId: conv.id, role: 'user', content: `Mission de l’équipe « ${team.name} » : ${run.task}\n\nTon rôle : ${member.role}.\nConsignes :\n${member.instructions}\n\nTravaille uniquement dans ton périmètre. Distingue faits, hypothèses et incertitudes. N’invente pas de sources ni de vérifications.${outputContract ? `\n\nContrat de sortie obligatoire : réponds exclusivement avec un JSON valide conforme à ce schéma : ${JSON.stringify(outputContract.schema)}` : ''}` });
     const allowed = new Set(team.allowedTools.filter((name) => member.tools.includes(name)));
     const tools = safeTools.filter((tool) => allowed.has(tool.name));
     const ctx: ToolCtx = { db, client, mode: 'autonomous', conversationId: conv.id, bus, workspaceDir, now: () => new Date() };
