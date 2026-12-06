@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../api.ts';
+import type { AgentEvent } from '../../../server/src/types.ts';
 
 type SetupResponse = { token: string; setup: Record<string, unknown>; diagnosticId?: string };
 type Role = 'user' | 'assistant';
@@ -49,7 +50,7 @@ const redactDiagnosticText = (value: string) => value
 
 export type LiveVoiceStatus = 'idle' | 'connecting' | 'listening' | 'speaking' | 'error';
 
-export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { conversationId: string; onTranscript(role: Role, text: string): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
+export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onToolEvent }: { conversationId: string; onTranscript(role: Role, text: string): void; onToolEvent?(event: Extract<AgentEvent, { type: 'tool_call' | 'tool_result' }>): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
   const [status, setStatus] = useState<LiveVoiceStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const socket = useRef<WebSocket | null>(null);
@@ -316,8 +317,10 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
             }
             const functionResponses = [];
             for (const call of msg.toolCall.functionCalls) {
+              onToolEvent?.({ type: 'tool_call', id: call.id, name: call.name, args: call.args ?? {} });
               try {
                 const result = await api.executeVoiceTool(conversationId, call.id, call.name, call.args ?? {});
+                onToolEvent?.({ type: 'tool_result', id: call.id, name: call.name, result: result.result, isError: result.isError });
                 if (call.name === 'browser_open' && typeof result.result === 'string') {
                   try {
                     const opened = JSON.parse(result.result)?.tab;
@@ -326,7 +329,9 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
                 }
                 functionResponses.push({ id: call.id, name: call.name, response: { result: result.result } });
               } catch (e) {
-                functionResponses.push({ id: call.id, name: call.name, response: { result: `Erreur outil : ${(e as Error).message}` } });
+                const error = `Erreur outil : ${(e as Error).message}`;
+                onToolEvent?.({ type: 'tool_result', id: call.id, name: call.name, result: error, isError: true });
+                functionResponses.push({ id: call.id, name: call.name, response: { result: error } });
               }
             }
             if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ toolResponse: { functionResponses } }));
@@ -373,7 +378,7 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { 
       errorLog('session.failed', { message: redactDiagnosticText(e instanceof Error ? e.message : String(e)) });
       stop(); setStatus('error'); setError(e instanceof Error ? e.message : String(e));
     }
-  }, [conversationId, onTranscript, status, stop]);
+  }, [conversationId, onTranscript, onToolEvent, status, stop]);
 
   useEffect(() => () => stop(), [stop]);
   return { status, error, start, stop };
