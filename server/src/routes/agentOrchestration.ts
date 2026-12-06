@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
+import { buildToolset } from '../tools/index.ts';
 import {
   approveRun, cancelRun, createContract, getContract, getRun, getTeam, listContracts, listRuns, listTeams,
   simulateRun, validateSchemaDefinition, validateTeamInput, saveTeam,
@@ -8,7 +9,7 @@ import {
 const duplicate = (e: unknown) => e instanceof Error && /UNIQUE/.test(e.message);
 
 export function register(app: FastifyInstance, { db }: AppDeps): void {
-  app.get('/api/agent-tools', async () => (await import('../tools/index.ts')).buildToolset('autonomous').map(({ name, description }) => ({ name, description })));
+  app.get('/api/agent-tools', async () => buildToolset('autonomous').map(({ name, description }) => ({ name, description })));
   app.get('/api/agent-teams', async () => listTeams(db));
 
   app.post('/api/agent-teams', async (req, reply) => {
@@ -34,7 +35,10 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
   });
 
   app.delete('/api/agent-teams/:id', async (req, reply) => {
-    const r = db.prepare('DELETE FROM agent_teams WHERE id=?').run((req.params as { id: string }).id);
+    const id = (req.params as { id: string }).id;
+    const active = db.prepare("SELECT 1 FROM agent_runs WHERE team_id=? AND status IN ('queued','running','simulated') LIMIT 1").get(id);
+    if (active) return reply.code(409).send({ error: 'Cette équipe possède une simulation ou une mission en attente ou en cours.' });
+    const r = db.prepare('DELETE FROM agent_teams WHERE id=?').run(id);
     return r.changes ? reply.code(204).send() : reply.code(404).send({ error: 'Équipe introuvable.' });
   });
 
