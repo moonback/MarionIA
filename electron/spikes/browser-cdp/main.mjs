@@ -5,6 +5,7 @@ let server;
 let win;
 let active = 0;
 const views = [];
+const mounted = [];
 const PORT = 0;
 
 const page = (label) => `<!doctype html>
@@ -75,10 +76,14 @@ function showActive() {
   const bounds = win.getContentBounds();
   views.forEach((view, index) => {
     if (index === active) {
-      if (!win.contentView.children.includes(view)) win.contentView.addChildView(view);
+      if (!mounted[index]) {
+        win.contentView.addChildView(view);
+        mounted[index] = true;
+      }
       view.setBounds({ x: 0, y: 0, width: bounds.width, height: bounds.height });
-    } else if (win.contentView.children.includes(view)) {
+    } else if (mounted[index]) {
       win.contentView.removeChildView(view);
+      mounted[index] = false;
     }
   });
   log('active tab', active === 0 ? 'TAB-A' : 'TAB-B');
@@ -132,6 +137,7 @@ app.whenReady().then(async () => {
       }
     });
     views.push(view);
+    mounted.push(false);
     await attach(view, name);
   }
   active = 0;
