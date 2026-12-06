@@ -133,7 +133,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
-| 67 | Mémoire par persona | Chaque persona a sa propre mémoire, avec possibilité de partager des souvenirs. | P2 | M |
+| 67 | ✅ Mémoire par persona | Chaque persona a sa propre mémoire, avec possibilité de partager des souvenirs. | P2 | M |
 | 68 | Souvenirs temporaires | Donner une date d'expiration à un souvenir, qui disparaît ensuite. | P2 | S |
 | 69 | Évaluation des réponses | Pouce haut / bas sur chaque réponse, pour comparer les modèles et les personas. | P1 | S |
 | 70 | Budget par objectif | Plafond de tokens et de coût propre à chaque objectif autonome. | P1 | S |

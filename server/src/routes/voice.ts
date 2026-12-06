@@ -66,7 +66,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       .slice(-5).map((m) => typeof m.content === 'string' ? m.content : m.content.map((p) => p.type === 'text' ? p.text : '[image]').join(' ')).join('\n');
     const recentContext = messages.filter((m) => m.role === 'user' || m.role === 'assistant')
       .slice(-12).map((m) => `${m.role === 'user' ? 'Utilisateur' : 'Marion'} : ${typeof m.content === 'string' ? m.content : m.content.map((p) => p.type === 'text' ? p.text : '[image]').join(' ')}`).join('\n').slice(-9000);
-    const memories = await memoryContext(db, recentUserText || 'conversation vocale', client);
+    const memories = await memoryContext(db, recentUserText || 'conversation vocale', client, persona?.id ?? null);
     const systemInstruction = [
       persona?.instructions ?? settings.persona,
       settings.voiceInstructions,

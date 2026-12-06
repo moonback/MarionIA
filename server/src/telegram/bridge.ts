@@ -209,7 +209,7 @@ export function createBridge(d: BridgeDeps): Bridge {
       const reason = await runAgent({
         db, client: d.client, conversationId: conv.id, model: conv.model, tools: toolsFor(d.mcp, persona), persona: persona?.instructions,
         ctx: { db, client: d.client, mode: 'interactive', conversationId: conv.id, bus: d.bus, workspaceDir: d.workspaceDir, now: d.now },
-        extra: [await memoryContext(db, userText, d.client)],
+        extra: [await memoryContext(db, userText, d.client, persona?.id ?? null)],
         onEvent, signal: ac.signal,
         approve: (call) => askApproval(chatId, call, ac.signal, queue),
       });

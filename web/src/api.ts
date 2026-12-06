@@ -54,8 +54,11 @@ export async function sendMessage(id: string, content: string | ContentPart[] | 
 export const listModels = () => fetch('/api/models').then((r) => json<ModelInfo[]>(r));
 export const getSettings = () => fetch('/api/settings').then((r) => json<Settings>(r));
 export const putSettings = (patch: Partial<Settings>) => fetch('/api/settings', send('PUT', patch)).then((r) => json<Settings>(r));
-export const listMemories = (q = '') => fetch('/api/memories?q=' + encodeURIComponent(q)).then((r) => json<Memory[]>(r));
-export const addMemory = (content: string, tags: string) => fetch('/api/memories', send('POST', { content, tags })).then((r) => json<Memory>(r));
+/** persona: "all", "shared" (no persona) or a persona id. */
+export const listMemories = (q = '', persona = 'all') => fetch(`/api/memories?q=${encodeURIComponent(q)}&persona=${encodeURIComponent(persona)}`).then((r) => json<Memory[]>(r));
+export const addMemory = (content: string, tags: string, personaId: number | null = null) => fetch('/api/memories', send('POST', { content, tags, personaId })).then((r) => json<Memory>(r));
+/** Moves a memory to a persona, or shares it with null. */
+export const setMemoryPersona = (id: number, personaId: number | null) => fetch(`/api/memories/${id}`, send('PATCH', { personaId })).then((r) => json<Memory>(r));
 export const suggestMemories = (conversationId: string) => fetch(`/api/conversations/${conversationId}/memory-suggestions`, send('POST')).then((r) => json<{ facts: string[] }>(r));
 export const deleteMemory = (id: number) => fetch(`/api/memories/${id}`, send('DELETE')).then((r) => json<void>(r));
 export const listTasks = (includeDone: boolean) => fetch('/api/tasks' + (includeDone ? '?includeDone=1' : '')).then((r) => json<Task[]>(r));

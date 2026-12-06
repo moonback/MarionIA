@@ -72,6 +72,10 @@ export const MIGRATIONS: string[] = [
   // One-sentence summary shown on hover; summary_at is the number of messages it was written for.
   `ALTER TABLE conversations ADD COLUMN summary TEXT;
   ALTER TABLE conversations ADD COLUMN summary_at INTEGER NOT NULL DEFAULT 0;`,
+  // Per-persona memory: NULL = shared with every persona (and with no persona); otherwise private to that persona.
+  // Deleting a persona deletes its private memories.
+  `ALTER TABLE memories ADD COLUMN persona_id INTEGER REFERENCES personas(id) ON DELETE CASCADE;
+  CREATE INDEX memories_persona ON memories(persona_id);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
