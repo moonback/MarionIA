@@ -39,7 +39,7 @@ export function PersonasPage() {
 
   return (
     <div className="memory-page settings-page personas-page">
-      <p className="hint">Un persona remplace la personnalité de Marion dans les conversations où vous le choisissez (en haut de la conversation).</p>
+      <header className="workspace-hero workspace-hero-personas"><div><span className="workspace-eyebrow">ESPACE DE TRAVAIL · PERSONNALISATION</span><h2>Personas</h2><p>Créez des assistants spécialisés avec leurs consignes, leur modèle et leurs outils autorisés. Choisissez-les ensuite dans une conversation.</p></div><span className="workspace-hero-symbol" aria-hidden="true">◉</span></header>
       {error && <div className="banner" role="alert">{error}</div>}
       <div className="prompt-toolbar"><span>{items.length} persona{items.length > 1 ? "s" : ""}</span><button type="button" className="primary" onClick={() => { reset(); setModalOpen(true); }}>Nouveau persona</button></div>
       <Dialog open={modalOpen} title={editing === null ? "Créer un persona" : "Modifier le persona"} description="Définis le rôle, les consignes, le modèle et les outils autorisés." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!form.name.trim() || !form.instructions.trim()} onClick={save}>{editing === null ? "Créer le persona" : "Enregistrer"}</button></>}>
