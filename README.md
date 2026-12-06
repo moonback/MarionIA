@@ -1,163 +1,296 @@
+<div align="center">
+
+<img src="web/public/icon.svg" width="88" alt="Logo de Marion" />
+
 # Marion
 
-Agent IA personnel local (React + Fastify, Node 24). Tout tourne sur ta machine ; les requêtes de chat passent par OpenRouter et les sessions vocales par Gemini Live.
+**Ton assistante IA personnelle, qui tourne entièrement sur ta machine.**
 
-Fonctionnalités prévues : voir [ROADMAP.md](ROADMAP.md).
+Conversations, mémoire, tâches planifiées, documents, base de connaissances, voix et Telegram, dans une seule application locale.
 
-> **Sécurité** : Marion écoute uniquement sur `127.0.0.1` et n'a **aucune authentification**. Ne l'expose jamais sur un réseau (pas de redirection de port, de tunnel ni de `0.0.0.0`) : quiconque l'atteindrait pourrait lire tes données et utiliser tes outils.
->
-> Un contrôle des en-têtes `Host` et `Origin` (hôtes locaux uniquement) protège contre le DNS rebinding et le CSRF.
+[![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
+[![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)](https://fastify.dev)
+[![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 
-## Prérequis
+[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md)
 
-- Node.js 24 (le serveur exécute le TypeScript directement).
-- Un compte OpenRouter.
-- Une clé Google AI Studio pour le mode conversation vocale (facultative).
+</div>
 
-## Obtenir une clé OpenRouter
+---
 
-1. Crée un compte sur <https://openrouter.ai> et ajoute un peu de crédit.
-2. Crée une clé dans « Keys ».
-3. Copie `.env.example` en `.env` et renseigne `OPENROUTER_API_KEY=...`. La clé reste côté serveur et n'est jamais envoyée au navigateur.
-4. Pour la conversation vocale, renseigne aussi `GEMINI_API_KEY=...` avec une clé Google AI Studio. Cette clé reste côté serveur ; Marion ne l'exige pas au démarrage.
+## Pourquoi Marion
 
-Variables optionnelles : `TELEGRAM_BOT_TOKEN` (voir [Telegram](#telegram)), `MARION_PORT` (défaut 3737), `MARION_DATA_DIR` (défaut `./data`).
+Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et tes clés restent sur ton ordinateur. Seules les requêtes nécessaires partent vers le modèle que tu choisis (OpenRouter, ou Gemini pour la voix).
 
-## Installation
+- **Privé par conception** : le serveur écoute uniquement sur `127.0.0.1`, sans authentification, et ne sort jamais de ton poste sans raison.
+- **Maîtrise des coûts** : plafond de dépense journalier, suivi par modèle, et vérification avant chaque appel.
+- **Contrôle des actions** : les outils sensibles attendent ton accord (Approuver / Refuser), y compris depuis Telegram.
+- **Extensible** : serveurs MCP, outils intégrés, personas et prompts favoris.
 
+## Fonctionnalités
+
+| Domaine | Ce que tu peux faire |
+|---|---|
+| **Conversations** | Streaming, modifier et relancer un message, régénérer avec des variantes, brancher une conversation, épingler, archiver, rechercher en plein texte, exporter en Markdown ou JSON. |
+| **Organisation** | Ranger par **dossier** et par **étiquette colorée** ; titre et **résumé automatiques** affichés au survol dans la barre latérale. |
+| **Saisie** | Glisser-déposer de PDF, DOCX, TXT et CSV ; prompts favoris avec `/` ; documents de la base de connaissances avec `@`. |
+| **Documents** | Marion crée des fichiers **Markdown, DOCX ou PDF** (PDF mis en page : titre, filets, pieds de page). Ouverture et téléchargement directement dans le fil. |
+| **Fichiers** | Explorateur du `workspace/` : parcourir, prévisualiser, renommer, supprimer. **Éditeur intégré** avec diff : Marion propose des modifications, tu les compares et les appliques ou les refuses. |
+| **Mémoire** | Souvenirs recherchés par mots-clés **et par le sens** (embeddings) ; Marion propose de mémoriser les faits importants, tu valides. |
+| **Base de connaissances** | Indexation d'un dossier local (texte, Markdown, code, PDF, Word, CSV), recherche hybride, réponses avec sources citées `[1]`. |
+| **Tâches** | Liste de tâches, plan multi-étapes visible pendant l'exécution, routines quotidiennes prêtes à l'emploi. |
+| **Planification** | Tâches planifiées (une fois, intervalle, chaque jour, chaque semaine) avec notifications et résultat dans une conversation. |
+| **Accueil** | Tableau de bord : tâches du jour, prochaines exécutions, dépense du jour, suggestions. |
+| **Voix** | Conversation vocale en continu avec Gemini Live (interruptions, transcription des deux côtés). |
+| **Telegram** | Discuter depuis ton téléphone : appairage par code, approbations par boutons, photos, documents et messages vocaux. Aucun port ouvert. |
+| **Outils** | Recherche web, lecture de pages, génération d'images, notifications, serveurs **MCP**. Page de gestion et historique des appels. |
+| **Personnalisation** | Personas (ton, consignes, modèle, outils autorisés), thème clair / sombre / automatique, lecture vocale réglable. |
+| **Coûts** | Plafond journalier, consommation par jour et par modèle, sauvegardes planifiées et restauration en un clic. |
+| **Plateformes** | Navigateur, application installable (PWA), application de bureau Electron, démarrage automatique sous Windows. |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Interface React<br/>web/"] -- "HTTP · SSE<br/>127.0.0.1" --> API["Serveur Fastify<br/>server/"]
+  EL["Application Electron<br/>electron/"] --> API
+  API --> DB[("SQLite<br/>data/marion.db")]
+  API --> FILES["workspace/ · images/ · documents/"]
+  API --> OR["OpenRouter<br/>chat · embeddings · images"]
+  API --> MCP["Serveurs MCP<br/>stdio"]
+  API --> TG["Telegram<br/>long polling"]
+  UI -. "jeton éphémère" .-> GL["Gemini Live<br/>voix"]
 ```
-npm i
+
+Le serveur et l'interface sont séparés, mais l'interface est servie par le serveur. Les clés API ne quittent jamais le serveur : le navigateur ne reçoit qu'un jeton temporaire pour la voix.
+
+## Démarrage rapide
+
+**Prérequis** : Node.js 24 et un compte [OpenRouter](https://openrouter.ai).
+
+```bash
+npm install
+cp .env.example .env        # puis renseigne OPENROUTER_API_KEY
+npm run dev                 # serveur + interface en développement
 ```
 
-## Développement
+Ouvre **<http://127.0.0.1:3737>**.
 
-```
-npm run dev
-```
+Pour une exécution de production :
 
-Serveur et interface (Vite) démarrent ensemble.
-
-## Production
-
-```
+```bash
 npm run build
 npm start
 ```
 
-Ouvre <http://127.0.0.1:3737>. Les journaux vont dans la console et dans `data/marion.log`.
+Les journaux vont dans la console et dans `data/marion.log`.
 
-## Démarrage automatique (Windows)
+## Configuration
+
+Les variables sont lues dans `.env`, à la racine du dépôt.
+
+| Variable | Obligatoire | Défaut | Rôle |
+|---|:---:|---|---|
+| `OPENROUTER_API_KEY` | oui | — | Clé OpenRouter (chat, embeddings, génération d'images). |
+| `GEMINI_API_KEY` | non | — | Clé Google AI Studio, pour la conversation vocale. |
+| `TELEGRAM_BOT_TOKEN` | non | — | Jeton du bot Telegram ([voir ci-dessous](#telegram)). |
+| `MARION_PORT` | non | `3737` | Port d'écoute local. |
+| `MARION_DATA_DIR` | non | `./data` | Dossier de la base, des sauvegardes et des journaux. |
+
+Les réglages courants (modèles, plafond de coût, personas, outils qui demandent ton accord, base de connaissances, serveurs MCP, Telegram) se modifient dans **Réglages**.
+
+> Les clés ne sont jamais écrites dans les journaux et ne sont jamais envoyées au navigateur.
+
+## Applications
+
+### Navigateur et PWA
+
+Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis installe l'application : menu « Applications » › « Installer Marion » (Edge), ou icône d'installation dans la barre d'adresse (Chrome).
+
+### Application de bureau (Electron)
+
+```bash
+npm run electron            # lance la fenêtre de bureau depuis le dépôt
+npm run dist                # construit l'installeur Windows dans release/
+```
+
+Une fois installée, Marion range son `.env`, `data/` et `workspace/` dans `%APPDATA%\Marion`. Au premier lancement, crée `%APPDATA%\Marion\.env` avec `OPENROUTER_API_KEY=...` ; une fenêtre te l'indique si la clé manque. La variable `MARION_ROOT` permet de choisir un autre dossier.
+
+> Le port doit être libre : si `npm run dev` ou `npm start` tourne déjà, l'application se ferme sans message. L'installeur n'est pas signé : Windows SmartScreen affichera un avertissement.
+
+### Démarrage automatique (Windows)
 
 Après `npm run build` et la création de `.env`, dans PowerShell :
 
-```
+```powershell
 powershell -ExecutionPolicy Bypass -File C:\chemin\vers\MarionIA\scripts\install-startup.ps1
 ```
 
-Cela crée la tâche planifiée `Marion` (à l'ouverture de session, cachée, relancée chaque minute en cas d'arrêt) et la lance. Pour la retirer :
+Cela crée la tâche planifiée `Marion` : lancement à l'ouverture de session, sans fenêtre, relancé chaque minute en cas d'arrêt. Pour la retirer :
 
-```
+```powershell
 powershell -ExecutionPolicy Bypass -File C:\chemin\vers\MarionIA\scripts\uninstall-startup.ps1
 ```
 
-## Installer l'application (PWA)
+## Fonctionnalités détaillées
 
-Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » > « Installer Marion » (Edge) ou l'icône d'installation dans la barre d'adresse (Chrome).
+<details>
+<summary><strong>Documents et fichiers</strong></summary>
 
-## Application de bureau (Electron)
+- **Créer un document** : `document_create` écrit un Markdown, un DOCX ou un PDF dans `workspace/`. Il demande ton accord, comme `file_write`. Le Markdown pris en charge : titres (`#`, `##`, `###`), listes (`-`) et paragraphes ; le gras et l'italique sont retirés.
+- **Éditer un fichier** : onglet **Fichiers** → aperçu → **Modifier**. L'éditeur affiche le diff par rapport à la version enregistrée et enregistre dans le fichier d'origine (fins de ligne CRLF conservées).
+- **Propositions de Marion** : `file_propose` ne modifie rien ; il dépose une proposition qui apparaît avec un badge. Tu la compares, puis tu l'appliques ou la refuses.
+- **Explorateur** : parcourir, prévisualiser, renommer et supprimer les fichiers de `workspace/`.
 
-Lancer Marion dans une fenêtre Electron depuis le dépôt (utilise le `.env` et le dossier `data/` du dépôt) :
+</details>
 
-```bash
-npm run electron
-```
+<details>
+<summary><strong>Base de connaissances (RAG)</strong></summary>
 
-Construire l'installeur Windows :
+Deux façons d'alimenter la base :
 
-```bash
-npm run dist
-```
+1. Le bouton **livre** du chat ouvre la fenêtre d'ajout : les fichiers sont copiés dans le dossier de la base (`workspace/connaissances/` par défaut), sans jamais remplacer un fichier de même nom.
+2. **Réglages → Base de connaissances** : indique le chemin d'un dossier existant, enregistre, puis « Indexer maintenant ».
 
-L'installeur est écrit dans `release/Marion Setup <version>.exe` (et l'app non installée dans `release/win-unpacked/`). Une fois installée, Marion range son `.env`, `data/` et `workspace/` dans `%APPDATA%\Marion` : au premier lancement, crée `%APPDATA%\Marion\.env` avec `OPENROUTER_API_KEY=...` (une fenêtre te l'indique si la clé manque). La variable `MARION_ROOT` permet de pointer ailleurs.
+Marion découpe les documents en passages et les indexe dans SQLite, par mots-clés **et** par le sens (modèle d'embeddings choisi dans **Modèles et coûts**). En conversation, `knowledge_search` retrouve les passages utiles et Marion cite ses sources (`[1] dossier/fichier.md`). Tape `@` dans le composer pour citer directement un document : son texte est joint à la demande, sans être stocké dans l'historique.
 
-Le port (3737 par défaut) doit être libre : si `npm run dev` ou `npm start` tourne déjà, l'app se ferme sans message. L'installeur n'est pas signé, Windows SmartScreen affichera donc un avertissement.
+Limites : 10 Mo par fichier, 5 000 passages au total ; les dossiers cachés et `node_modules` sont ignorés. Les passages sont envoyés au modèle d'embeddings pour être indexés, et ce coût n'apparaît pas dans le suivi de consommation.
 
-## Conversation vocale
+</details>
 
-Dans une conversation, clique sur **Conversation vocale** pour parler à Marion en continu. Le microphone est converti en PCM mono 16 kHz ; Gemini Live renvoie de l'audio PCM 24 kHz. La détection automatique des tours permet les interruptions (barge-in), et les transcriptions des deux côtés sont enregistrées dans l'historique.
+<details>
+<summary><strong>Voix (Gemini Live)</strong></summary>
 
-Le backend demande à Google un jeton Live éphémère à usage unique, limité à `gemini-3.8-live` et à la configuration de la session. Le navigateur reçoit ce jeton temporaire, jamais `GEMINI_API_KEY`, puis se connecte directement à Google pour réduire la latence. Le jeton permet de démarrer une session pendant une minute et reste valable au maximum 30 minutes. Une nouvelle session nécessite de relancer le mode vocal.
+Dans une conversation, **Conversation vocale** permet de parler à Marion en continu. Le micro est converti en PCM mono 16 kHz ; l'audio de retour arrive en PCM 24 kHz. La détection automatique des tours permet les interruptions, et les transcriptions des deux côtés sont enregistrées dans l'historique.
 
-Les outils intégrés autorisés par la persona sont disponibles, à l'exception de ceux qui demandent une approbation. Les serveurs MCP et les outils soumis à confirmation sont exclus du mode vocal tant qu'une validation explicite n'est pas disponible dans cette interface. La facturation Gemini est indépendante du plafond OpenRouter et apparaît sur le compte Google.
+Le serveur demande à Google un **jeton éphémère**, à usage unique et limité au modèle et à la configuration de la session : le navigateur ne reçoit jamais `GEMINI_API_KEY`. Le jeton sert à démarrer une session dans la minute et reste valable 30 minutes au plus ; relance le mode vocal pour en ouvrir une nouvelle.
 
-## Telegram
+Les outils autorisés par la persona sont disponibles en vocal, sauf ceux qui demandent une approbation, ainsi que les serveurs MCP et les outils soumis à confirmation. La facturation Gemini est indépendante du plafond OpenRouter.
 
-Discute avec Marion depuis ton téléphone. Marion **va chercher** tes messages chez Telegram (long polling) : aucun port n'est ouvert, aucun webhook ni tunnel, le serveur reste sur `127.0.0.1`. Seule connexion ajoutée : HTTPS sortant vers `api.telegram.org`.
+</details>
 
-1. Dans Telegram, écris à **@BotFather** : `/newbot`, choisis un nom et un identifiant, copie le jeton. Conseillé : `/setjoingroups` → *Disable* (Marion ignore de toute façon les groupes).
-2. Ajoute `TELEGRAM_BOT_TOKEN=...` dans `.env` et redémarre Marion. Le jeton reste côté serveur et n'est jamais écrit dans les journaux.
+<details>
+<summary><strong>Telegram</strong></summary>
+
+Discute avec Marion depuis ton téléphone. Marion **va chercher** tes messages chez Telegram (long polling) : aucun port n'est ouvert, aucun webhook ni tunnel. La seule connexion ajoutée est un HTTPS sortant vers `api.telegram.org`.
+
+1. Dans Telegram, écris à **@BotFather** : `/newbot`, choisis un nom et un identifiant, puis copie le jeton. Conseillé : `/setjoingroups` → *Disable*.
+2. Ajoute `TELEGRAM_BOT_TOKEN=...` dans `.env` et redémarre Marion.
 3. **Réglages → Telegram → Appairer un téléphone** : un code à usage unique s'affiche (valable 10 minutes, 5 essais). Envoie `/start <code>` au bot.
 
-Seules les discussions privées appairées sont servies ; tout autre message est ignoré sans réponse. Chaque discussion est liée à une conversation Marion, visible aussi dans l'interface (icône d'avion en papier), avec les mêmes outils, personas, mémoire et garde-fous.
+Seules les discussions privées appairées sont servies ; tout autre message est ignoré. Chaque discussion est liée à une conversation visible dans l'interface (icône d'avion en papier), avec les mêmes outils, personas, mémoire et garde-fous.
 
-Commandes : `/nouveau` (nouvelle conversation), `/stop` (interrompre la réponse en cours), `/cout` (dépense du jour), `/aide`.
+| Commande | Effet |
+|---|---|
+| `/nouveau` | Nouvelle conversation |
+| `/stop` | Interrompt la réponse en cours |
+| `/cout` | Dépense du jour |
+| `/aide` | Liste des commandes |
 
-- Les outils sensibles (`file_write`, `document_create`, `schedule_job`, `cancel_job`, `forget`, et la liste des Réglages) demandent ton accord par des boutons **Approuver / Refuser**. Sans réponse en 10 minutes, ou après `/stop`, l'action est refusée.
-- Le plafond de coût journalier est vérifié avant chaque message Telegram : une fois atteint, Marion répond sans appeler le modèle.
-- Un seul message traité à la fois par discussion.
-- **Photos** : jusqu'à 4 par message (albums regroupés), 5 Mo chacune, si le modèle de la conversation lit les images.
-- **Documents** : PDF, DOCX et fichiers texte (CSV, Markdown, code…) jusqu'à 10 Mo ; le texte est extrait sur ton PC et joint au message, comme dans l'interface.
-- **Messages vocaux** (2 minutes maximum) : choisis dans **Réglages → Telegram** un modèle OpenRouter qui accepte l'audio au format OGG. Marion affiche la transcription puis répond. La transcription est facturée et comptée dans le plafond. Champ vide = messages vocaux désactivés.
-- **Notifications** : les notifications de Marion (résultats des tâches planifiées, outil `notify`, plafond atteint) sont envoyées aux discussions dont la case « Recevoir les notifications » est cochée, 20 par minute au plus. Sous le résultat d'une tâche planifiée, **Continuer ici** reprend cette conversation depuis Telegram.
+- **Photos** : jusqu'à 4 par message, 5 Mo chacune, si le modèle lit les images.
+- **Documents** : PDF, DOCX et fichiers texte jusqu'à 10 Mo ; le texte est extrait sur ton PC.
+- **Messages vocaux** (2 minutes max) : choisis dans **Réglages → Telegram** un modèle OpenRouter qui accepte l'audio OGG. Champ vide = désactivé.
+- **Notifications** : envoyées aux discussions dont la case « Recevoir les notifications » est cochée, 20 par minute au plus.
 - Les messages transitent par les serveurs de Telegram, sans chiffrement de bout en bout.
-- Erreur « Conflit (409) » dans Réglages : une autre instance de Marion utilise le même bot, ou un webhook est configuré sur ce bot.
+- Erreur « Conflit (409) » : une autre instance de Marion utilise le même bot, ou un webhook est configuré.
 
-## Outils
+</details>
 
-- Documents : `document_create` écrit un Markdown, un DOCX ou un PDF dans `workspace/` à partir d'un texte en Markdown (titres, listes, paragraphes ; gras et italique retirés). Il demande ton accord, comme `file_write`.
-- Fichiers (dossier `workspace/` uniquement) : `file_list`, `file_read`, `file_write`, `file_propose`. `file_propose` ne modifie rien : il dépose une proposition de changement, que tu compares et appliques ou refuses dans l'**éditeur** (onglet Fichiers → aperçu → « Modifier », avec le diff par rapport à la version enregistrée).
-- Web : `fetch_url`, `web_search`
-- Mémoire : `remember`, `recall`, `forget` (`recall` cherche par mots-clés et par le sens, avec le modèle d'embeddings choisi dans Réglages ; vide = mots-clés seulement)
-- Base de connaissances : `knowledge_search` (voir ci-dessous)
-- Tâches : `task_add`, `task_list`, `task_complete`
-- Tâches planifiées : `schedule_job`, `cancel_job`, `list_jobs` (une fois, intervalle, chaque jour ou chaque semaine ; la page « Planifiées » propose des routines prêtes : briefing du matin, revue de la semaine, rappel de tâches)
-- Notifications : `notify`, `telegram_send` (message sur Telegram, disponible quand le bot est actif ; utile dans les routines : « envoie-moi le briefing sur Telegram »)
-- Plan : `update_plan` (le plan des tâches en plusieurs étapes, coché au fil de l'exécution au-dessus du champ de saisie)
+<details>
+<summary><strong>Outils intégrés</strong></summary>
 
-### Base de connaissances (RAG)
+| Famille | Outils |
+|---|---|
+| Documents | `document_create` (demande ton accord) |
+| Fichiers (`workspace/`) | `file_list`, `file_read`, `file_write` (demande ton accord), `file_propose` |
+| Web | `web_search`, `fetch_url` |
+| Mémoire | `remember`, `recall` (mots-clés et sens), `forget` |
+| Base de connaissances | `knowledge_search` |
+| Tâches | `task_add`, `task_list`, `task_complete` |
+| Planification | `schedule_job`, `list_jobs`, `cancel_job` |
+| Notifications | `notify`, `telegram_send` |
+| Plan | `update_plan` |
+| Images | `generate_image` (modèle choisi dans **Réglages → Génération d'images**) |
 
-Le plus simple : le bouton **livre** à côté de « Conversation vocale » ouvre la fenêtre d'ajout. Choisissez des fichiers ou un dossier entier (ou glissez-les) : ils sont copiés dans le dossier de la base puis indexés. Sans dossier configuré, ils vont dans `workspace/connaissances/` (inclus dans les sauvegardes) ; un fichier du même nom n'est jamais remplacé (`a (2).md`).
+La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels.
 
-Pour indexer un dossier existant sans le copier : **Réglages → Base de connaissances**, indiquez son chemin complet, enregistrez, puis cliquez sur « Indexer maintenant ». Les documents ajoutés par la fenêtre iront alors dans ce dossier. Marion découpe les documents en passages (textes, Markdown, CSV, code, PDF, Word ; les dossiers cachés et `node_modules` sont ignorés, 10 Mo max par fichier, 5 000 passages en tout) et les indexe dans SQLite, par mots-clés et par le sens avec le modèle d'embeddings de **Modèles et coûts** (obligatoire ici).
+</details>
 
-En conversation, l'outil `knowledge_search` retrouve les passages utiles ; Marion cite ses sources sous la forme `[1] dossier/fichier.md`. Chaque recherche met d'abord l'index à jour (seuls les fichiers nouveaux ou modifiés sont relus). Changer de dossier efface l'index précédent ; changer de modèle d'embeddings ré-indexe les passages.
+<details>
+<summary><strong>Serveurs MCP</strong></summary>
 
-À savoir : les passages sont envoyés au modèle d'embeddings (OpenRouter) pour être indexés, et ce coût n'est pas compté dans le suivi de consommation. Le modèle ne peut pas lire d'autres fichiers par cet outil : il ne reçoit que des passages, jamais un chemin à ouvrir.
+Ajoute des outils sans coder en branchant des serveurs [MCP](https://modelcontextprotocol.io) dans **Réglages → Serveurs MCP** : un nom, une commande (`npx`, `uvx`, `node`…), les arguments (un par ligne) et, si besoin, des variables `NOM=valeur`.
 
-### Serveurs MCP
-
-Pour ajouter des outils sans coder, branchez des serveurs [MCP](https://modelcontextprotocol.io) dans **Réglages → Serveurs MCP** : un nom, une commande (`npx`, `uvx`, `node`…), les arguments (un par ligne) et, si besoin, des variables `NOM=valeur`. Exemple, l'accès à un dossier :
+Exemple, un accès en lecture à un dossier :
 
 - Commande : `npx`
 - Arguments : `-y`, `@modelcontextprotocol/server-filesystem`, `C:\Users\moi\Documents`
 
-Après « Enregistrer », Marion lance le serveur et affiche son état (connecté et nombre d'outils, ou l'erreur). Ses outils s'appellent `mcp__<serveur>__<outil>`. Seul le transport stdio est pris en charge (pas les serveurs HTTP distants), et seulement les outils (pas les ressources ni les prompts).
+Après « Enregistrer », Marion lance le serveur et affiche son état. Ses outils s'appellent `mcp__<serveur>__<outil>`. Seul le transport **stdio** est pris en charge, et seulement les outils.
 
-## Garde-fous
+</details>
 
-- Plafond de coût journalier : 1 $ par défaut, modifiable dans les réglages.
-- 12 appels au modèle maximum par exécution ; les 40 derniers messages seulement sont envoyés.
-- En mode autonome (tâches planifiées), `file_write`, `schedule_job` et `cancel_job` sont interdits.
-- Les outils fichiers n'accèdent qu'à `workspace/`.
-- Telegram : seules les discussions appairées sont servies, le plafond de coût est vérifié avant chaque message et les actions sensibles passent par des boutons d'approbation.
-- En conversation, Marion demande votre accord (Approuver / Refuser) avant `file_write`, `schedule_job`, `cancel_job` et `forget` ; la liste se règle dans « Réglages ». Fermer l'onglet ou cliquer sur Stop vaut refus.
-- Outils MCP : ce sont des programmes tiers lancés sur votre machine, n'ajoutez que des serveurs de confiance. Ils demandent votre accord avant chaque appel (case « Demander avant chaque utilisation » cochée par défaut), ne sont jamais proposés aux tâches planifiées et ne reçoivent pas la clé OpenRouter. Stop n'interrompt pas un appel MCP déjà lancé ; sans réponse, il échoue au bout de 60 s.
-- Écoute locale uniquement (voir l'avertissement en haut).
+## Sécurité
 
-## Sauvegarde
+> **Marion n'a aucune authentification.** Elle écoute uniquement sur `127.0.0.1`. Ne l'expose jamais sur un réseau : ni redirection de port, ni tunnel, ni `0.0.0.0`. Quiconque l'atteindrait pourrait lire tes données et utiliser tes outils.
 
-**Réglages → Données → Effacer toutes les conversations** supprime définitivement toutes les conversations (archivées et Telegram comprises). La mémoire, les tâches, la base de connaissances et l'historique des tâches planifiées sont conservés ; faites une sauvegarde avant si vous voulez pouvoir revenir en arrière.
+Protections en place :
 
-Marion sauvegarde la base et l'espace de travail chaque jour dans `data/backups/` (les 7 dernières sauvegardes automatiques sont gardées, les manuelles jamais supprimées d'office). Dans **Réglages → Sauvegardes** : « Sauvegarder maintenant », « Restaurer » ou « Supprimer ». Une restauration remplace conversations, souvenirs, tâches, réglages et `workspace/`, après avoir sauvegardé l'état actuel (type « avant restauration ») pour pouvoir revenir en arrière.
+- **Contrôle des en-têtes** `Host` et `Origin` (hôtes locaux uniquement), contre le DNS rebinding et le CSRF.
+- **Confinement** : les outils fichiers n'accèdent qu'à `workspace/` ; les chemins qui sortent du dossier sont refusés.
+- **Approbations** : `file_write`, `document_create`, `schedule_job`, `cancel_job` et `forget` demandent ton accord (Approuver / Refuser) ; la liste se règle dans **Réglages**. Fermer l'onglet ou cliquer sur Stop vaut refus.
+- **Autonome** : les tâches planifiées n'ont ni écriture de fichiers, ni création de document, ni planification ; elles ne reçoivent que les outils marqués sûrs pour un usage sans surveillance.
+- **Plafond de coût** : 1 $ par jour par défaut, vérifié avant chaque appel, Telegram compris.
+- **Limites de boucle** : 12 appels au modèle au maximum par exécution ; les 40 derniers messages seulement sont envoyés.
+- **Serveurs MCP** : ce sont des programmes tiers lancés sur ta machine. N'ajoute que des serveurs de confiance. Ils demandent ton accord avant chaque appel, ne sont jamais proposés aux tâches planifiées et ne reçoivent pas la clé OpenRouter.
 
-Pour garder une copie hors de la machine, copie le dossier `data/backups/` ailleurs (disque externe, cloud).
+## Données et sauvegardes
+
+- Tout est dans `data/` : base SQLite (`marion.db`), journal, sauvegardes. L'espace de travail vit dans `workspace/`.
+- Marion sauvegarde la base et `workspace/` chaque jour dans `data/backups/` (les 7 dernières sauvegardes automatiques sont gardées ; les manuelles ne sont jamais supprimées d'office).
+- **Réglages → Sauvegardes** : sauvegarder maintenant, restaurer, supprimer. Une restauration remplace conversations, souvenirs, tâches, réglages et `workspace/`, après avoir sauvegardé l'état actuel pour pouvoir revenir en arrière.
+- **Réglages → Données → Effacer toutes les conversations** supprime définitivement les conversations (archivées et Telegram comprises). La mémoire, les tâches et la base de connaissances sont conservées.
+- Pour garder une copie hors de la machine, copie `data/backups/` ailleurs (disque externe, cloud).
+
+## Développement
+
+### Scripts
+
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur (rechargement automatique) et interface Vite |
+| `npm run build` | Vérification TypeScript et build de production de l'interface |
+| `npm start` | Lance le serveur de production sur `127.0.0.1` |
+| `npm test` | Tests du serveur et de l'interface (Vitest) |
+| `npm run electron` | Application de bureau depuis le dépôt |
+| `npm run dist` | Installeur Windows (`release/`) |
+| `npm run screenshots` | Captures de toutes les pages (Playwright, voir `scripts/capture-screenshots.mjs`) |
+
+### Structure du dépôt
+
+```
+server/      Fastify + SQLite : routes, agent, outils, Telegram, voix, MCP, tests
+web/         React + Vite : pages, composants, styles, tests
+electron/    Fenêtre de bureau et installeur
+scripts/     Démarrage Windows, captures d'écran
+data/        Base, sauvegardes, journal (ignoré par git)
+workspace/   Fichiers de Marion (ignoré par git)
+docs/        Plans et spécifications de conception
+```
+
+### Conventions
+
+- Les migrations de base sont **ajoutées en fin de liste** (`server/src/db.ts`) et jamais modifiées.
+- Chaque fonctionnalité livrée s'accompagne de tests (Vitest) et d'une mise à jour de ce README si elle ajoute un outil, une variable ou un réglage.
+- La feuille de route est dans [ROADMAP.md](ROADMAP.md) : chaque item est numéroté, priorisé et marqué quand il est livré.
+
+## Limites connues
+
+- Les conversations Telegram n'ont pas encore de résumé automatique.
+- La conversation vocale ne propose pas les outils soumis à approbation.
+
+## Licence
+
+Projet personnel, non publié sous licence pour l'instant.
