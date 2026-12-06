@@ -496,6 +496,7 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .prose h1 { font-size: 22px; } .prose h2 { font-size: 19px; } .prose h3 { font-size: 17px; } .prose h4 { font-size: 15.5px; }
 .prose ul, .prose ol { margin: 0 0 14px; padding-left: 24px; }
 .prose li { margin: 4px 0; }
+.files-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .kb-dialog { display: flex; flex-direction: column; gap: 14px; }
 .kb-dialog code { font-size: 12px; overflow-wrap: anywhere; }
 .kb-drop { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 16px; text-align: center;

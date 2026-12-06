@@ -195,5 +195,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers du workspace', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
 };

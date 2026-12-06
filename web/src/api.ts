@@ -99,10 +99,13 @@ export const listPersonas = () => fetch('/api/personas').then((r) => json<Person
 export const createPersona = (p: PersonaInput) => fetch('/api/personas', send('POST', p)).then((r) => json<Persona>(r));
 export const updatePersona = (id: number, p: PersonaInput) => fetch(`/api/personas/${id}`, send('PUT', p)).then((r) => json<Persona>(r));
 export const deletePersona = (id: number) => fetch(`/api/personas/${id}`, send('DELETE')).then((r) => json<void>(r));
-export const listFiles = (dir = '') => fetch('/api/files?dir=' + encodeURIComponent(dir)).then((r) => json<WorkspaceEntry[]>(r));
-export const fileUrl = (path: string, download = false) => `/api/files/raw?path=${encodeURIComponent(path)}${download ? '&download=1' : ''}`;
-export const renameFile = (from: string, to: string) => fetch('/api/files/rename', send('POST', { from, to })).then((r) => json<{ path: string }>(r));
-export const deleteFile = (path: string) => fetch('/api/files?path=' + encodeURIComponent(path), send('DELETE')).then((r) => json<void>(r));
+/** 'knowledge' browses the knowledge base folder instead of the workspace. */
+export type FilesRoot = 'workspace' | 'knowledge';
+const rootQ = (root: FilesRoot) => (root === 'knowledge' ? '&root=knowledge' : '');
+export const listFiles = (dir = '', root: FilesRoot = 'workspace') => fetch('/api/files?dir=' + encodeURIComponent(dir) + rootQ(root)).then((r) => json<WorkspaceEntry[]>(r));
+export const fileUrl = (path: string, download = false, root: FilesRoot = 'workspace') => `/api/files/raw?path=${encodeURIComponent(path)}${download ? '&download=1' : ''}${rootQ(root)}`;
+export const renameFile = (from: string, to: string, root: FilesRoot = 'workspace') => fetch('/api/files/rename?' + rootQ(root).slice(1), send('POST', { from, to })).then((r) => json<{ path: string }>(r));
+export const deleteFile = (path: string, root: FilesRoot = 'workspace') => fetch('/api/files?path=' + encodeURIComponent(path) + rootQ(root), send('DELETE')).then((r) => json<void>(r));
 
 export const createVoiceSession = (conversationId: string) =>
   fetch('/api/voice/session', send('POST', { conversationId })).then((r) => json<{ token: string; model: string; setup: Record<string, unknown>; expiresInSeconds: number; diagnosticId?: string }>(r));
