@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { BrowserState, BrowserTab } from '../../../server/src/browser/types.ts';
 import { browserApi } from '../browserApi.ts';
 
-export function BrowserPage({ initialTab }: { initialTab?: { id: string; url: string; title: string } | null } = {}) {
+export function BrowserPage({ initialTab, onClose }: { initialTab?: { id: string; url: string; title: string } | null; onClose?: () => void } = {}) {
   const [state, setState] = useState<BrowserState | null>(null);
   const [address, setAddress] = useState('');
   const [busy, setBusy] = useState(false);
@@ -92,6 +92,7 @@ export function BrowserPage({ initialTab }: { initialTab?: { id: string; url: st
   return (
     <section className="browser-page">
       <div className="browser-toolbar">
+        {onClose && <button type="button" className="secondary browser-panel-close" onClick={onClose} aria-label="Fermer le panneau navigateur" title="Fermer le navigateur">×</button>}
         <div className="browser-controls">
           <button type="button" className="secondary" disabled={!activeTab || busy} onClick={() => void run(() => browserApi.action(activeTab!.id, 'back'))} aria-label="Précédent">←</button>
           <button type="button" className="secondary" disabled={!activeTab || busy} onClick={() => void run(() => browserApi.action(activeTab!.id, 'forward'))} aria-label="Suivant">→</button>
