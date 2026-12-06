@@ -34,6 +34,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 |---|---|
 | **Conversations** | Streaming, modifier et relancer un message, régénérer avec des variantes, brancher une conversation, épingler, archiver, rechercher en plein texte, exporter en Markdown ou JSON. |
 | **Organisation** | Ranger par **dossier** et par **étiquette colorée** ; titre et **résumé automatiques** affichés au survol dans la barre latérale. |
+| **Espaces de projet** | Créer, renommer, archiver et supprimer des projets ; regrouper conversations, tâches et documents ; gérer consignes, modèle et outils autorisés ; suivre décisions, exigences et historique. Les espaces disposent d'un contexte isolé et d'une navigation par onglets. Dans le champ de message, `#Nom du projet` ajoute le contexte du projet à la discussion. |
 | **Saisie** | Glisser-déposer de PDF, DOCX, TXT et CSV ; prompts favoris avec `/` ; documents de la base de connaissances avec `@`. |
 | **Documents** | Marion crée des fichiers **Markdown, DOCX ou PDF** (PDF mis en page : titre, filets, pieds de page). Ouverture et téléchargement directement dans le fil. |
 | **Fichiers** | Explorateur du `workspace/` : parcourir, prévisualiser, renommer, supprimer. **Éditeur intégré** avec diff : Marion propose des modifications, tu les compares et les appliques ou les refuses. |
@@ -134,6 +135,22 @@ powershell -ExecutionPolicy Bypass -File C:\chemin\vers\MarionIA\scripts\uninsta
 ```
 
 ## Fonctionnalités détaillées
+
+<details>
+<summary><strong>Espaces de projet</strong></summary>
+
+Les espaces de projet regroupent le travail lié à un objectif dans un périmètre dédié.
+
+- **Gestion** : créer, renommer, archiver, restaurer ou supprimer un projet.
+- **Tableau de bord** : vue d'ensemble avec indicateurs et activité récente ; navigation par onglets entre conversations, tâches, documents, décisions, exigences, paramètres et journal des changements.
+- **Consignes et configuration** : définir les instructions du projet, le modèle et la liste des outils autorisés.
+- **Ressources liées** : associer explicitement des conversations, des tâches et des documents indexés au projet.
+- **Décisions et exigences** : consigner les décisions avec leur source ; suivre les exigences par priorité, statut, justification et preuve.
+- **Historique** : consulter le journal des changements du projet.
+- **Mention dans une discussion** : saisir `#` dans le champ de message, choisir un projet dans les suggestions, puis envoyer. Marion reçoit les consignes, tâches, décisions, exigences et documents associés comme contexte de référence.
+- **Isolation** : les conversations de projet n'utilisent pas la mémoire globale ni les outils globaux de fichiers et de tâches planifiées. La recherche documentaire et les outils de tâches restent limités aux ressources du projet.
+
+</details>
 
 <details>
 <summary><strong>Documents et fichiers</strong></summary>
