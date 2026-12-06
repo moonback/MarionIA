@@ -205,6 +205,15 @@ function assertAgentBudget(db: DatabaseSync, model: string): void {
   if (monthly) throw new Error(monthly);
 }
 
+async function runBudgetedAgent(options: Parameters<typeof runAgent>[0]): Promise<'stop' | 'max_steps' | 'aborted'> {
+  for (let step = 0; step < 12; step++) {
+    assertAgentBudget(options.db, options.model);
+    const status = await runAgent({ ...options, maxSteps: 1 });
+    if (status !== 'max_steps') return status;
+  }
+  return 'max_steps';
+}
+
 async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string }, run: AgentRun): Promise<void> {
   const { db, client, bus, workspaceDir } = deps;
   const snapshot = (run.plan as any)?.teamSnapshot as AgentTeam | undefined;
@@ -214,7 +223,6 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   const memberInsert = db.prepare('INSERT INTO agent_run_members (run_id,member_id,member_name,role,conversation_id) VALUES (?,?,?,?,?)');
   for (const member of team.members) {
     const model = member.model ?? getSettings(db).defaultModel;
-    assertAgentBudget(db, model);
     const conv = createConversation(db, { kind: 'job', model, title: `[${team.name}] ${member.name}` });
     memberInsert.run(run.id, member.id, member.name, member.role, conv.id);
     const outputContract = member.outputContractId ? getContract(db, member.outputContractId) : null;
@@ -222,8 +230,8 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
     const allowed = new Set(team.allowedTools.filter((name) => member.tools.includes(name)));
     const tools = safeTools.filter((tool) => allowed.has(tool.name));
     const ctx: ToolCtx = { db, client, mode: 'autonomous', conversationId: conv.id, bus, workspaceDir, now: () => new Date() };
-    const status = await runAgent({ db, client, conversationId: conv.id, model, tools, ctx, persona: member.instructions, onEvent: () => {} });
-    if (status === 'aborted') throw new Error(`Agent ${member.name} interrompu.`);
+    const status = await runBudgetedAgent({ db, client, conversationId: conv.id, model, tools, ctx, persona: member.instructions, onEvent: () => {} });
+    if (status !== 'stop') throw new Error(`Agent ${member.name} : exécution ${status === 'aborted' ? 'interrompue' : 'limite d’étapes atteinte'}.`);
     const last = getMessages(db, conv.id).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim());
     const output = (last?.content as string | undefined) ?? '';
     if (!output) throw new Error(`Agent ${member.name} n’a produit aucun résultat.`);
@@ -244,11 +252,11 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
       const convId = item.conversationId;
       addMessage(db, { conversationId: convId, role: 'user', content: `Tour d’arbitrage ${round}/${run.rounds}. Examine de manière critique les contributions ci-dessous, y compris la tienne. Identifie les preuves, hypothèses, erreurs possibles, accords et désaccords. Ne transforme jamais un consensus en preuve.\n\n${peerWork}` });
       const model = item.member.model ?? getSettings(db).defaultModel;
-      assertAgentBudget(db, model);
       const allowed = new Set(team.allowedTools.filter((name) => item.member.tools.includes(name)));
-      await runAgent({ db, client, conversationId: convId, model, tools: safeTools.filter((tool) => allowed.has(tool.name)),
+      const status = await runBudgetedAgent({ db, client, conversationId: convId, model, tools: safeTools.filter((tool) => allowed.has(tool.name)),
         ctx: { db, client, mode: 'autonomous', conversationId: convId, bus, workspaceDir, now: () => new Date() },
         persona: item.member.instructions, onEvent: () => {} });
+      if (status !== 'stop') throw new Error(`Agent ${item.member.name} : exécution ${status === 'aborted' ? 'interrompue' : 'limite d’étapes atteinte'}.`);
       const latest = getMessages(db, convId).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim());
       const critique = (latest?.content as string | undefined) ?? '';
       item.critiques.push(critique);
