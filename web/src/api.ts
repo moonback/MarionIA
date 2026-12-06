@@ -169,5 +169,6 @@ export const getSkillFile = (name: string, file: string) => fetch(`/api/skills/$
 export const saveSkillFile = (name: string, file: string, content: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file`, send('PUT', { path: file, content })).then((r) => json<{ saved: boolean }>(r));
 export const deleteSkillFile = (name: string, file: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file?${new URLSearchParams({ path: file })}`, send('DELETE')).then((r) => json<void>(r));
 export const importSkill = (url: string) => fetch('/api/skills/import', send('POST', { url })).then((r) => json<{ skill: SkillInfo; files: number; source: string }>(r));
+export const importSkillZip = (file: File) => fetch('/api/skills/import-zip', { method: 'POST', headers: { 'content-type': 'application/zip' }, body: file }).then((r) => json<{ skill: SkillInfo; files: number; source: string }>(r));
 
 export const removeSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}`, send('DELETE')).then((r) => json<void>(r));
