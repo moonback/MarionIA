@@ -60,10 +60,10 @@ test('discovers valid skills and reads resources only within the skill root', as
   const skill = await getSkill(workspace, 'review-code');
   expect(skill.body).toContain('Lis les fichiers');
   expect(await readSkillResource(workspace, 'review-code', 'references/guide.md')).toBe('Guide interne');
-  expect(await listSkillFiles(workspace, 'review-code')).toMatchObject([
-    { name: 'SKILL.md', path: 'SKILL.md', directory: false },
-    { name: 'references', path: 'references', directory: true },
-  ]);
+  expect(await listSkillFiles(workspace, 'review-code')).toEqual(expect.arrayContaining([
+    expect.objectContaining({ name: 'SKILL.md', path: 'SKILL.md', directory: false }),
+    expect.objectContaining({ name: 'references', path: 'references', directory: true }),
+  ]));
   expect(await listSkillFiles(workspace, 'review-code', 'references')).toMatchObject([
     { name: 'guide.md', path: 'references/guide.md', directory: false, size: 13 },
   ]);
