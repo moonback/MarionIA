@@ -179,7 +179,8 @@ export function App() {
           : page === 'chat'
           ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
               onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} />
-          : page === 'browser' ? <BrowserPage />\n          : page === 'memory' ? <MemoryPage />
+          : page === 'browser' ? <BrowserPage />
+          : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />
           : page === 'files' ? <FilesPage />
