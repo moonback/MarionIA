@@ -77,15 +77,15 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       const requirements = db.prepare("SELECT title,description,priority,status,evidence FROM project_requirements WHERE project_id=? ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,id LIMIT 30").all(p.id) as {title:string;description:string;priority:string;status:string;evidence:string}[];
       const documents = projectDocumentPaths(db,p.id);
       return [
-        \`Projet invoqué : \${p.name}\`,
-        p.description ? \`Description : \${p.description}\` : '',
-        p.instructions ? \`Consignes : \${p.instructions}\` : '',
-        tasks.length ? \`Tâches :\\n\${tasks.map(t => \`- [\${t.done ? 'terminée' : 'à faire'}] \${t.title}\${t.notes ? \` — \${t.notes}\` : ''}\`).join('\\n')}\` : '',
-        decisions.length ? \`Décisions :\\n\${decisions.map(d => \`- [\${d.status}] \${d.title}\${d.description ? \` — \${d.description}\` : ''}\`).join('\\n')}\` : '',
-        requirements.length ? \`Exigences :\\n\${requirements.map(r => \`- [\${r.priority}/\${r.status}] \${r.title}\${r.description ? \` — \${r.description}\` : ''}\${r.evidence ? \` (preuve : \${r.evidence})\` : ''}\`).join('\\n')}\` : '',
-        documents.length ? \`Documents associés : \${documents.join(', ')}\` : '',
-      ].filter(Boolean).join('\\n');
-    }).join('\\n\\n');
+        "Projet invoqué : " + p.name,
+        p.description ? "Description : " + p.description : '',
+        p.instructions ? "Consignes : " + p.instructions : '',
+        tasks.length ? "Tâches :\n" + tasks.map(t => "- [" + (t.done ? 'terminée' : 'à faire') + "] " + t.title + (t.notes ? " — " + t.notes : '')).join('\n') : '',
+        decisions.length ? "Décisions :\n" + decisions.map(d => "- [" + d.status + "] " + d.title + (d.description ? " — " + d.description : '')).join('\n') : '',
+        requirements.length ? "Exigences :\n" + requirements.map(r => "- [" + r.priority + "/" + r.status + "] " + r.title + (r.description ? " — " + r.description : '') + (r.evidence ? " (preuve : " + r.evidence + ")" : '')).join('\n') : '',
+        documents.length ? "Documents associés : " + documents.join(', ') : '',
+      ].filter(Boolean).join('\n');
+    }).join('\n\n');
 
     reply.hijack();
     const raw = reply.raw;
