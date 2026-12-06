@@ -184,8 +184,8 @@ export const webResearchTool: ToolDef = {
     const unique = new Map<string, { title: string; url: string; queries: string[] }>();
     for (const search of searches) for (const source of search.sources) {
       let url: URL;
-      try { url = new URL(source.url); } catch { continue; }
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
+      try { if (source.url.length > 2048) continue; url = new URL(source.url); } catch { continue; }
+      if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) continue;
       url.hash = '';
       const key = url.href;
       const existing = unique.get(key);
