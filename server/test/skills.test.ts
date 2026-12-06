@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, setSkillEnabled, skillsRoot } from '../src/skills.ts';
+import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, setSkillEnabled, skillsRoot, expandSkillArguments } from '../src/skills.ts';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus } from '../src/events.ts';
@@ -139,4 +139,12 @@ test('GitHub import rejects non-GitHub URLs', async () => {
     const response = await app.inject({ method: 'POST', url: '/api/skills/import', payload: { url: 'https://example.com/acme/repo/tree/main/skill' } });
     expect(response.statusCode).toBe(400);
   } finally { await app.close(); db.close(); }
+});
+
+test('expands Claude Code argument placeholders with quoted positional arguments', () => {
+  const template = 'All: $ARGUMENTS\\nFirst: $ARGUMENTS[0]\\nSecond: $2\\nThird: $3';
+  expect(expandSkillArguments(template, 'review "two words" \\u0027three\\u0027')).toBe(
+    'All: review "two words" \\u0027three\\u0027\\nFirst: review\\nSecond: two words\\nThird: three',
+  );
+  expect(expandSkillArguments('$1 $ARGUMENTS[8] $ARGUMENTS', 'one')).toBe('one  one');
 });
