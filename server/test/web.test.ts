@@ -111,7 +111,7 @@ test('web_search maps url_citation annotations to sources and records usage', as
   expect(r).toEqual({ answer: 'Réponse', sources: [{ title: 'A', url: 'https://a.example' }] });
   expect(requests[0]).toMatchObject({ model: DEFAULT_SETTINGS.utilityModel, plugins: [{ id: 'web', max_results: 5 }], messages: [{ role: 'user', content: 'météo' }] });
   expect(db.prepare('SELECT cost FROM usage').get()).toEqual({ cost: 0.002 });
-  expect(buildToolset('autonomous').map((t) => t.name)).toEqual(expect.arrayContaining(['web_search', 'fetch_url']));
+  expect(buildToolset('autonomous').map((t) => t.name)).toEqual(expect.arrayContaining(['web_search', 'fetch_url', 'web_research']));
 });
 
 test('htmlToText is linear on hostile input and survives bad numeric entities', () => {
