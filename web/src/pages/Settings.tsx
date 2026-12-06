@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import { cleanMcp, parseCap } from '../settingsForm.ts';
@@ -7,19 +7,63 @@ import { Backups } from '../components/Backups.tsx';
 import { McpServers } from '../components/McpServers.tsx';
 import { TelegramSettings } from '../components/TelegramSettings.tsx';
 
+const SECTIONS = [
+  ['settings-general', 'Général'],
+  ['settings-voice', 'Voix'],
+  ['settings-telegram', 'Telegram'],
+  ['settings-advanced', 'Modèles et coûts'],
+  ['settings-integrations', 'Outils et intégrations'],
+  ['settings-backups', 'Sauvegardes'],
+] as const;
+
+const VOICES = ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat'];
+
+/** One setting: title and help on the left, control on the right (stacked on narrow screens). */
+function Row({ title, help, children, label = true }: { title: ReactNode; help?: ReactNode; children: ReactNode; label?: boolean }) {
+  const body = <>
+    <span className="setting-text"><span className="setting-title">{title}</span>{help && <small>{help}</small>}</span>
+    <span className="setting-control">{children}</span>
+  </>;
+  // ModelPicker is a button, not a labelable control: those rows use a plain div.
+  return label ? <label className="setting-row">{body}</label> : <div className="setting-row">{body}</div>;
+}
+
+function Section({ id, title, intro, children }: { id: string; title: string; intro: string; children: ReactNode }) {
+  return (
+    <section id={id} className="settings-section" aria-labelledby={`${id}-title`}>
+      <header className="settings-section-head"><h2 id={`${id}-title`}>{title}</h2><p>{intro}</p></header>
+      {children}
+    </section>
+  );
+}
+
 export function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [version, setVersion] = useState(0);
   const [capRaw, setCapRaw] = useState('');
   const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
+  const [active, setActive] = useState<string>(SECTIONS[0][0]);
+  const loaded = s !== null;
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
   useEffect(() => { api.listTools().then(setTools).catch(() => {}); }, []);
+  // Scroll-spy: highlight the section that crosses the upper third of the screen.
+  useEffect(() => {
+    if (!loaded) return;
+    const io = new IntersectionObserver((entries) => {
+      const hit = entries.find((e) => e.isIntersecting);
+      if (hit) setActive(hit.target.id);
+    }, { rootMargin: '-20% 0px -70% 0px' });
+    SECTIONS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, [loaded]);
   if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
 
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { setS({ ...s, [k]: v }); setSaved(false); setErrors((e) => ({ ...e, [k]: undefined })); };
+  const touch = () => { setSaved(false); setDirty(true); };
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { setS({ ...s, [k]: v }); touch(); setErrors((e) => ({ ...e, [k]: undefined })); };
   const err = (k: string) => errors[k] && <div className="field-error" role="alert">{errors[k]}</div>;
   const save = () => {
     setErrors({}); setGeneral(null);
@@ -27,151 +71,143 @@ export function SettingsPage() {
     if ('error' in cap) { setErrors({ dailyCostCap: cap.error }); return; }
     // telegramChats is managed by the Telegram panel (pairing, removal): never resend a stale copy.
     const { telegramChats: _chats, ...rest } = s;
-    api.putSettings({ ...rest, dailyCostCap: cap.value, mcpServers: cleanMcp(s.mcpServers) }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); setVersion((v) => v + 1); }).catch((e: Error & { field?: string }) => {
+    api.putSettings({ ...rest, dailyCostCap: cap.value, mcpServers: cleanMcp(s.mcpServers) }).then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); setSaved(true); setDirty(false); setVersion((v) => v + 1); }).catch((e: Error & { field?: string }) => {
       if (e.field) setErrors({ [e.field]: e.message }); else setGeneral(e.message);
     });
   };
 
   return (
     <div className="memory-page settings-page app-settings-page">
-    <form className="settings-form" aria-label="Réglages de Marion" onSubmit={(e) => { e.preventDefault(); save(); }}>
-      {general && <div className="banner" role="alert">{general}</div>}
-      <nav className="settings-tabs" aria-label="Sections des réglages"><a href="#settings-general">Général</a><a href="#settings-voice">Voix</a><a href="#settings-telegram">Telegram</a><a href="#settings-advanced">Modèles et coûts</a><a href="#settings-integrations">Outils et intégrations</a><a href="#settings-backups">Sauvegardes</a></nav>
-      <section id="settings-general" className="settings-section"><h2>Général</h2>
-      <label>Personnalité
-        <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
-        {err('persona')}
-        <button type="button" onClick={() => set('persona', DEFAULT_SETTINGS.persona)}>Réinitialiser</button>
-      </label>
-      <div>Modèle par défaut <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}</div>
-      <div>Modèle utilitaire <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}</div>
-      </section>
-      <section id="settings-voice" className="settings-section"><h2>Conversation vocale</h2>
-      <fieldset className="confirm-tools voice-settings">
-        <legend>Conversation vocale (Gemini Live)</legend>
-        <label>Modèle vocal
-          <select value={s.liveVoiceModel} onChange={(e) => set('liveVoiceModel', e.target.value as Settings['liveVoiceModel'])}>
-            <option value="gemini-3.8-live">Gemini 3.8 Live</option>
-            <option value="gemini-4-live">Gemini 4 Live</option>
-          </select>
-          <small>Gemini 4 Live utilise le mode rapide par défaut. Les paramètres de réflexion avancée ne sont pas activés.</small>
-          {err('liveVoiceModel')}
-        </label>
-        <label>Voix de Marion
-          <select value={s.liveVoiceName} onChange={(e) => set('liveVoiceName', e.target.value)}>
-            <option value="Zephyr">Zephyr</option>
-            <option value="Puck">Puck</option>
-            <option value="Charon">Charon</option>
-            <option value="Kore">Kore</option>
-            <option value="Fenrir">Fenrir</option>
-            <option value="Leda">Leda</option>
-            <option value="Orus">Orus</option>
-            <option value="Aoede">Aoede</option>
-            <option value="Callirrhoe">Callirrhoe</option>
-            <option value="Autonoe">Autonoe</option>
-            <option value="Enceladus">Enceladus</option>
-            <option value="Iapetus">Iapetus</option>
-            <option value="Umbriel">Umbriel</option>
-            <option value="Algieba">Algieba</option>
-            <option value="Despina">Despina</option>
-            <option value="Erinome">Erinome</option>
-            <option value="Algenib">Algenib</option>
-            <option value="Rasalgethi">Rasalgethi</option>
-            <option value="Laomedeia">Laomedeia</option>
-            <option value="Achernar">Achernar</option>
-            <option value="Alnilam">Alnilam</option>
-            <option value="Schedar">Schedar</option>
-            <option value="Gacrux">Gacrux</option>
-            <option value="Pulcherrima">Pulcherrima</option>
-            <option value="Achird">Achird</option>
-            <option value="Zubenelgenubi">Zubenelgenubi</option>
-            <option value="Vindemiatrix">Vindemiatrix</option>
-            <option value="Sadachbia">Sadachbia</option>
-            <option value="Sadaltager">Sadaltager</option>
-            <option value="Sulafat">Sulafat</option>
-          </select>
-          <small>Choisit la voix utilisée pour les réponses audio.</small>
-          {err('liveVoiceName')}
-        </label>
-        <label>Temps de silence avant la réponse : {s.voiceSilenceDurationMs} ms
-          <input type="range" min={250} max={2000} step={50} value={s.voiceSilenceDurationMs}
-            onChange={(e) => set('voiceSilenceDurationMs', Number(e.target.value))} />
-          <small>Une valeur courte rend Marion plus réactive ; une valeur longue lui laisse davantage de temps pour détecter la fin de ta phrase.</small>
-          {err('voiceSilenceDurationMs')}
-        </label>
-        <label>Sensibilité au début de la parole
-          <select value={s.voiceStartSensitivity} onChange={(e) => set('voiceStartSensitivity', e.target.value as Settings['voiceStartSensitivity'])}>
-            <option value="LOW">Faible — ignore davantage les bruits faibles</option>
-            <option value="HIGH">Élevée — détecte les voix plus discrètes</option>
-          </select>
-          {err('voiceStartSensitivity')}
-        </label>
-        <label>Sensibilité à la fin de la parole
-          <select value={s.voiceEndSensitivity} onChange={(e) => set('voiceEndSensitivity', e.target.value as Settings['voiceEndSensitivity'])}>
-            <option value="LOW">Faible — tolère les pauses</option>
-            <option value="HIGH">Élevée — termine plus vite le tour de parole</option>
-          </select>
-          {err('voiceEndSensitivity')}
-        </label>
-      </fieldset>
-      </section>
-      <section id="settings-telegram" className="settings-section"><h2>Telegram</h2>
-      <label className="inline-check"><span><input type="checkbox" checked={s.telegramEnabled} onChange={(e) => set('telegramEnabled', e.target.checked)} /> Activer Marion sur Telegram</span>
-        <small>Appliqué à l'enregistrement des réglages. Les messages passent par les serveurs de Telegram (pas de chiffrement de bout en bout).</small>
-        {err('telegramEnabled')}
-      </label>
-      <div>Modèle pour les nouvelles conversations Telegram
-        <ModelPicker value={s.telegramModel || s.defaultModel} onChange={(v) => set('telegramModel', v === s.defaultModel ? '' : v)} />
-        <small>Par défaut : le modèle par défaut.</small>
-        {err('telegramModel')}
-      </div>
-      <label>Modèle de transcription des messages vocaux
-        <input value={s.telegramTranscriptionModel} onChange={(e) => set('telegramTranscriptionModel', e.target.value.trim())}
-          placeholder="vide = messages vocaux désactivés" aria-invalid={!!errors.telegramTranscriptionModel} />
-        {err('telegramTranscriptionModel')}
-        <small>Identifiant OpenRouter d'un modèle qui accepte l'audio (format OGG). La transcription est facturée et comptée dans le plafond journalier.</small>
-      </label>
-      <TelegramSettings version={version} />
-      </section>
-      <section id="settings-advanced" className="settings-section"><h2>Modèles et coûts</h2>
-      <label>Modèle d'embeddings (recherche par le sens dans la mémoire)
-        <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
-          placeholder="vide = recherche par mots seulement" aria-invalid={!!errors.embeddingModel} />
-        <datalist id="embedding-models">
-          {['openai/text-embedding-3-small', 'qwen/qwen3-embedding-8b', 'baai/bge-m3', 'nvidia/nemotron-3.5-embed-1b:free'].map((m) => <option key={m} value={m} />)}
-        </datalist>
-        {err('embeddingModel')}
-        <small>Laisser vide pour ne chercher que par mots-clés. Les souvenirs sont envoyés au modèle choisi pour être indexés.</small>
-      </label>
-      <label>Température : {s.temperature}
-        <input type="range" min={0} max={2} step={0.1} value={s.temperature} onChange={(e) => set('temperature', Number(e.target.value))} />
-        {err('temperature')}
-      </label>
-      <label>Plafond de coût journalier (USD)
-        <input type="number" min={0} step={0.1} value={capRaw} onChange={(e) => { setCapRaw(e.target.value); setSaved(false); setErrors((x) => ({ ...x, dailyCostCap: undefined })); }} aria-invalid={!!errors.dailyCostCap} />
-        {err('dailyCostCap')}
-        {capRaw.trim() !== '' && Number(capRaw) === 0 && <small>0 = exécutions autonomes désactivées</small>}
-      </label>
-      </section>
-      <section id="settings-integrations" className="settings-section"><h2>Outils et intégrations</h2>
-      <fieldset className="confirm-tools">
-        <legend>Demander avant d'agir</legend>
-        <p>Dans une conversation, Marion attend votre accord avant d'utiliser ces outils. Les tâches planifiées, sans personne pour valider, n'ont de toute façon pas accès aux outils d'écriture et de planification.</p>
-        {tools.map((t) => (
-          <label key={t.name}>
-            <input type="checkbox" checked={s.confirmTools.includes(t.name)}
-              onChange={(e) => set('confirmTools', e.target.checked ? [...s.confirmTools, t.name] : s.confirmTools.filter((n) => n !== t.name))} />
-            <span><code>{t.name}</code><small>{t.description}</small></span>
-          </label>
+      <nav className="settings-tabs" aria-label="Sections des réglages">
+        {SECTIONS.map(([id, label]) => (
+          <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined}
+            onClick={(e) => { e.preventDefault(); setActive(id); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{label}</a>
         ))}
-        {err('confirmTools')}
-      </fieldset>
-      <McpServers value={s.mcpServers} onChange={(v) => set('mcpServers', v)} version={version} />
-      {err('mcpServers')}
-      </section>
-      <div className="settings-save"><button type="submit" className="primary">Enregistrer les réglages</button> {saved && <span role="status">Modifications enregistrées</span>}</div>
-    </form>
-    <section id="settings-backups" className="settings-section settings-backups"><h2>Sauvegardes</h2><Backups /></section>
+      </nav>
+      <div className="settings-content">
+        <form className="settings-form" aria-label="Réglages de Marion" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          {general && <div className="banner" role="alert">{general}</div>}
+
+          <Section id="settings-general" title="Général" intro="La personnalité de Marion et les modèles utilisés pour discuter.">
+            <label className="setting-block">
+              <span className="setting-block-head">
+                <span className="setting-title">Personnalité</span>
+                <button type="button" className="secondary" onClick={(e) => { e.preventDefault(); set('persona', DEFAULT_SETTINGS.persona); }}>Réinitialiser</button>
+              </span>
+              <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
+              {err('persona')}
+            </label>
+            <Row label={false} title="Modèle par défaut" help="Utilisé pour les nouvelles conversations.">
+              <ModelPicker value={s.defaultModel} onChange={(v) => set('defaultModel', v)} />{err('defaultModel')}
+            </Row>
+            <Row label={false} title="Modèle utilitaire" help="Pour les petites tâches : titres, résumés, extraction de souvenirs.">
+              <ModelPicker value={s.utilityModel} onChange={(v) => set('utilityModel', v)} />{err('utilityModel')}
+            </Row>
+          </Section>
+
+          <Section id="settings-voice" title="Conversation vocale" intro="Gemini Live : le modèle, la voix et la façon dont Marion détecte tes tours de parole.">
+            <Row title="Modèle vocal" help="Gemini 4 Live utilise le mode rapide par défaut, sans réflexion avancée.">
+              <select value={s.liveVoiceModel} onChange={(e) => set('liveVoiceModel', e.target.value as Settings['liveVoiceModel'])}>
+                <option value="gemini-3.8-live">Gemini 3.8 Live</option>
+                <option value="gemini-4-live">Gemini 4 Live</option>
+              </select>
+              {err('liveVoiceModel')}
+            </Row>
+            <Row title="Voix de Marion" help="La voix utilisée pour les réponses audio.">
+              <select value={s.liveVoiceName} onChange={(e) => set('liveVoiceName', e.target.value)}>
+                {VOICES.map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
+              {err('liveVoiceName')}
+            </Row>
+            <Row title={<>Silence avant la réponse <output className="setting-value">{s.voiceSilenceDurationMs} ms</output></>}
+              help="Court : Marion répond plus vite. Long : elle te laisse finir tes phrases.">
+              <input type="range" min={250} max={2000} step={50} value={s.voiceSilenceDurationMs}
+                onChange={(e) => set('voiceSilenceDurationMs', Number(e.target.value))} />
+              {err('voiceSilenceDurationMs')}
+            </Row>
+            <Row title="Début de la parole" help="Sensibilité de la détection quand tu commences à parler.">
+              <select value={s.voiceStartSensitivity} onChange={(e) => set('voiceStartSensitivity', e.target.value as Settings['voiceStartSensitivity'])}>
+                <option value="LOW">Faible — ignore les bruits faibles</option>
+                <option value="HIGH">Élevée — capte les voix discrètes</option>
+              </select>
+              {err('voiceStartSensitivity')}
+            </Row>
+            <Row title="Fin de la parole" help="Sensibilité de la détection quand tu t'arrêtes.">
+              <select value={s.voiceEndSensitivity} onChange={(e) => set('voiceEndSensitivity', e.target.value as Settings['voiceEndSensitivity'])}>
+                <option value="LOW">Faible — tolère les pauses</option>
+                <option value="HIGH">Élevée — termine plus vite</option>
+              </select>
+              {err('voiceEndSensitivity')}
+            </Row>
+          </Section>
+
+          <Section id="settings-telegram" title="Telegram" intro="Discute avec Marion depuis ton téléphone. Les messages passent par les serveurs de Telegram (pas de chiffrement de bout en bout).">
+            <Row title="Activer Marion sur Telegram" help="Appliqué à l'enregistrement des réglages.">
+              <span className="switch"><input type="checkbox" role="switch" checked={s.telegramEnabled} onChange={(e) => set('telegramEnabled', e.target.checked)} /><span className="switch-track" aria-hidden="true" /></span>
+              {err('telegramEnabled')}
+            </Row>
+            <Row label={false} title="Modèle des conversations Telegram" help="Par défaut : le modèle par défaut.">
+              <ModelPicker value={s.telegramModel || s.defaultModel} onChange={(v) => set('telegramModel', v === s.defaultModel ? '' : v)} />
+              {err('telegramModel')}
+            </Row>
+            <Row title="Transcription des messages vocaux" help="Identifiant OpenRouter d'un modèle audio (OGG). Facturé et compté dans le plafond journalier.">
+              <input value={s.telegramTranscriptionModel} onChange={(e) => set('telegramTranscriptionModel', e.target.value.trim())}
+                placeholder="vide = vocaux désactivés" aria-invalid={!!errors.telegramTranscriptionModel} />
+              {err('telegramTranscriptionModel')}
+            </Row>
+            <TelegramSettings version={version} />
+          </Section>
+
+          <Section id="settings-advanced" title="Modèles et coûts" intro="Recherche dans la mémoire, créativité des réponses et budget quotidien.">
+            <Row title="Modèle d'embeddings" help="Recherche par le sens dans la mémoire. Vide = recherche par mots-clés seulement. Les souvenirs sont envoyés à ce modèle pour être indexés.">
+              <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
+                placeholder="vide = mots-clés seulement" aria-invalid={!!errors.embeddingModel} />
+              <datalist id="embedding-models">
+                {['openai/text-embedding-3-small', 'qwen/qwen3-embedding-8b', 'baai/bge-m3', 'nvidia/nemotron-3.5-embed-1b:free'].map((m) => <option key={m} value={m} />)}
+              </datalist>
+              {err('embeddingModel')}
+            </Row>
+            <Row title={<>Température <output className="setting-value">{s.temperature}</output></>} help="Bas : réponses précises et constantes. Haut : plus créatives.">
+              <input type="range" min={0} max={2} step={0.1} value={s.temperature} onChange={(e) => set('temperature', Number(e.target.value))} />
+              {err('temperature')}
+            </Row>
+            <Row title="Plafond de coût journalier" help={capRaw.trim() !== '' && Number(capRaw) === 0 ? '0 = exécutions autonomes désactivées.' : 'En dollars US. Au-delà, les tâches autonomes s’arrêtent.'}>
+              <span className="input-affix">
+                <input type="number" min={0} step={0.1} value={capRaw} onChange={(e) => { setCapRaw(e.target.value); touch(); setErrors((x) => ({ ...x, dailyCostCap: undefined })); }} aria-invalid={!!errors.dailyCostCap} />
+                <span aria-hidden="true">USD</span>
+              </span>
+              {err('dailyCostCap')}
+            </Row>
+          </Section>
+
+          <Section id="settings-integrations" title="Outils et intégrations" intro="Les outils qui demandent ton accord et les serveurs MCP connectés.">
+            <fieldset className="confirm-tools">
+              <legend>Demander avant d'agir</legend>
+              <p>Dans une conversation, Marion attend ton accord avant d'utiliser ces outils. Les tâches planifiées n'ont de toute façon pas accès aux outils d'écriture et de planification.</p>
+              {tools.map((t) => (
+                <label key={t.name}>
+                  <input type="checkbox" checked={s.confirmTools.includes(t.name)}
+                    onChange={(e) => set('confirmTools', e.target.checked ? [...s.confirmTools, t.name] : s.confirmTools.filter((n) => n !== t.name))} />
+                  <span><code>{t.name}</code><small>{t.description}</small></span>
+                </label>
+              ))}
+              {err('confirmTools')}
+            </fieldset>
+            <McpServers value={s.mcpServers} onChange={(v) => set('mcpServers', v)} version={version} />
+            {err('mcpServers')}
+          </Section>
+
+          <div className={`settings-save${dirty ? ' dirty' : ''}`}>
+            <span className="settings-save-state" role="status">
+              {dirty ? 'Modifications non enregistrées' : saved ? 'Modifications enregistrées' : 'Tout est à jour'}
+            </span>
+            <button type="submit" className="primary" disabled={!dirty}>Enregistrer</button>
+          </div>
+        </form>
+        <Section id="settings-backups" title="Sauvegardes" intro="Crée, restaure ou supprime des sauvegardes. Ces actions s'appliquent tout de suite, sans passer par Enregistrer.">
+          <Backups />
+        </Section>
+      </div>
     </div>
   );
 }

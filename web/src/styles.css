@@ -796,33 +796,63 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .confirm-tools code, .persona-tools code { font-size: 12.5px; color: var(--text); }
 .confirm-tools small, .persona-tools small { color: var(--muted); font-size: 12px; }
 .persona-tools { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; margin-top: 4px; padding: 4px 8px; border-radius: 10px; background: var(--raised); }
-.voice-settings > label { flex-direction: column; gap: 7px; cursor: default; padding: 8px 0; margin: 0; }
-.voice-settings > label:hover { background: none; }
-.voice-settings small { color: var(--muted); font-size: 12px; }
 
-/* Settings */
-.app-settings-page { gap: 18px; }
-.settings-tabs {
-  position: sticky; top: 0; z-index: 10; display: flex; gap: 2px; overflow-x: auto; padding: 4px; background: var(--glass);
-  border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); width: fit-content; max-width: 100%;
-}
+/* Settings: sticky side nav + sections made of rows (text left, control right) */
+.app-settings-page { display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 28px; align-items: start; }
+.settings-tabs { position: sticky; top: 12px; z-index: 10; display: flex; flex-direction: column; gap: 2px; }
 .settings-tabs a {
-  flex: 0 0 auto; padding: 7px 12px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 550; border-radius: 9px;
+  position: relative; flex: none; padding: 8px 12px; color: var(--muted); text-decoration: none; font-size: 13.5px; font-weight: 550; border-radius: 10px;
   transition: background-color var(--t-fast) ease, color var(--t-fast) ease;
 }
 .settings-tabs a:hover, .settings-tabs a:focus-visible { color: var(--text); background: var(--hover); }
-.settings-section { display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); scroll-margin-top: 70px; }
+.settings-tabs a[aria-current] { color: var(--text); background: var(--accent-soft); }
+.settings-tabs a[aria-current]::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--accent); }
+.settings-content, .settings-form { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.settings-section { display: flex; flex-direction: column; padding: 4px 22px 6px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--panel); scroll-margin-top: 16px; }
 :root[data-theme=dark] .settings-section { background: color-mix(in srgb, var(--panel) 70%, var(--bg)); }
-.settings-section h2 { margin: 0 0 2px; font-size: 17px; font-weight: 650; }
-.settings-section > label, .settings-section > div:not(.mcp-server):not(.settings-save) { display: flex; flex-direction: column; gap: 7px; font-weight: 500; }
-.settings-section > label > button { align-self: flex-start; min-height: 30px; font-size: 12.5px; }
-.settings-section > label small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
+.settings-section-head { padding: 18px 0 14px; border-bottom: 1px solid var(--line); }
+.settings-section-head h2 { margin: 0; font-size: 16px; font-weight: 650; letter-spacing: -.01em; }
+.settings-section-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+/* flex-wrap stacks text over control when the section is narrow, without media queries */
+.setting-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.setting-row > .setting-text { flex: 1 1 260px; }
+.setting-row > .setting-control { flex: 1 1 240px; max-width: 320px; }
+.setting-row > .setting-control:has(> .switch) { flex: 0 0 auto; }
+.setting-block { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.setting-block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.setting-block-head button { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+.setting-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.setting-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 550; }
+.setting-text small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.setting-control { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.setting-control > select, .setting-control > input:not([type=checkbox]) { width: 100%; }
+.setting-control .picker-btn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setting-value { padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); font-family: var(--mono); font-size: 12px; font-weight: 500; }
+.input-affix { position: relative; display: flex; }
+.input-affix > input { width: 100%; padding-right: 52px !important; }
+.input-affix > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 12px; font-weight: 600; pointer-events: none; }
+.settings-section > :last-child { border-bottom: 0; }
+.settings-section > .confirm-tools, .settings-section > .telegram-panel, .settings-section > .telegram-setup, .settings-section > .backups { margin: 16px 0 12px; }
+.settings-section > .confirm-tools + .confirm-tools { margin-top: 0; }
 .settings-save {
-  position: sticky; bottom: -40px; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; width: fit-content; margin-left: auto; flex-direction: row-reverse;
-  background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
+  position: sticky; bottom: 12px; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 94%, transparent); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow);
+  transition: border-color var(--t) ease;
 }
-.settings-save span { color: var(--success); font-size: 13px; animation: rise-sm var(--t) var(--ease-out); }
-.settings-save span::before { content: '✓ '; }
+.settings-save.dirty { border-color: color-mix(in srgb, var(--warning) 45%, var(--line)); }
+.settings-save-state { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.settings-save-state::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--success); flex: none; }
+.settings-save.dirty .settings-save-state { color: var(--text); }
+.settings-save.dirty .settings-save-state::before { background: var(--warning); }
+@media (max-width: 1180px) {
+  .app-settings-page { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .settings-tabs {
+    top: 0; flex-direction: row; overflow-x: auto; padding: 4px; width: fit-content; max-width: 100%;
+    background: color-mix(in srgb, var(--bg) 94%, transparent); border: 1px solid var(--line); border-radius: 12px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  .settings-tabs a[aria-current]::before { display: none; }
+  .settings-section { scroll-margin-top: 64px; }
+}
 
 /* MCP + backups */
 .mcp-servers { gap: 10px; }
@@ -970,7 +1000,7 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
   .memory-list > li { flex-wrap: wrap; }
   .option-row:not(:has(.switch)) { flex-direction: column; align-items: stretch; }
   .persona-pick select { min-width: 0; }
-  .settings-section { padding: 16px; }
+  .settings-section { padding: 2px 16px 4px; }
   /* Modals become bottom sheets */
   .modal-backdrop { place-items: end stretch; padding: 0; }
   .modal-panel, .modal-sm, .modal-lg { max-width: none; border-radius: 22px 22px 0 0; max-height: 92dvh; animation: sheet-in 360ms var(--ease-drawer); }
@@ -1005,4 +1035,3 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .telegram-code { align-self: flex-start; font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: .08em; padding: 6px 14px; border-radius: 10px; background: var(--panel); color: var(--text); user-select: all; }
 .telegram-chats { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .telegram-chats small { color: var(--muted); white-space: nowrap; }
-.settings-section > label.inline-check > span { display: flex; align-items: center; gap: 8px; }
