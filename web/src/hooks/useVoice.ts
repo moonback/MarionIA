@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { loadSpeechPrefs } from '../speech.ts';
 
 // Web Speech API is absent in some browsers (Firefox has no SpeechRecognition): every access is guarded.
 const Recognition: (new () => any) | undefined = (globalThis as any).SpeechRecognition ?? (globalThis as any).webkitSpeechRecognition;
@@ -28,9 +29,12 @@ export function useVoice() {
   const speak = useCallback((text: string) => {
     if (!synth || !text) return;
     synth.cancel();
+    const prefs = loadSpeechPrefs();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'fr-FR';
-    const v = synth.getVoices().find((x) => x.lang.toLowerCase().startsWith('fr'));
+    u.lang = prefs.lang;
+    u.rate = prefs.rate;
+    const voices = synth.getVoices();
+    const v = voices.find((x) => x.voiceURI === prefs.voice) ?? voices.find((x) => x.lang.toLowerCase().startsWith(prefs.lang.slice(0, 2).toLowerCase()));
     if (v) u.voice = v;
     u.onend = u.onerror = () => setSpeaking(false);
     setSpeaking(true);
