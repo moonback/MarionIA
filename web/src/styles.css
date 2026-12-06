@@ -1124,3 +1124,20 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .browser-open-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); font-size: 12.5px; }
 .browser-open-card > span { min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
 .browser-open-card .secondary { flex: none; }
+
+
+/* Browser side panel keeps the active conversation mounted and visible. */
+.chat-browser-layout { display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.chat-browser-conversation { display: flex; flex: 1 1 100%; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-browser-panel { display: flex; flex: 0 0 clamp(360px, 42vw, 680px); flex-direction: column; min-width: 0; min-height: 0; padding: 12px; border-left: 1px solid var(--line); background: var(--bg); animation: fade-in var(--t-slow) var(--ease-out); }
+.chat-browser-panel .browser-page { height: 100%; min-height: 0; padding-top: 0; }
+.chat-browser-panel .browser-viewport { min-height: 0; }
+.browser-panel-close { flex: none; font-size: 20px; line-height: 1; }
+@media (max-width: 900px) {
+  .chat-browser-panel { flex-basis: min(48vw, 440px); padding: 8px; }
+}
+@media (max-width: 767px) {
+  .chat-browser-layout { position: relative; }
+  .chat-browser-panel { position: absolute; z-index: 15; inset: 0 0 0 auto; width: min(100%, 520px); padding: 10px; background: var(--panel); box-shadow: var(--shadow-pop); }
+  .chat-browser-panel .browser-page { height: 100%; }
+}
