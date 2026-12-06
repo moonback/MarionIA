@@ -8,10 +8,12 @@ import { Knowledge } from '../components/Knowledge.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { McpServers } from '../components/McpServers.tsx';
 import { TelegramSettings } from '../components/TelegramSettings.tsx';
+import { loadSpeechPrefs, saveSpeechPrefs, SPEECH_LANGS, type SpeechPrefs } from '../speech.ts';
 
 const SECTIONS = [
   ['settings-general', 'Général'],
   ['settings-voice', 'Voix'],
+  ['settings-speech', 'Lecture'],
   ['settings-telegram', 'Telegram'],
   ['settings-advanced', 'Modèles et coûts'],
   ['settings-knowledge', 'Base de connaissances'],
@@ -30,6 +32,40 @@ function Row({ title, help, children, label = true }: { title: ReactNode; help?:
   </>;
   // ModelPicker is a button, not a labelable control: those rows use a plain div.
   return label ? <label className="setting-row">{body}</label> : <div className="setting-row">{body}</div>;
+}
+
+/** Read-aloud preferences (browser speech synthesis): stored on this device, applied immediately. */
+function SpeechSettings() {
+  const [prefs, setPrefs] = useState<SpeechPrefs>(loadSpeechPrefs);
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  useEffect(() => {
+    const synth: SpeechSynthesis | undefined = (globalThis as any).speechSynthesis;
+    if (!synth) return;
+    const load = () => setVoices(synth.getVoices());
+    load();
+    synth.addEventListener('voiceschanged', load); // Chrome loads voices asynchronously
+    return () => synth.removeEventListener('voiceschanged', load);
+  }, []);
+  const update = (p: Partial<SpeechPrefs>) => { const next = { ...prefs, ...p }; setPrefs(next); saveSpeechPrefs(next); };
+  const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(prefs.lang.slice(0, 2).toLowerCase()));
+  return (
+    <>
+      <Row title="Langue de lecture" help="Langue utilisée pour lire les réponses à voix haute.">
+        <select value={prefs.lang} onChange={(e) => update({ lang: e.target.value, voice: '' })}>
+          {SPEECH_LANGS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+        </select>
+      </Row>
+      <Row title="Voix" help={langVoices.length ? 'Voix de cet appareil. « Automatique » prend la première voix de la langue.' : 'Aucune voix installée pour cette langue sur cet appareil.'}>
+        <select value={prefs.voice} disabled={!langVoices.length} onChange={(e) => update({ voice: e.target.value })}>
+          <option value="">Automatique</option>
+          {langVoices.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name}</option>)}
+        </select>
+      </Row>
+      <Row title={<>Vitesse <output className="setting-value">{prefs.rate.toFixed(1)}×</output></>} help="De 0,5× (lent) à 2× (rapide).">
+        <input type="range" min={0.5} max={2} step={0.1} value={prefs.rate} onChange={(e) => update({ rate: Number(e.target.value) })} />
+      </Row>
+    </>
+  );
 }
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro: string; children: ReactNode }) {
@@ -163,6 +199,10 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
               </select>
               {err('voiceEndSensitivity')}
             </Row>
+          </Section>
+
+          <Section id="settings-speech" title="Lecture vocale" intro="La voix, la vitesse et la langue utilisées pour lire les réponses de Marion. Enregistré immédiatement sur cet appareil.">
+            <SpeechSettings />
           </Section>
 
           <Section id="settings-telegram" title="Telegram" intro="Discute avec Marion depuis ton téléphone. Les messages passent par les serveurs de Telegram (pas de chiffrement de bout en bout).">
