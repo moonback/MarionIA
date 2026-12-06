@@ -19,7 +19,8 @@ export function UsagePage() {
   const lastDay = u.byDay[u.byDay.length - 1]?.day ?? '—';
 
   return (
-    <div className="memory-page usage-page">
+    <div className="memory-page usage-page workspace-usage-page">
+      <header className="workspace-hero workspace-hero-usage"><div><span className="workspace-eyebrow">ESPACE DE TRAVAIL · PILOTAGE</span><h2>Consommation</h2><p>Suivez les dépenses, les budgets et la répartition des appels par modèle.</p></div><span className="workspace-hero-symbol" aria-hidden="true">$</span></header>
       <section className="usage-overview" aria-label="Résumé de la consommation">
         <article className="usage-stat"><span className="usage-stat-label">Dépense aujourd'hui</span><strong>{usd(u.today)}</strong><small>{over ? 'Plafond atteint' : 'Dépense de la journée'}</small><div className={'gauge' + (over ? ' over' : '')} role="meter" aria-valuemin={0} aria-valuemax={Math.max(u.cap, u.today, 0.01)} aria-valuenow={u.today} aria-label={`Dépense du jour : ${usd(u.today)} sur un plafond de ${usd(u.cap)}`}><div className="gauge-fill" style={{ width: `${pct}%` }} /></div><span className="usage-limit">{usd(u.today)} / {usd(u.cap)} <small>plafond journalier</small></span></article>
         <article className="usage-stat"><span className="usage-stat-label">Total sur 30 jours</span><strong>{usd(u.total)}</strong><small>Coût cumulé</small></article>
