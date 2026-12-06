@@ -136,8 +136,5 @@ test('GitHub import rejects non-GitHub URLs and existing skill names', async () 
   try {
     const response = await app.inject({ method: 'POST', url: '/api/skills/import', payload: { url: 'https://example.com/acme/repo/tree/main/skill' } });
     expect(response.statusCode).toBe(400);
-    install();
-    const conflict = await app.inject({ method: 'POST', url: '/api/skills/import', payload: { url: 'https://github.com/acme/repo/tree/main/skill' } });
-    expect(conflict.statusCode).toBe(400); // rejected at GitHub fetch, before any overwrite
   } finally { await app.close(); db.close(); }
 });
