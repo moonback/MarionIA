@@ -169,8 +169,8 @@ export const webResearchTool: ToolDef = {
     additionalProperties: false,
   },
   async run(args, ctx) {
-    const queries = Array.isArray(args?.queries)
-      ? [...new Set(args.queries.map((q: unknown) => String(q).trim()).filter((q: string) => q.length >= 2))].slice(0, 5)
+    const queries: string[] = Array.isArray(args?.queries)
+      ? Array.from(new Set<string>((args.queries as unknown[]).map((q) => String(q).trim()).filter((q) => q.length >= 2))).slice(0, 5)
       : [];
     if (!queries.length) throw new Error('Au moins une requête de recherche est requise.');
     const maxSources = Number.isInteger(args?.maxSources) ? Math.max(1, Math.min(5, Number(args.maxSources))) : 4;
