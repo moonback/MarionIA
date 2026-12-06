@@ -139,6 +139,7 @@ export class BrowserManager {
     const tab = this.tab(sessionId, tabId);
     this.activeSessionId = sessionId;
     this.activeTabId = tabId;
+    this.host.switchTab?.(tabId);
     return { ...tab };
   }
 
