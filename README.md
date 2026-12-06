@@ -13,7 +13,7 @@ Conversations, mémoire, tâches planifiées, documents, base de connaissances, 
 [![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)](https://fastify.dev)
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 
-[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md)
+[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md) · [Roadmap avancée](roadmap-2.md)
 
 </div>
 
@@ -162,6 +162,8 @@ Les espaces de projet regroupent le travail lié à un objectif dans un périmè
 - **Simulation** : prévisualiser les agents, modèles, outils et étapes avant exécution. Le plan et la configuration de l’équipe sont figés et signés par empreinte ; seule une confirmation explicite permet de placer la mission dans la file.
 - **File de travail** : exécutions persistées, catégories équipe/arbitrage, priorités avec vieillissement pour éviter la famine, concurrence limitée à une mission à la fois et annulation des missions en attente.
 - **Historique** : chaque agent travaille dans une conversation distincte ; les résultats et la synthèse du coordinateur sont consultables depuis l’écran Équipes d’agents.
+- **Limites actuelles** : un seul worker exécute les missions à la fois ; une mission déjà démarrée ne peut pas être annulée. Les contrats JSON prennent en charge un sous-ensemble documenté de JSON Schema, pas la spécification complète.
+- **Validation** : les tests locaux backend (320/320), frontend (66/66) et le build de production ont réussi après les derniers correctifs. Le workflow GitHub Actions reste indisponible pour confirmer ces résultats, car le job échoue sans étapes ni journaux.
 
 </details>
 
@@ -318,7 +320,7 @@ docs/        Plans et spécifications de conception
 
 - Les migrations de base sont **ajoutées en fin de liste** (`server/src/db.ts`) et jamais modifiées.
 - Chaque fonctionnalité livrée s'accompagne de tests (Vitest) et d'une mise à jour de ce README si elle ajoute un outil, une variable ou un réglage.
-- La feuille de route est dans [ROADMAP.md](ROADMAP.md) : chaque item est numéroté, priorisé et marqué quand il est livré.
+- Les feuilles de route sont [ROADMAP.md](ROADMAP.md) et [roadmap-2.md](roadmap-2.md) : chaque item est numéroté, priorisé et son statut doit refléter la livraison réelle.
 
 ## Limites connues
 
