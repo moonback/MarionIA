@@ -1179,3 +1179,18 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
   .chat-browser-panel { position: absolute; z-index: 15; inset: 0 0 0 auto; width: min(100%, 520px); padding: 10px; background: var(--panel); box-shadow: var(--shadow-pop); }
   .chat-browser-panel .browser-page { height: 100%; }
 }
+
+
+/* Telegram settings: bot account and paired Telegram accounts. */
+.telegram-account { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.telegram-account .mcp-head { margin: 0; }
+.telegram-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 18px; margin: 0; }
+.telegram-details > div { min-width: 0; }
+.telegram-details dt { color: var(--muted); font-size: 12px; }
+.telegram-details dd { margin: 2px 0 0; overflow-wrap: anywhere; font-size: 13.5px; }
+.telegram-account .hint { margin: 0; }
+.telegram-panel > section > h3 { margin: 4px 0 10px; font-size: 15px; }
+.telegram-chats .mcp-server { gap: 12px; }
+.telegram-chats .mcp-head { align-items: center; }
+.telegram-chats .telegram-details { padding: 0 2px; }
+.telegram-chats .mcp-head button { margin-left: auto; }
