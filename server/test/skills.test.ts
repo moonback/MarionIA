@@ -7,10 +7,41 @@ import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
+import { readSkillZip } from '../src/skill-archive.ts';
 
 let root: string, workspace: string;
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), 'marion-skills-')); workspace = join(root, 'workspace'); mkdirSync(workspace); });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+
+function zipArchive(entries: { name: string; content: string; mode?: number }[]): Buffer {
+  const crc32 = (data: Buffer) => {
+    let crc = 0xffffffff;
+    for (const byte of data) { crc ^= byte; for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
+    return (crc ^ 0xffffffff) >>> 0;
+  };
+  const locals: Buffer[] = [], centrals: Buffer[] = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name), data = Buffer.from(entry.content), crc = crc32(data);
+    const local = Buffer.alloc(30 + name.length);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x800, 6);
+    local.writeUInt16LE(0, 8); local.writeUInt32LE(crc, 14); local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22); local.writeUInt16LE(name.length, 26); name.copy(local, 30);
+    locals.push(local, data);
+    const central = Buffer.alloc(46 + name.length);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(0x0314, 4); central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0x800, 8); central.writeUInt16LE(0, 10); central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20); central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(name.length, 28); central.writeUInt32LE(((entry.mode ?? 0o100644) << 16) >>> 0, 38);
+    central.writeUInt32LE(offset, 42); name.copy(central, 46); centrals.push(central);
+    offset += local.length + data.length;
+  }
+  const central = Buffer.concat(centrals), end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(central.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, central, end]);
+}
 
 const manifest = (name = 'review-code') => `---
 name: ${name}
@@ -176,6 +207,31 @@ test('rejects a skills directory symlink that escapes the workspace', async () =
   mkdirSync(outside);
   symlinkSync(outside, join(workspace, 'skills'), 'dir');
   await expect(skillsRoot(workspace)).rejects.toThrow();
+});
+
+
+test('reads bounded ZIP archives and rejects traversal, symlinks and missing root manifest', () => {
+  const valid = zipArchive([{ name: 'SKILL.md', content: manifest() }, { name: 'references/guide.md', content: 'Guide' }]);
+  expect(readSkillZip(valid).map((file) => file.path)).toEqual(['SKILL.md', 'references/guide.md']);
+  expect(readSkillZip(valid)[1].content.toString()).toBe('Guide');
+  expect(() => readSkillZip(zipArchive([{ name: '../escape.txt', content: 'no' }, { name: 'SKILL.md', content: manifest() }]))).toThrow(/dangereux/);
+  expect(() => readSkillZip(zipArchive([{ name: 'SKILL.md', content: manifest(), mode: 0o120777 }]))).toThrow(/symboliques/);
+  expect(() => readSkillZip(zipArchive([{ name: 'folder/SKILL.md', content: manifest() }]))).toThrow(/racine/);
+  expect(() => readSkillZip(Buffer.from('not a zip'))).toThrow(/ZIP/);
+});
+
+test('imports a local ZIP through the Skills API without extracting outside the skill root', async () => {
+  const db = openDb(':memory:');
+  const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: workspace });
+  try {
+    const archive = zipArchive([{ name: 'SKILL.md', content: manifest('zip-review') }, { name: 'references/guide.md', content: 'Guide ZIP' }]);
+    const response = await app.inject({ method: 'POST', url: '/api/skills/import-zip', headers: { 'content-type': 'application/zip' }, payload: archive });
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ skill: { name: 'zip-review' }, files: 2, source: 'zip' });
+    expect(await readSkillResource(workspace, 'zip-review', 'references/guide.md')).toBe('Guide ZIP');
+    const duplicate = await app.inject({ method: 'POST', url: '/api/skills/import-zip', headers: { 'content-type': 'application/zip' }, payload: archive });
+    expect(duplicate.statusCode).toBe(409);
+  } finally { await app.close(); db.close(); }
 });
 
 test('imports a GitHub skill folder atomically and validates its manifest', async () => {
