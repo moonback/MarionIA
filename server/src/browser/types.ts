@@ -19,6 +19,18 @@ export type BrowserSession = {
 };
 
 export type BrowserNavigationResult = { url: string; title?: string };
+export type BrowserSnapshot = {
+  tabId: string; url: string; title: string; capturedAt: string; documentVersion: number;
+  text: string; headings: Array<{ level: number; text: string }>;
+  links: Array<{ elementId: string; text: string; url: string }>;
+  interactiveElements: Array<{ elementId: string; role: string; name: string; type?: string; enabled: boolean; valuePreview?: string }>;
+};
+export type BrowserAction =
+  | { kind: 'click'; elementId: string; documentVersion: number }
+  | { kind: 'type'; elementId: string; documentVersion: number; text: string }
+  | { kind: 'press_key'; elementId: string; documentVersion: number; key: string }
+  | { kind: 'scroll'; direction: 'up' | 'down'; amount: number; documentVersion: number };
+export type BrowserActionResult = { ok: boolean; message: string };
 export type BrowserHostTabUpdate = Partial<Pick<BrowserTab, 'url' | 'title' | 'status' | 'error'>>;
 
 export interface BrowserHost {
@@ -27,6 +39,8 @@ export interface BrowserHost {
   back(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
   forward(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
   reload(tabId: string, signal: AbortSignal): Promise<BrowserNavigationResult>;
+  snapshot?(tabId: string): Promise<Omit<BrowserSnapshot, 'tabId' | 'capturedAt'>>;
+  action?(tabId: string, action: BrowserAction): Promise<BrowserActionResult>;
   switchTab?(tabId: string): void;
   setOnTabUpdated?(listener: (tabId: string, update: BrowserHostTabUpdate) => void): void;
   closeTab(tabId: string): Promise<void>;
