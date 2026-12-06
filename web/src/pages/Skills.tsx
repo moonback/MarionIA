@@ -8,6 +8,7 @@ export function SkillsPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [githubUrl, setGithubUrl] = useState('');
+  const [zipFile, setZipFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [creating, setCreating] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
@@ -42,6 +43,11 @@ export function SkillsPage() {
   const importFromGitHub = async (event: FormEvent) => {
     event.preventDefault(); setImporting(true); setError(null);
     try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }
+    catch (e) { setError((e as Error).message); } finally { setImporting(false); }
+  };
+  const importFromZip = async (event: FormEvent) => {
+    event.preventDefault(); if (!zipFile) return; setImporting(true); setError(null);
+    try { const result = await api.importSkillZip(zipFile); setZipFile(null); const input = document.getElementById('skill-zip-file') as HTMLInputElement | null; if (input) input.value = ''; await load(); await open(result.skill.name); }
     catch (e) { setError((e as Error).message); } finally { setImporting(false); }
   };
   const createManually = async (event: FormEvent) => {
@@ -79,6 +85,10 @@ export function SkillsPage() {
     <form className="prompt-toolbar" onSubmit={importFromGitHub}>
       <input aria-label="URL GitHub du dossier Skill" placeholder="https://github.com/owner/repo/tree/main/skills/mon-skill" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} required />
       <button type="submit" disabled={importing || !githubUrl.trim()}>{importing ? 'Import…' : 'Importer depuis GitHub'}</button>
+    </form>
+    <form className="prompt-toolbar" onSubmit={importFromZip}>
+      <input id="skill-zip-file" aria-label="Archive ZIP du Skill" type="file" accept=".zip,application/zip" onChange={(e) => setZipFile(e.target.files?.[0] ?? null)} />
+      <button type="submit" disabled={importing || !zipFile}>{importing ? 'Import…' : 'Importer un ZIP local'}</button>
     </form>
     <div className="prompt-toolbar"><span>{items.length} skill{items.length > 1 ? 's' : ''} détecté{items.length > 1 ? 's' : ''}</span><button type="button" className="secondary" onClick={() => { void load(); setSelected(null); }}>Actualiser</button></div>
     {!items.length && <p className="empty">Aucun Skill valide détecté. Crée-en un manuellement ou importe un dossier GitHub.</p>}
