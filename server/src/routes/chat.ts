@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { runAgent } from '../agent.ts';
-import { getSkill } from '../skills.ts';
+import { expandSkillArguments, getSkill } from '../skills.ts';
 import { addMessage, getConversation, getMessages, truncateAtUserMessage } from '../conversations.ts';
 import { memoryContext } from '../tools/memory.ts';
 import { mentionedDocs } from '../knowledgeRefs.ts';
@@ -77,7 +77,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
             command[2] ?? '(aucun)',
             `Outils suggérés (indicatifs, sans effet sur les permissions) : ${JSON.stringify(skill.info.metadata['allowed-tools'] ?? [])}`,
             'Instructions du Skill :',
-            skill.body,
+            expandSkillArguments(skill.body, command[2] ?? ''),
           ].join('\n\n');
         } catch (error) {
           return reply.code(404).send({ error: error instanceof Error ? error.message : 'Skill introuvable.' });
