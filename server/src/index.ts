@@ -12,8 +12,9 @@ import { startScheduler } from './scheduler.ts';
 import { startAutoBackup } from './backup.ts';
 import { McpManager } from './mcp.ts';
 import { createTelegramService } from './telegram/index.ts';
+import { createUpdateService, readAppVersion, type UpdaterHooks } from './update.ts';
 
-export async function startServer(options: { browserHost?: BrowserHost } = {}) {
+export async function startServer(options: { browserHost?: BrowserHost; updater?: UpdaterHooks } = {}) {
   const cfg = loadConfig();
   if (!cfg.apiKey) {
     console.error('Ajoute OPENROUTER_API_KEY dans .env (voir .env.example)');
@@ -42,6 +43,7 @@ export async function startServer(options: { browserHost?: BrowserHost } = {}) {
   const app = buildApp({
     db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram, browser,
     webDist: existsSync(webDist) ? webDist : undefined,
+    update: createUpdateService({ currentVersion: readAppVersion(), updater: options.updater }),
   }, logger);
   await app.listen({ host: '127.0.0.1', port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
