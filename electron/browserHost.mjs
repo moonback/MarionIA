@@ -42,7 +42,7 @@ export class ElectronBrowserHost {
       if (!/^https?:\\/\\//i.test(target) && target !== 'about:blank') event.preventDefault();
     };
     wc.on('will-navigate', allowWebNavigation);
-    wc.on('will-redirect', allowWebNavigation);
+    wc.on('will-redirect', (event, details) => allowWebNavigation(event, details.url));
     wc.on('render-process-gone', (_event, details) => {
       console.error('[browser] renderer process gone', { tabId, reason: details.reason });
     });
