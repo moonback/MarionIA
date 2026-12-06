@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, listSkillFiles, setSkillEnabled, skillsRoot, expandSkillArguments } from '../src/skills.ts';
+import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, listSkillFiles, setSkillEnabled, skillsRoot, expandSkillArguments, writeSkillResource, deleteSkillResource } from '../src/skills.ts';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus } from '../src/events.ts';
@@ -72,6 +72,20 @@ test('discovers valid skills and reads resources only within the skill root', as
   await expect(readSkillResource(workspace, 'review-code', './SKILL.md')).rejects.toThrow();
 });
 
+test('writes, reads and deletes safe text resources', async () => {
+  install();
+  await writeSkillResource(workspace, 'review-code', 'assets/new-guide.md', '# Nouveau guide');
+  expect(await readSkillResource(workspace, 'review-code', 'assets/new-guide.md')).toBe('# Nouveau guide');
+  await writeSkillResource(workspace, 'review-code', 'assets/new-guide.md', 'Version modifiée');
+  expect(await readSkillResource(workspace, 'review-code', 'assets/new-guide.md')).toBe('Version modifiée');
+  await expect(writeSkillResource(workspace, 'review-code', '../escape.md', 'no')).rejects.toThrow();
+  await expect(writeSkillResource(workspace, 'review-code', '.hidden', 'no')).rejects.toThrow();
+  await expect(writeSkillResource(workspace, 'review-code', 'SKILL.md', 'no')).rejects.toThrow();
+  await deleteSkillResource(workspace, 'review-code', 'assets/new-guide.md');
+  await expect(readSkillResource(workspace, 'review-code', 'assets/new-guide.md')).rejects.toThrow();
+  await expect(deleteSkillResource(workspace, 'review-code', 'SKILL.md')).rejects.toThrow();
+});
+
 test('resource reader rejects binary and invalid UTF-8 files', async () => {
   const dir = install();
   writeFileSync(join(dir, 'references', 'binary.bin'), Buffer.from([0, 1, 2]));
@@ -118,6 +132,23 @@ test('creates a Skill manually through the API and refuses duplicates or invalid
     expect(duplicate.statusCode).toBe(409);
     const invalid = await app.inject({ method: 'POST', url: '/api/skills', payload: { ...payload, name: '../unsafe' } });
     expect(invalid.statusCode).toBe(400);
+  } finally { await app.close(); db.close(); }
+});
+
+test('updates a Skill and manages text resources through the API', async () => {
+  install();
+  const db = openDb(':memory:');
+  const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: workspace });
+  try {
+    const updated = await app.inject({ method: 'PUT', url: '/api/skills/review-code', payload: { description: 'Description modifiée.', instructions: '# Nouvelle consigne' } });
+    expect(updated.statusCode).toBe(200);
+    expect((await getSkill(workspace, 'review-code')).body).toBe('# Nouvelle consigne');
+    const saved = await app.inject({ method: 'PUT', url: '/api/skills/review-code/file', payload: { path: 'references/extra.md', content: 'Contenu ajouté' } });
+    expect(saved.statusCode).toBe(200);
+    expect((await app.inject('/api/skills/review-code/files')).json()).toEqual(expect.arrayContaining([expect.objectContaining({ path: 'references/extra.md' })]));
+    expect((await app.inject('/api/skills/review-code/file?path=references%2Fextra.md')).json()).toMatchObject({ content: 'Contenu ajouté' });
+    const removed = await app.inject({ method: 'DELETE', url: '/api/skills/review-code/file?path=references%2Fextra.md' });
+    expect(removed.statusCode).toBe(204);
   } finally { await app.close(); db.close(); }
 });
 
