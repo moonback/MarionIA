@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { EventBus } from './events.ts';
+import type { BrowserManager } from './browser/browserManager.ts';
 
 export type Settings = {
   persona: string;
@@ -114,7 +115,7 @@ export interface LlmClient {
 
 export type ToolCtx = {
   db: DatabaseSync; client: LlmClient; mode: 'interactive' | 'autonomous';
-  conversationId: string; bus: EventBus; workspaceDir: string; now: () => Date;
+  conversationId: string; bus: EventBus; workspaceDir: string; now: () => Date; browser?: BrowserManager;
 };
 export type ToolDef = {
   name: string; description: string; parameters: object; autonomousSafe: boolean;
