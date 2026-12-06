@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { EventBus } from '../src/events.ts';
 import { BrowserManager } from '../src/browser/browserManager.ts';
@@ -31,13 +31,17 @@ class FakeBrowserHost implements BrowserHost {
   async dispose() {}
 }
 
-const db = openDb(':memory:');
-const host = new FakeBrowserHost();
-const browser = new BrowserManager(host);
-const ctx = {
-  db, client: fakeClient([]), mode: 'interactive' as const, conversationId: 'browser-test',
-  bus: new EventBus(), workspaceDir: '', now: () => new Date(), browser,
+let db: ReturnType<typeof openDb>;
+let host: FakeBrowserHost;
+let browser: BrowserManager;
+let ctx: {
+  db: ReturnType<typeof openDb>; client: ReturnType<typeof fakeClient>; mode: 'interactive'; conversationId: string;
+  bus: EventBus; workspaceDir: string; now: () => Date; browser: BrowserManager;
 };
+beforeEach(() => {
+  db = openDb(':memory:'); host = new FakeBrowserHost(); browser = new BrowserManager(host);
+  ctx = { db, client: fakeClient([]), mode: 'interactive', conversationId: 'browser-test', bus: new EventBus(), workspaceDir: '', now: () => new Date(), browser };
+}
 const run = (name: string, args: Record<string, unknown> = {}) => {
   const tool = browserTools.find((item) => item.name === name);
   if (!tool) throw new Error('Tool missing: ' + name);
