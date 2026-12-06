@@ -146,5 +146,9 @@ test('expands Claude Code argument placeholders with quoted positional arguments
   expect(expandSkillArguments(template, 'review "two words" three')).toBe(
     'All: review "two words" three\\nFirst: review\\nSecond: two words\\nThird: three',
   );
+  expect(expandSkillArguments('$1|$2|$10|$ARGUMENTS[9]', 'one two three four five six seven eight nine ten')).toBe(
+    'one|two|ten|ten',
+  );
   expect(expandSkillArguments('$1 $ARGUMENTS[8] $ARGUMENTS', 'one')).toBe('one  one');
+  expect(expandSkillArguments('$1 $2', 'one "two words"')).toBe('one two words');
 });
