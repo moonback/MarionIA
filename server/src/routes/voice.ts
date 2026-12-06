@@ -204,7 +204,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (!conversation || conversation.kind !== 'chat') return reply.code(404).send({ error: 'Conversation introuvable' });
     const settings = getSettings(db);
     const persona = conversation.personaId === null ? null : getPersona(db, conversation.personaId);
-    const tool = allowedTools(buildToolset('interactive'), persona).find((t) => t.name === body.name);
+    const tool = allowedTools(buildToolset('interactive', Boolean(browser)), persona).find((t) => t.name === body.name);
     if (!tool || tool.confirm || settings.confirmTools.includes(tool.name) || settings.disabledTools.includes(tool.name))
       return reply.code(403).send({ error: 'Cet outil est indisponible en mode vocal car il nécessite une validation ou est désactivé.' });
 
