@@ -49,7 +49,7 @@ const redactDiagnosticText = (value: string) => value
 
 export type LiveVoiceStatus = 'idle' | 'connecting' | 'listening' | 'speaking' | 'error';
 
-export function useLiveVoice({ conversationId, onTranscript }: { conversationId: string; onTranscript(role: Role, text: string): void }) {
+export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser }: { conversationId: string; onTranscript(role: Role, text: string): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
   const [status, setStatus] = useState<LiveVoiceStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const socket = useRef<WebSocket | null>(null);
@@ -67,6 +67,8 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
   const stopping = useRef(false);
   const messageHandler = useRef<((event: MessageEvent) => void) | null>(null);
   const rejectPendingSetup = useRef<((error: Error) => void) | null>(null);
+  const onOpenBrowserRef = useRef(onOpenBrowser);
+  onOpenBrowserRef.current = onOpenBrowser;
 
   const stop = useCallback(() => {
     if (stopping.current) return;
@@ -316,6 +318,12 @@ export function useLiveVoice({ conversationId, onTranscript }: { conversationId:
             for (const call of msg.toolCall.functionCalls) {
               try {
                 const result = await api.executeVoiceTool(conversationId, call.id, call.name, call.args ?? {});
+                if (call.name === 'browser_open' && typeof result.result === 'string') {
+                  try {
+                    const opened = JSON.parse(result.result)?.tab;
+                    if (typeof opened?.id === 'string') onOpenBrowserRef.current?.({ id: opened.id, url: String(opened.url ?? ''), title: String(opened.title ?? '') });
+                  } catch { /* malformed tool output: keep the tool response, but do not open the panel */ }
+                }
                 functionResponses.push({ id: call.id, name: call.name, response: { result: result.result } });
               } catch (e) {
                 functionResponses.push({ id: call.id, name: call.name, response: { result: `Erreur outil : ${(e as Error).message}` } });
