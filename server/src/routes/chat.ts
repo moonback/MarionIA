@@ -70,7 +70,6 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     // A #Project name mention explicitly adds that project's reference context to this turn.
     const lowerUserText = userText.toLocaleLowerCase('fr');
     const referencedProjects = listProjects(db).filter((p) => {
-      if (p.id === conv.projectId) return false;
       const marker = '#' + p.name.toLocaleLowerCase('fr');
       let at = lowerUserText.indexOf(marker);
       while (at >= 0) {
