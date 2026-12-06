@@ -28,7 +28,7 @@ export function ToolsPage({ onOpenConversation }: { onOpenConversation: (id: str
 
   return (
     <div className="memory-page settings-page tools-page" aria-busy={loading}>
-      <p className="hint">Un outil désactivé n'est plus proposé à Marion, ni en conversation ni dans les tâches planifiées.</p>
+      <header className="workspace-hero workspace-hero-tools"><div><span className="workspace-eyebrow">ESPACE DE TRAVAIL · CAPACITÉS</span><h2>Outils</h2><p>Gérez les capacités disponibles pour Marion et consultez les appels effectués pendant les conversations et les tâches planifiées.</p></div><span className="workspace-hero-symbol" aria-hidden="true">⌘</span></header>
       {error && <div className="banner" role="alert">{error}</div>}
       {loading && <p className="empty" role="status">Chargement des outils…</p>}
       <div className="workspace-tabs" role="tablist" aria-label="Outils et historique"><button type="button" role="tab" aria-selected={activeTab === "catalogue"} className={activeTab === "catalogue" ? "active" : ""} onClick={() => setActiveTab("catalogue")}>Catalogue <span>{tools.length}</span></button><button type="button" role="tab" aria-selected={activeTab === "history"} className={activeTab === "history" ? "active" : ""} onClick={() => { setActiveTab("history"); if (shown === null) setShown(""); }}>Historique des appels</button></div>
