@@ -72,6 +72,9 @@ export function validateSchemaDefinition(schema: unknown, depth = 0): string | n
     const value = s[key];
     if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) return `${key} doit être un nombre fini.`;
   }
+  if ((s.minLength !== undefined || s.maxLength !== undefined) && s.type !== 'string') return 'minLength et maxLength nécessitent type string.';
+  if ((s.minimum !== undefined || s.maximum !== undefined) && s.type !== 'number' && s.type !== 'integer') return 'minimum et maximum nécessitent type number ou integer.';
+  if ((s.minItems !== undefined || s.maxItems !== undefined) && s.type !== 'array') return 'minItems et maxItems nécessitent type array.';
   if (typeof s.minLength === 'number' && typeof s.maxLength === 'number' && s.minLength > s.maxLength) return 'minLength ne peut pas dépasser maxLength.';
   if (typeof s.minItems === 'number' && typeof s.maxItems === 'number' && s.minItems > s.maxItems) return 'minItems ne peut pas dépasser maxItems.';
   if (typeof s.minimum === 'number' && typeof s.maximum === 'number' && s.minimum > s.maximum) return 'minimum ne peut pas dépasser maximum.';
