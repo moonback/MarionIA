@@ -76,9 +76,10 @@ export class BrowserManager {
   createSession(): BrowserSession {
     this.assertRunning();
     const id = this.createId();
-    const session: BrowserSession = { id, partition: `persist:marion-browser-${id}`, createdAt: this.now().toISOString(), tabs: [] };
+    const session: BrowserSession = { id, partition: `marion-browser-${id}`, createdAt: this.now().toISOString(), tabs: [] };
     this.sessions.set(id, session);
     this.activeSessionId = id;
+    this.activeTabId = null;
     return { ...session, tabs: [] };
   }
 
@@ -171,9 +172,11 @@ export class BrowserManager {
     this.stopped = true;
     for (const controller of this.controllers.values()) controller.abort(new Error('Arrêt du navigateur.'));
     this.controllers.clear();
-    await this.host.dispose();
-    this.sessions.clear();
-    this.activeSessionId = null;
-    this.activeTabId = null;
+    try { await this.host.dispose(); }
+    finally {
+      this.sessions.clear();
+      this.activeSessionId = null;
+      this.activeTabId = null;
+    }
   }
 }
