@@ -30,6 +30,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       const session = typeof body.sessionId === 'string'
         ? state.sessions.find((item) => item.id === body.sessionId) ?? null
         : state.sessions.find((item) => item.id === state.activeSessionId) ?? null;
+      if (typeof body.sessionId === 'string' && !session) return reply.code(404).send({ error: 'Session navigateur inconnue.' });
       const target = session ?? browser.createSession();
       const tab = await browser.createTab(target.id, typeof body.url === 'string' ? body.url : undefined);
       return { sessionId: target.id, tab };
