@@ -174,7 +174,10 @@ export class ElectronBrowserHost {
       this.documentVersions.set(tabId, current + 1);
       return { ok: true, message: 'Clic déclenché ; relance un snapshot avant une autre action.' };
     }
-    const eligible = await this.evaluate(tabId, "(() => {const el=[...document.querySelectorAll('[data-marion-agent-id]')].find(x=>x.getAttribute('data-marion-agent-id')===" + encodedId + ");if(!el||el.disabled)return false;if(el.matches('input[type=password],input[type=email],input[type=number],input[autocomplete*=cc-],input[autocomplete*=one-time-code]'))return false;if(!el.matches('textarea,input[type=text],input[type=search],input[type=url],input[type=tel],[contenteditable=true]'))return false;el.focus();return true;})()");
+    const selector = action.kind === 'type'
+      ? 'textarea,input:not([type]),input[type=text],input[type=search],input[type=url],input[type=tel],[contenteditable=true]'
+      : 'button,a[href],textarea,input:not([type]),input[type=text],input[type=search],input[type=url],input[type=tel],select,[role=button],[role=link],[tabindex]';
+    const eligible = await this.evaluate(tabId, "(() => {const el=[...document.querySelectorAll('[data-marion-agent-id]')].find(x=>x.getAttribute('data-marion-agent-id')===" + encodedId + ");if(!el||el.disabled)return false;if(/password|one-time-code|cc-|card|cvv|cvc|token|secret|auth/i.test([el.type,el.name,el.autocomplete,el.getAttribute('aria-label'),el.placeholder].filter(Boolean).join(' ')))return false;if(!el.matches(" + JSON.stringify(selector) + "))return false;el.focus();return true;})()");
     if (!eligible) throw new Error('Champ introuvable, désactivé ou sensible/non autorisé.');
     if (action.kind === 'type') {
       if (typeof action.text !== 'string' || action.text.length > 4000) throw new Error('Texte invalide ou trop long.');
