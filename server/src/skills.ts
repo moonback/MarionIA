@@ -137,9 +137,12 @@ export async function skillsRoot(workspaceDir: string): Promise<string> {
 export async function getSkill(workspaceDir: string, name: string): Promise<{ info: SkillInfo; root: string; body: string }> {
   if (!NAME.test(name)) throw new Error('Nom de skill invalide.');
   const root = await skillsRoot(workspaceDir), dir = path.join(root, name);
+  const dirStat = await fs.lstat(dir);
+  if (dirStat.isSymbolicLink() || !dirStat.isDirectory()) throw new Error('Le dossier du skill doit être un dossier réel, sans lien symbolique.');
   const realDir = await fs.realpath(dir);
   if (!inside(root, realDir) || !(await fs.stat(realDir)).isDirectory()) throw new Error('Skill introuvable.');
   const file = path.join(realDir, 'SKILL.md');
+  if ((await fs.lstat(file)).isSymbolicLink()) throw new Error('SKILL.md ne peut pas être un lien symbolique.');
   const realFile = await fs.realpath(file);
   if (!inside(root, realFile)) throw new Error('SKILL.md sort du dossier du skill.');
   const stat = await fs.stat(realFile);
