@@ -17,6 +17,13 @@ export function SkillsPage() {
   const [editing, setEditing] = useState(false);
   const [editDescription, setEditDescription] = useState('');
   const [editInstructions, setEditInstructions] = useState('');
+  const [editLicense, setEditLicense] = useState('');
+  const [editCompatibility, setEditCompatibility] = useState('');
+  const [editAllowedTools, setEditAllowedTools] = useState('');
+  const [editArgumentHint, setEditArgumentHint] = useState('');
+  const [editUserInvocable, setEditUserInvocable] = useState(true);
+  const [editDisableModelInvocation, setEditDisableModelInvocation] = useState(false);
+  const [editPaths, setEditPaths] = useState('');
   const [resourceFiles, setResourceFiles] = useState<import('../../../server/src/skills.ts').SkillFileEntry[]>([]);
   const [resourceDirectory, setResourceDirectory] = useState('');
   const [resourcePath, setResourcePath] = useState('');
@@ -25,8 +32,8 @@ export function SkillsPage() {
   const [resourceBusy, setResourceBusy] = useState(false);
   const load = useCallback(() => api.listSkills().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
-  const open = (name: string) => api.getSkill(name).then(async (skill) => { setSelected(skill); setEditDescription(skill.description); setEditInstructions(skill.instructions); setEditing(false); setResourcePath(''); setResourceContent(''); setResourceDirectory(''); setResourceFiles(await api.listSkillFiles(name)); }).catch((e: Error) => setError(e.message));
-  const saveSkill = async (event: FormEvent) => { event.preventDefault(); if (!selected) return; setResourceBusy(true); setError(null); try { await api.updateSkill(selected.name, { description: editDescription, instructions: editInstructions }); await open(selected.name); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
+  const open = (name: string) => api.getSkill(name).then(async (skill) => { setSelected(skill); setEditDescription(skill.description); setEditInstructions(skill.instructions); setEditLicense(String(skill.metadata.license ?? '')); setEditCompatibility(String(skill.metadata.compatibility ?? '')); setEditAllowedTools(Array.isArray(skill.metadata['allowed-tools']) ? skill.metadata['allowed-tools'].join('\\n') : String(skill.metadata['allowed-tools'] ?? '')); setEditArgumentHint(String(skill.metadata['argument-hint'] ?? '')); setEditUserInvocable(skill.metadata['user-invocable'] !== false); setEditDisableModelInvocation(skill.metadata['disable-model-invocation'] === true); setEditPaths(Array.isArray(skill.metadata.paths) ? skill.metadata.paths.join('\\n') : ''); setEditing(false); setResourcePath(''); setResourceContent(''); setResourceDirectory(''); setResourceFiles(await api.listSkillFiles(name)); }).catch((e: Error) => setError(e.message));
+  const saveSkill = async (event: FormEvent) => { event.preventDefault(); if (!selected) return; setResourceBusy(true); setError(null); try { await api.updateSkill(selected.name, { description: editDescription, instructions: editInstructions, metadata: { license: editLicense.trim() || null, compatibility: editCompatibility.trim() || null, allowedTools: editAllowedTools.includes('\\n') ? editAllowedTools.split('\\n').map((value) => value.trim()).filter(Boolean) : editAllowedTools.trim() || null, argumentHint: editArgumentHint.trim() || null, userInvocable: editUserInvocable, disableModelInvocation: editDisableModelInvocation, paths: editPaths.trim() ? editPaths.split('\\n').map((value) => value.trim()).filter(Boolean) : null } }); await open(selected.name); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
   const openResource = async (file: string) => { if (!selected) return; setResourceBusy(true); setError(null); try { const result = await api.getSkillFile(selected.name, file); setResourcePath(result.path); setResourceContent(result.content); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
   const saveResource = async (event: FormEvent) => { event.preventDefault(); if (!selected || !resourcePath) return; setResourceBusy(true); setError(null); try { await api.saveSkillFile(selected.name, resourcePath, resourceContent); setResourceFiles(await api.listSkillFiles(selected.name, resourceDirectory)); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
   const createResource = async (event: FormEvent) => { event.preventDefault(); if (!selected || !newFilePath.trim()) return; setResourceBusy(true); setError(null); try { await api.saveSkillFile(selected.name, newFilePath.trim(), ''); setNewFilePath(''); setResourceFiles(await api.listSkillFiles(selected.name, resourceDirectory)); await openResource(newFilePath.trim()); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
@@ -90,6 +97,15 @@ export function SkillsPage() {
       {!editing ? <div className="skill-editor-actions"><button type="button" className="secondary" onClick={() => setEditing(true)}>Modifier les instructions</button></div> : <form className="skill-create-form" onSubmit={saveSkill}>
         <label>Description<input value={editDescription} onChange={(e) => setEditDescription(e.target.value)} maxLength={1024} required /></label>
         <label>Instructions (SKILL.md)<textarea value={editInstructions} onChange={(e) => setEditInstructions(e.target.value)} rows={14} required /></label>
+        <details className="skill-advanced-metadata"><summary>Métadonnées avancées du frontmatter</summary>
+          <label>Licence<input value={editLicense} onChange={(e) => setEditLicense(e.target.value)} maxLength={500} placeholder="MIT" /></label>
+          <label>Compatibilité<input value={editCompatibility} onChange={(e) => setEditCompatibility(e.target.value)} maxLength={500} placeholder="Claude Code, MarionIA…" /></label>
+          <label>Outils autorisés (un par ligne)<textarea value={editAllowedTools} onChange={(e) => setEditAllowedTools(e.target.value)} rows={3} placeholder="Read\nGlob\nGrep" /></label>
+          <label>Indication d’arguments<input value={editArgumentHint} onChange={(e) => setEditArgumentHint(e.target.value)} maxLength={500} placeholder="[fichier] [objectif]" /></label>
+          <label>Chemins concernés (un par ligne)<textarea value={editPaths} onChange={(e) => setEditPaths(e.target.value)} rows={3} placeholder="src/**/*.ts" /></label>
+          <label className="skill-toggle"><input type="checkbox" checked={editUserInvocable} onChange={(e) => setEditUserInvocable(e.target.checked)} /> Invocation manuelle autorisée</label>
+          <label className="skill-toggle"><input type="checkbox" checked={!editDisableModelInvocation} onChange={(e) => setEditDisableModelInvocation(!e.target.checked)} /> Activation automatique par le modèle autorisée</label>
+        </details>
         <div className="skill-editor-actions"><button type="submit" disabled={resourceBusy}>{resourceBusy ? 'Enregistrement…' : 'Enregistrer les modifications'}</button><button type="button" className="secondary" onClick={() => { setEditing(false); setEditDescription(selected.description); setEditInstructions(selected.instructions); }}>Annuler</button></div>
       </form>}
       <section className="skill-resources"><div className="prompt-toolbar"><h3>Fichiers du Skill</h3><button type="button" className="secondary" onClick={() => void api.listSkillFiles(selected.name, resourceDirectory).then(setResourceFiles).catch((e: Error) => setError(e.message))}>Actualiser</button></div>
