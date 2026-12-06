@@ -1093,7 +1093,7 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 
 
 /* Integrated browser */
-.browser-page { display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 150px); min-height: 360px; padding-top: 0 !important; }
+.browser-page { display: flex; flex-direction: column; gap: 10px; height: calc(100dvh - 190px); min-height: 320px; padding-top: 0 !important; }
 .browser-toolbar { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .browser-controls { display: flex; gap: 4px; flex: none; }
 .browser-address { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 120px; }
@@ -1115,7 +1115,7 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .browser-unavailable p { font-size: 13px; }
 .browser-loading { position: absolute; z-index: 1; top: 10px; left: 10px; padding: 4px 8px; border-radius: 7px; background: var(--panel); box-shadow: var(--shadow-sm); font-size: 12px; color: var(--muted); }
 @media (max-width: 767px) {
-  .browser-page { height: calc(100dvh - 120px); min-height: 320px; }
+  .browser-page { height: calc(100dvh - 180px); min-height: 300px; }
   .browser-toolbar { flex-wrap: wrap; }
   .browser-address { order: 2; flex-basis: 100%; }
 }
