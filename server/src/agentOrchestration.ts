@@ -2,7 +2,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { EventBus } from './events.ts';
 import type { LlmClient, ToolCtx } from './types.ts';
-import { getSettings, recordUsage } from './db.ts';
+import { getCostSince, getSettings, recordUsage } from './db.ts';
+import { monthlyCapReached } from './budget.ts';
 import { addMessage, createConversation, getMessages } from './conversations.ts';
 import { runAgent } from './agent.ts';
 import { buildToolset } from './tools/index.ts';
@@ -195,6 +196,15 @@ export function cancelRun(db: DatabaseSync, runId: string): AgentRun | null {
   return getRun(db, runId);
 }
 
+function assertAgentBudget(db: DatabaseSync, model: string): void {
+  const now = new Date();
+  const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
+  const settings = getSettings(db);
+  if (getCostSince(db, midnight.toISOString()) >= settings.dailyCostCap) throw new Error('Plafond journalier atteint : mission suspendue.');
+  const monthly = monthlyCapReached(db, now, model);
+  if (monthly) throw new Error(monthly);
+}
+
 async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string }, run: AgentRun): Promise<void> {
   const { db, client, bus, workspaceDir } = deps;
   const snapshot = (run.plan as any)?.teamSnapshot as AgentTeam | undefined;
@@ -204,6 +214,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   const memberInsert = db.prepare('INSERT INTO agent_run_members (run_id,member_id,member_name,role,conversation_id) VALUES (?,?,?,?,?)');
   for (const member of team.members) {
     const model = member.model ?? getSettings(db).defaultModel;
+    assertAgentBudget(db, model);
     const conv = createConversation(db, { kind: 'job', model, title: `[${team.name}] ${member.name}` });
     memberInsert.run(run.id, member.id, member.name, member.role, conv.id);
     const outputContract = member.outputContractId ? getContract(db, member.outputContractId) : null;
@@ -233,6 +244,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
       const convId = item.conversationId;
       addMessage(db, { conversationId: convId, role: 'user', content: `Tour d’arbitrage ${round}/${run.rounds}. Examine de manière critique les contributions ci-dessous, y compris la tienne. Identifie les preuves, hypothèses, erreurs possibles, accords et désaccords. Ne transforme jamais un consensus en preuve.\n\n${peerWork}` });
       const model = item.member.model ?? getSettings(db).defaultModel;
+      assertAgentBudget(db, model);
       const allowed = new Set(team.allowedTools.filter((name) => item.member.tools.includes(name)));
       await runAgent({ db, client, conversationId: convId, model, tools: safeTools.filter((tool) => allowed.has(tool.name)),
         ctx: { db, client, mode: 'autonomous', conversationId: convId, bus, workspaceDir, now: () => new Date() },
@@ -247,6 +259,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   }
 
   const model = getSettings(db).defaultModel;
+  assertAgentBudget(db, model);
   const synthesis = await client.complete({ model, messages: [
     { role: 'system', content: 'Tu es le coordinateur d’une équipe d’agents. Produis une synthèse en français, structurée en conclusion, points d’accord, désaccords non résolus, preuves disponibles, hypothèses et limites. Ne présente jamais un consensus comme une preuve.' },
     { role: 'user', content: `Mission : ${run.task}\n\nContributions :\n${outputs.map((o) => `### ${o.member.name} — ${o.member.role}\n${o.output}`).join('\n\n')}` },
