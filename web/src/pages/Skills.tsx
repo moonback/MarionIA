@@ -46,6 +46,11 @@ export function SkillsPage() {
     {selected && <section className="skill-detail">
       <div className="prompt-toolbar"><h2>{selected.name}</h2><button className="icon-btn" onClick={() => setSelected(null)} aria-label="Fermer">×</button></div>
       <p>{selected.description}</p>
+      <dl className="skill-metadata">
+        {Object.entries(selected.metadata).filter(([key, value]) => key !== 'name' && key !== 'description' && value !== undefined).map(([key, value]) => (
+          <div key={key}><dt>{key}</dt><dd>{Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd></div>
+        ))}
+      </dl>
       <pre className="skill-instructions">{selected.instructions}</pre>
       {selected.warnings.map((w) => <p className="hint" key={w}>{w}</p>)}
     </section>}
