@@ -5,6 +5,7 @@ import type { EventBus } from './events.ts';
 import type { LlmClient } from './types.ts';
 import type { McpManager } from './mcp.ts';
 import type { TelegramService } from './telegram/index.ts';
+import type { BrowserManager } from './browser/browserManager.ts';
 import { register as chat } from './routes/chat.ts';
 import { register as conversations } from './routes/conversations.ts';
 import { register as memories } from './routes/memories.ts';
@@ -23,7 +24,7 @@ import { register as voice } from './routes/voice.ts';
 import { register as telegram } from './routes/telegram.ts';
 import { register as knowledge } from './routes/knowledge.ts';
 
-export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService };
+export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager };
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const localHostname = (v: string, isUrl: boolean): boolean => {
@@ -32,6 +33,7 @@ const localHostname = (v: string, isUrl: boolean): boolean => {
 
 export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger'] = false): FastifyInstance {
   const app = fastify({ bodyLimit: 25 * 1024 * 1024, logger: loggerOpts });
+  if (deps.browser) app.addHook('onClose', async () => { await deps.browser!.shutdown(); });
   app.addHook('onRequest', async (req, reply) => {
     const origin = req.headers.origin;
     const safe = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
