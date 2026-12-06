@@ -61,13 +61,15 @@ export function readSkillZip(archive: Buffer): SkillArchiveFile[] {
     const end = cursor + 46 + nameLength + extraLength + entryCommentLength;
     if (end > centralOffset + centralSize || startDisk !== 0 || compressedSize === 0xffffffff || uncompressedSize === 0xffffffff || localOffset === 0xffffffff)
       throw new Error('Entrée ZIP tronquée, multi-volume ou ZIP64 non prise en charge.');
-    if (flags & 1) throw new Error('Les archives ZIP chiffrées ne sont pas acceptées.');
+    if (flags & (1 | 0x40 | 0x2000)) throw new Error('Les archives ZIP chiffrées ne sont pas acceptées.');
     if (method !== 0 && method !== 8) throw new Error('Méthode de compression ZIP non prise en charge.');
     const rawName = archive.subarray(cursor + 46, cursor + 46 + nameLength);
     const name = decoder.decode(rawName);
     cursor = end;
     const unixMode = madeBy >> 8 === 3 ? externalAttributes >>> 16 : 0;
     if ((unixMode & 0xf000) === 0xa000) throw new Error('Les liens symboliques sont interdits dans un Skill.');
+    if (unixMode && (unixMode & 0xf000) !== 0x8000 && (unixMode & 0xf000) !== 0x4000)
+      throw new Error('Les fichiers spéciaux sont interdits dans un Skill.');
     if (name.endsWith('/')) continue;
     if (!name || name.startsWith('/') || name.includes('\\') || /^[A-Za-z]:/.test(name)
       || name.split('/').some((part) => !part || part === '.' || part === '..' || part.startsWith('.'))
@@ -81,6 +83,9 @@ export function readSkillZip(archive: Buffer): SkillArchiveFile[] {
     if (files.length >= MAX_FILES) throw new Error('Un Skill ne peut pas contenir plus de 50 fichiers.');
     if (localOffset + 30 > centralOffset || archive.readUInt32LE(localOffset) !== 0x04034b50)
       throw new Error('En-tête local ZIP invalide.');
+    const localFlags = archive.readUInt16LE(localOffset + 6);
+    const localMethod = archive.readUInt16LE(localOffset + 8);
+    if (localFlags !== flags || localMethod !== method) throw new Error('En-têtes ZIP local et central incohérents.');
     const localNameLength = archive.readUInt16LE(localOffset + 26);
     const localExtraLength = archive.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
