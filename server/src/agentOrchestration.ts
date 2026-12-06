@@ -17,7 +17,7 @@ export type AgentTeam = {
 };
 export type AgentContract = { id: string; name: string; version: number; schema: Record<string, unknown>; createdAt: string };
 export type AgentRun = {
-  id: string; teamId: string; task: string; priority: number;
+  id: string; teamId: string; task: string; priority: number; category: 'team' | 'arbitration';
   status: 'simulated' | 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
   rounds: number; plan: unknown; approvalHash: string; result: unknown; error: string | null;
   createdAt: string; startedAt: string | null; finishedAt: string | null;
@@ -35,7 +35,7 @@ function toContract(r: any): AgentContract {
   return { id: r.id, name: r.name, version: r.version, schema: parse(r.schema_json, {}), createdAt: r.created_at };
 }
 function toRun(r: any): AgentRun {
-  return { id: r.id, teamId: r.team_id, task: r.task, priority: r.priority, status: r.status, rounds: r.rounds,
+  return { id: r.id, teamId: r.team_id, task: r.task, priority: r.priority, category: r.category, status: r.status, rounds: r.rounds,
     plan: parse(r.plan_json, {}), approvalHash: r.approval_hash, result: r.result_json ? parse(r.result_json, null) : null,
     error: r.error, createdAt: r.created_at, startedAt: r.started_at, finishedAt: r.finished_at };
 }
@@ -177,8 +177,8 @@ export function simulateRun(db: DatabaseSync, input: { teamId: string; task: str
   const plan = makePlan(team, input.task.trim(), input.rounds);
   const approvalHash = hashPlan(plan);
   const runId = id(), createdAt = nowIso();
-  db.prepare(`INSERT INTO agent_runs (id,team_id,task,priority,status,rounds,plan_json,approval_hash,created_at)
-    VALUES (?,?,?,?, 'simulated',?,?,?,?)`).run(runId, team.id, input.task.trim(), input.priority, input.rounds, JSON.stringify(plan), approvalHash, createdAt);
+  db.prepare(`INSERT INTO agent_runs (id,team_id,task,priority,status,rounds,plan_json,approval_hash,created_at,category)
+    VALUES (?,?,?,?, 'simulated',?,?,?,?,?)`).run(runId, team.id, input.task.trim(), input.priority, input.rounds, JSON.stringify(plan), approvalHash, createdAt, input.rounds > 1 ? 'arbitration' : 'team');
   return getRun(db, runId)!;
 }
 
@@ -268,7 +268,7 @@ export function startAgentQueue(deps: AgentQueueDeps): () => void {
     busy = true;
     try {
       const row = deps.db.prepare(`SELECT * FROM agent_runs WHERE status='queued'
-        ORDER BY MIN(6, priority + CAST((julianday('now') - julianday(created_at)) * 144 AS INTEGER)) DESC, created_at, id LIMIT 1`).get() as any;
+        ORDER BY MIN(6, priority + CAST((julianday('now') - julianday(created_at)) * 144 AS INTEGER)) DESC, category, created_at, id LIMIT 1`).get() as any;
       if (!row) return;
       const claimed = deps.db.prepare("UPDATE agent_runs SET status='running',started_at=? WHERE id=? AND status='queued'").run(nowIso(), row.id);
       if (!claimed.changes) return;
