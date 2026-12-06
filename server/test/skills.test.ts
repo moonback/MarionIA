@@ -92,7 +92,9 @@ test('skills API lists, returns details, toggles and rejects traversal', async (
     expect((await app.inject('/api/skills')).json()).toHaveLength(1);
     expect((await app.inject('/api/skills/review-code')).json()).toMatchObject({ name: 'review-code', instructions: expect.stringContaining('# Revue') });
     expect((await app.inject({ method: 'POST', url: '/api/skills/review-code/disable' })).json()).toEqual({ enabled: false });
-    expect((await app.inject('/api/skills/Bad_Name/validate')).statusCode).toBe(400);\n    expect((await app.inject({ method: 'DELETE', url: '/api/skills/review-code' })).statusCode).toBe(204);\n    expect((await app.inject('/api/skills')).json()).toHaveLength(0);
+    expect((await app.inject('/api/skills/Bad_Name/validate')).statusCode).toBe(400);
+    expect((await app.inject({ method: 'DELETE', url: '/api/skills/review-code' })).statusCode).toBe(204);
+    expect((await app.inject('/api/skills')).json()).toHaveLength(0);
   } finally { db.close(); }
 });
 
