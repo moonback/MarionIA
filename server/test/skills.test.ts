@@ -107,7 +107,7 @@ test('imports a GitHub skill folder atomically and validates its manifest', asyn
   const skillText = manifest();
   const files = [
     { path: 'skills/review-code/SKILL.md', type: 'blob', mode: '100644', size: Buffer.byteLength(skillText), sha: 'manifest-sha' },
-    { path: 'skills/review-code/references/guide.md', type: 'blob', mode: '100644', size: 12, sha: 'guide-sha' },
+    { path: 'skills/review-code/references/guide.md', type: 'blob', mode: '100644', size: Buffer.byteLength('Guide interne'), sha: 'guide-sha' },
   ];
   const fetchMock = vi.fn(async (input: string | URL | Request) => {
     const url = String(input);
