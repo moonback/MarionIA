@@ -64,6 +64,24 @@ powershell -ExecutionPolicy Bypass -File C:\chemin\vers\MarionIA\scripts\uninsta
 
 Ouvre <http://127.0.0.1:3737> dans Edge ou Chrome, puis menu « Applications » > « Installer Marion » (Edge) ou l'icône d'installation dans la barre d'adresse (Chrome).
 
+## Application de bureau (Electron)
+
+Lancer Marion dans une fenêtre Electron depuis le dépôt (utilise le `.env` et le dossier `data/` du dépôt) :
+
+```bash
+npm run electron
+```
+
+Construire l'installeur Windows :
+
+```bash
+npm run dist
+```
+
+L'installeur est écrit dans `release/Marion Setup <version>.exe` (et l'app non installée dans `release/win-unpacked/`). Une fois installée, Marion range son `.env`, `data/` et `workspace/` dans `%APPDATA%\Marion` : au premier lancement, crée `%APPDATA%\Marion\.env` avec `OPENROUTER_API_KEY=...` (une fenêtre te l'indique si la clé manque). La variable `MARION_ROOT` permet de pointer ailleurs.
+
+Le port (3737 par défaut) doit être libre : si `npm run dev` ou `npm start` tourne déjà, l'app se ferme sans message. L'installeur n'est pas signé, Windows SmartScreen affichera donc un avertissement.
+
 ## Conversation vocale
 
 Dans une conversation, clique sur **Conversation vocale** pour parler à Marion en continu. Le microphone est converti en PCM mono 16 kHz ; Gemini Live renvoie de l'audio PCM 24 kHz. La détection automatique des tours permet les interruptions (barge-in), et les transcriptions des deux côtés sont enregistrées dans l'historique.

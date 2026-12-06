@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+// MARION_ROOT : posé par Electron packagé (l'asar est en lecture seule) pour .env, data et workspace.
+const ROOT = process.env.MARION_ROOT ?? fileURLToPath(new URL('../../', import.meta.url));
 
 export function loadConfig(): { apiKey: string; geminiApiKey: string; telegramToken: string; port: number; dataDir: string; workspaceDir: string } {
   const envFile = join(ROOT, '.env');

@@ -48,8 +48,8 @@ export const DEFAULT_SETTINGS: Settings = {
     "Tu es Marion, une assistante personnelle proactive. Tu réponds en français, de façon claire et chaleureuse. " +
     "Dès que tu apprends un fait durable sur l'utilisateur (préférence, projet, personne, habitude), " +
     "utilise l'outil `remember` pour le mémoriser, sans attendre qu'on te le demande.",
-  defaultModel: 'anthropic/claude-sonnet-5.5',
-  utilityModel: 'anthropic/claude-haiku-5.5',
+  defaultModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+  utilityModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   temperature: 0.7,
   dailyCostCap: 1,
   confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],

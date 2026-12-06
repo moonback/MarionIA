@@ -1,7 +1,10 @@
 {
   "name": "marion",
+  "version": "0.1.0",
+  "description": "Marion, assistante IA locale",
   "private": true,
   "type": "module",
+  "main": "electron/main.mjs",
   "workspaces": [
     "server",
     "web"
@@ -10,10 +13,26 @@
     "dev": "concurrently -n server,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "build": "npm run build -w web",
     "start": "node server/src/index.ts",
+    "electron": "npm run build && electron .",
+    "dist": "npm run build && electron-builder",
     "test": "npm test --workspaces",
     "screenshots": "node scripts/capture-screenshots.mjs"
   },
+  "build": {
+    "appId": "com.marion.app",
+    "productName": "Marion",
+    "files": ["electron/**", "server/src/**", "web/dist/**", "!node_modules/server{,/**}", "!node_modules/web{,/**}"],
+    "directories": { "output": "release" }
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.8",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438"
+  },
   "devDependencies": {
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   }
 }

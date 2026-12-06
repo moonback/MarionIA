@@ -5,3 +5,4 @@ data/
 workspace/
 web/dist/
 .superpowers/
+release/
