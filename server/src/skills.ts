@@ -75,9 +75,14 @@ export function validateSkill(metadata: SkillMetadata, directoryName: string): s
 
 const inside = (root: string, target: string) => { const rel = path.relative(root, target); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); };
 export async function skillsRoot(workspaceDir: string): Promise<string> {
-  const root = path.join(workspaceDir, 'skills');
-  await fs.mkdir(root, { recursive: true });
-  return fs.realpath(root);
+  if (!workspaceDir) throw new Error('Espace de travail non configuré.');
+  await fs.mkdir(workspaceDir, { recursive: true });
+  const workspace = await fs.realpath(workspaceDir);
+  const candidate = path.join(workspace, 'skills');
+  await fs.mkdir(candidate, { recursive: true });
+  const root = await fs.realpath(candidate);
+  if (!inside(workspace, root)) throw new Error('Le dossier skills sort de l’espace de travail.');
+  return root;
 }
 export async function getSkill(workspaceDir: string, name: string): Promise<{ info: SkillInfo; root: string; body: string }> {
   if (!NAME.test(name)) throw new Error('Nom de skill invalide.');
