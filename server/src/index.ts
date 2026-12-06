@@ -1,5 +1,7 @@
 import { createWriteStream, existsSync, mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { BrowserManager } from './browser/browserManager.ts';
+import type { BrowserHost } from './browser/types.ts';
 import { join } from 'node:path';
 import { buildApp } from './app.ts';
 import { EventBus } from './events.ts';
@@ -11,7 +13,7 @@ import { startAutoBackup } from './backup.ts';
 import { McpManager } from './mcp.ts';
 import { createTelegramService } from './telegram/index.ts';
 
-async function main() {
+export async function startServer(options: { browserHost?: BrowserHost } = {}) {
   const cfg = loadConfig();
   if (!cfg.apiKey) {
     console.error('Ajoute OPENROUTER_API_KEY dans .env (voir .env.example)');
@@ -36,8 +38,9 @@ async function main() {
   for (const sig of ['SIGINT', 'SIGTERM'] as const) process.on(sig, () => {
     void Promise.race([telegram.stop(), new Promise((r) => setTimeout(r, 3000))]).finally(() => process.exit(0));
   });
+  const browser = options.browserHost ? new BrowserManager(options.browserHost) : undefined;
   const app = buildApp({
-    db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram,
+    db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram, browser,
     webDist: existsSync(webDist) ? webDist : undefined,
   }, logger);
   await app.listen({ host: '127.0.0.1', port: cfg.port });
@@ -45,6 +48,9 @@ async function main() {
   startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   void telegram.restart();
   console.log(`Marion écoute sur http://127.0.0.1:${cfg.port}`);
+  return app;
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  startServer().catch((e) => { console.error(e); process.exit(1); });
+}
