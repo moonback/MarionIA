@@ -38,7 +38,7 @@ app.whenReady().then(async () => {
     autoHideMenuBar: true,
     title: 'Marion',
     webPreferences: {
-      preload: fileURLToPath(new URL('./preload.mjs', import.meta.url)),
+      preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
