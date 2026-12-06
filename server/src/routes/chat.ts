@@ -22,7 +22,7 @@ const validImages = (c: string | ContentPart[]): boolean =>
   typeof c === 'string' || (c.every(validPart) && c.filter((p) => p.type === 'image_url').length <= MAX_IMAGES);
 
 export function register(app: FastifyInstance, deps: AppDeps): void {
-  const { db, client, bus, workspaceDir, mcp } = deps;
+  const { db, client, bus, workspaceDir, mcp, browser } = deps;
   const now = deps.now ?? (() => new Date());
   // Tool calls waiting for the user, keyed "conversationId:callId"; lives only as long as the run's stream.
   const pending = new Map<string, (ok: boolean) => void>();
@@ -72,7 +72,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     try {
       const reason = await runAgent({
         db, client, conversationId: id, model: model ?? conv.model, tools: toolsFor(mcp, persona), persona: persona?.instructions,
-        ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now },
+        ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser },
         extra: [await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText)],
         onEvent: send, signal: ac.signal,
         approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
