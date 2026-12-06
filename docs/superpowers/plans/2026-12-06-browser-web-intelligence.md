@@ -3,7 +3,7 @@
 - **Projet :** MarionIA
 - **Branche :** `feature/browser-web-intelligence`
 - **Base :** `main` au commit `daed7897ff915746223d6fb5835debf9f54debd3`
-- **Statut :** plan prêt, implémentation non commencée
+- **Statut :** Phase 1 en cours ; Browser core initial ajouté sur la branche de travail
 - **Objectif :** fournir à Marion un navigateur intégré au desktop, contrôlable par l'agent, et un workflow de recherche Web sourcé.
 
 ## 1. Résumé exécutif
@@ -289,14 +289,18 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 **Acceptation :** une page visible dans Electron est pilotable par le service d'automatisation sans second navigateur.
 
 ### Phase 1 — Browser core (2 à 3 jours)
-- [ ] Définir les types et interfaces.
-- [ ] Créer BrowserManager et cycle de vie.
-- [ ] Créer sessions et onglets.
-- [ ] Implémenter navigation, retour, avance, rechargement et fermeture.
-- [ ] Ajouter validation URL et timeouts.
-- [ ] Ajouter tests unitaires des transitions d'état.
-- [ ] Ajouter arrêt propre au shutdown Fastify/Electron.
+- [x] Définir les types et interfaces (`server/src/browser/types.ts`).
+- [x] Créer BrowserManager et cycle de vie (`server/src/browser/browserManager.ts`).
+- [x] Créer sessions et onglets avec partitions mémoire isolées.
+- [x] Implémenter navigation, retour, avance, rechargement et fermeture via l'interface BrowserHost.
+- [x] Ajouter validation URL HTTP(S), refus des destinations locales/privées et timeouts/annulation.
+- [x] Ajouter tests unitaires des transitions d'état (`server/test/browser.test.ts`).
+- [x] Ajouter le hook d'arrêt Fastify pour BrowserManager lorsqu'il est injecté.
+- [ ] Relier l'implémentation BrowserHost au WebContents Electron (intégration Phase 2).
+- [ ] Exécuter les tests backend et corriger les éventuels écarts.
 **Acceptation :** tests démontrent sessions isolées, onglets indépendants, navigation annulable et nettoyage des ressources.
+
+**Note d'avancement :** le cœur métier et ses tests sont écrits, mais les tests n'ont pas encore été exécutés dans cet environnement. Le BrowserHost concret sera fourni lors de l'intégration Electron. La validation URL est une prévalidation applicative ; les contrôles de navigation/redirection au niveau Electron restent obligatoires pour prévenir DNS rebinding et SSRF.
 
 ### Phase 2 — Intégration Electron/UI (2 à 3 jours)
 - [ ] Ajouter la vue navigateur native.
