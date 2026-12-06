@@ -18,7 +18,7 @@ import type { TelegramChat } from '../../server/src/types.ts';
 import type { Dashboard } from '../../server/src/routes/dashboard.ts';
 import type { ActivityRow } from '../../server/src/activity.ts';
 import type { UpdateInfo } from '../../server/src/update.ts';
-import type { SkillInfo } from '../../server/src/skills.ts';
+import type { SkillFileEntry, SkillInfo } from '../../server/src/skills.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -162,6 +162,11 @@ export const getSkill = (name: string) => fetch(`/api/skills/${encodeURIComponen
 export const setSkillEnabled = (name: string, enabled: boolean) => fetch(`/api/skills/${encodeURIComponent(name)}/${enabled ? 'enable' : 'disable'}`, send('POST')).then((r) => json<{ enabled: boolean }>(r));
 
 export const createSkill = (input: { name: string; description: string; instructions: string }) => fetch('/api/skills', send('POST', input)).then((r) => json<{ skill: SkillInfo }>(r));
+export const updateSkill = (name: string, input: { description: string; instructions: string }) => fetch(`/api/skills/${encodeURIComponent(name)}`, send('PUT', input)).then((r) => json<{ skill: SkillInfo }>(r));
+export const listSkillFiles = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}/files`).then((r) => json<SkillFileEntry[]>(r));
+export const getSkillFile = (name: string, file: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file?${new URLSearchParams({ path: file })}`).then((r) => json<{ path: string; content: string }>(r));
+export const saveSkillFile = (name: string, file: string, content: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file`, send('PUT', { path: file, content })).then((r) => json<{ saved: boolean }>(r));
+export const deleteSkillFile = (name: string, file: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file?${new URLSearchParams({ path: file })}`, send('DELETE')).then((r) => json<void>(r));
 export const importSkill = (url: string) => fetch('/api/skills/import', send('POST', { url })).then((r) => json<{ skill: SkillInfo; files: number; source: string }>(r));
 
 export const removeSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}`, send('DELETE')).then((r) => json<void>(r));
