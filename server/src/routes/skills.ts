@@ -46,7 +46,7 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
       if (tree.truncated) throw new Error('Dépôt trop volumineux pour une importation sécurisée.');
       const prefix = folder + '/';
       const entries = (tree.tree as any[]).filter((entry) => typeof entry.path === 'string' && entry.path.startsWith(prefix));
-      const files = entries.filter((entry) => entry.type === 'blob' && entry.mode !== '120000' && !entry.path.slice(prefix.length).split('/').some((part: string) => !part || part === '.' || part === '..' || part.includes('\\\\') || part.includes(':')));
+      const files = entries.filter((entry) => entry.type === 'blob' && entry.mode !== '120000' && !entry.path.slice(prefix.length).split('/').some((part: string) => !part || part === '.' || part === '..' || part.includes(String.fromCharCode(92)) || part.includes(':')));
       if (!files.some((entry) => entry.path === prefix + 'SKILL.md')) throw new Error('Le dossier sélectionné ne contient pas de SKILL.md à sa racine.');
       if (files.length > 50) throw new Error('Un Skill ne peut pas contenir plus de 50 fichiers importés.');
       const total = files.reduce((n: number, entry: any) => n + (Number(entry.size) || 0), 0);
