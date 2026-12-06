@@ -18,6 +18,7 @@ import type { TelegramChat } from '../../server/src/types.ts';
 import type { Dashboard } from '../../server/src/routes/dashboard.ts';
 import type { ActivityRow } from '../../server/src/activity.ts';
 import type { UpdateInfo } from '../../server/src/update.ts';
+import type { SkillInfo } from '../../server/src/skills.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -155,3 +156,7 @@ export const cancelTelegramPairing = () => fetch('/api/telegram/pairing', send('
 export const removeTelegramChat = (chatId: number) => fetch(`/api/telegram/chats/${chatId}`, send('DELETE')).then((r) => json<void>(r));
 export const setTelegramChatNotify = (chatId: number, notify: boolean) =>
   fetch(`/api/telegram/chats/${chatId}`, send('PATCH', { notify })).then((r) => json<TelegramChat>(r));
+
+export const listSkills = () => fetch('/api/skills').then((r) => json<SkillInfo[]>(r));
+export const getSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}`).then((r) => json<SkillInfo & { instructions: string }>(r));
+export const setSkillEnabled = (name: string, enabled: boolean) => fetch(`/api/skills/${encodeURIComponent(name)}/${enabled ? 'enable' : 'disable'}`, send('POST')).then((r) => json<{ enabled: boolean }>(r));
