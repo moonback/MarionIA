@@ -18,7 +18,7 @@ export function SkillsPage() {
     catch (e) { setError((e as Error).message); } finally { setBusy(null); }
   };
   return <div className="memory-page">
-    <p className="hint">Skills compatibles avec le format Agent Skills et Claude Code. Place chaque dossier contenant un <code>SKILL.md</code> dans <code>workspace/skills/</code>. Les instructions sont chargées à la demande ; les scripts ne sont jamais exécutés.</p>
+    <p className="hint">Skills compatibles avec le format Agent Skills et Claude Code. Place chaque dossier contenant un <code>SKILL.md</code> dans <code>workspace/skills/</code>. Les instructions sont chargées à la demande. Importe un dossier GitHub ou appelle un Skill dans le chat avec /nom-du-skill. Les scripts ne sont jamais exécutés.</p>
     {error && <div className="banner" role="alert">{error}</div>}\n    <form className="prompt-toolbar" onSubmit={importFromGitHub}>\n      <input aria-label="URL GitHub du dossier Skill" placeholder="https://github.com/owner/repo/tree/main/skills/mon-skill" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} required />\n      <button type="submit" disabled={importing || !githubUrl.trim()}>{importing ? 'Import…' : 'Importer depuis GitHub'}</button>\n    </form>
     <div className="prompt-toolbar"><span>{items.length} skill{items.length > 1 ? 's' : ''} détecté{items.length > 1 ? 's' : ''}</span><button type="button" className="secondary" onClick={() => { void load(); setSelected(null); }}>Actualiser</button></div>
     {!items.length && <p className="empty">Aucun skill valide détecté. Ajoute un dossier <code>workspace/skills/nom-du-skill/SKILL.md</code>.</p>}
