@@ -81,7 +81,7 @@ export function AgentsPage() {
   const updateMember = (index: number, patch: Partial<MemberDraft>) => setMembers((current) => current.map((m, i) => i === index ? { ...m, ...patch } : m));
 
   return <div className="agents-page">
-    {error && <div className="banner" role="alert">{error}}
+    {error && <div className="banner" role="alert">{error}</div>}
     <header className="agent-hero">
       <div className="agent-hero-copy"><span className="page-eyebrow">ESPACE DE TRAVAIL · ORCHESTRATION</span><h1>Équipes d’agents</h1><p>Composez des équipes spécialisées, définissez leurs responsabilités et pilotez des missions avec validation avant exécution.</p></div>
       <div className="agent-hero-mark" aria-hidden="true"><span>✳</span><small>MARIONIA<br/>ORCHESTRATION</small></div>
