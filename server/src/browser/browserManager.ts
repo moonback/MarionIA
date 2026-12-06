@@ -113,7 +113,9 @@ export class BrowserManager {
 
   async snapshot(tabId: string): Promise<BrowserSnapshot> {
     this.assertRunning();
-    if (!this.findTab(tabId)) throw new Error('Onglet navigateur inconnu.');
+    const tab = this.findTab(tabId);
+    if (!tab) throw new Error('Onglet navigateur inconnu.');
+    this.activateTab(tab);
     if (!this.host.snapshot) throw new Error('Les snapshots ne sont pas pris en charge par cet hôte navigateur.');
     const data = await this.host.snapshot(tabId);
     return { ...data, tabId, capturedAt: this.now().toISOString() };
