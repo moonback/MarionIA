@@ -96,7 +96,7 @@ export function SkillsPage() {
           <div key={key}><dt>{key}</dt><dd>{Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd></div>
         ))}
       </dl>
-      {!editing ? <div className="skill-editor-actions"><button type="button" className="secondary" onClick={() => setEditing(true)}>Modifier les instructions</button></div> : <form className="skill-create-form" onSubmit={saveSkill}>
+      {!editing ? <div className="skill-editor-actions"><button type="button" className="secondary" onClick={() => setEditing(true)}>Modifier le Skill</button><button type="button" className="secondary" onClick={() => void validate(selected.name)}>Valider le Skill</button></div> : <form className="skill-create-form" onSubmit={saveSkill}>
         <label>Description<input value={editDescription} onChange={(e) => setEditDescription(e.target.value)} maxLength={1024} required /></label>
         <label>Instructions (SKILL.md)<textarea value={editInstructions} onChange={(e) => setEditInstructions(e.target.value)} rows={14} required /></label>
         <details className="skill-advanced-metadata"><summary>Métadonnées avancées du frontmatter</summary>
@@ -108,7 +108,7 @@ export function SkillsPage() {
           <label className="skill-toggle"><input type="checkbox" checked={editUserInvocable} onChange={(e) => setEditUserInvocable(e.target.checked)} /> Invocation manuelle autorisée</label>
           <label className="skill-toggle"><input type="checkbox" checked={!editDisableModelInvocation} onChange={(e) => setEditDisableModelInvocation(!e.target.checked)} /> Activation automatique par le modèle autorisée</label>
         </details>
-        <div className="skill-editor-actions"><button type="button" className="secondary" disabled={resourceBusy} onClick={() => void validate(selected.name)}>Valider le Skill</button><button type="submit" disabled={resourceBusy}>{resourceBusy ? 'Enregistrement…' : 'Enregistrer les modifications'}</button><button type="button" className="secondary" onClick={() => { setEditing(false); setEditDescription(selected.description); setEditInstructions(selected.instructions); }}>Annuler</button></div>
+        <div className="skill-editor-actions"><button type="submit" disabled={resourceBusy}>{resourceBusy ? 'Enregistrement…' : 'Enregistrer les modifications'}</button><button type="button" className="secondary" onClick={() => void open(selected.name)}>Annuler</button></div>
       </form>}
       {validation && <p className={validation.valid ? 'skill-validation-ok' : 'skill-validation-error'} role="status">{validation.valid ? 'Validation réussie : le frontmatter et le SKILL.md sont valides.' : validation.errors.join(' ')}</p>}
       <section className="skill-resources"><div className="prompt-toolbar"><h3>Fichiers du Skill</h3><button type="button" className="secondary" onClick={() => void api.listSkillFiles(selected.name, resourceDirectory).then(setResourceFiles).catch((e: Error) => setError(e.message))}>Actualiser</button></div>
