@@ -7,19 +7,19 @@ function ipv4Number(host: string): number {
   return host.split('.').reduce((n, part) => ((n * 256) + Number(part)) >>> 0, 0);
 }
 
+function inV4Cidr(host: string, network: string, prefix: number): boolean {
+  const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+  return (ipv4Number(host) & mask) === (ipv4Number(network) & mask);
+}
+
 function isPrivateV4(host: string): boolean {
-  const n = ipv4Number(host);
-  const a = n >>> 24;
-  const b = (n >>> 16) & 255;
-  const c = (n >>> 8) & 255;
-  return a === 0 || a === 10 || a === 127 || a >= 224
-    || (a === 100 && b >= 64 && b <= 127)
-    || (a === 169 && b === 254)
-    || (a === 172 && b >= 16 && b <= 31)
-    || (a === 192 && (b === 0 || b === 168) )
-    || (a === 192 && b === 0 && c === 2)
-    || (a === 198 && (b === 18 || b === 19 || b === 51))
-    || (a === 203 && b === 0 && c === 113);
+  const blocked: Array<[string, number]> = [
+    ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
+    ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.0.2.0', 24],
+    ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24],
+    ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
+  ];
+  return blocked.some(([network, prefix]) => inV4Cidr(host, network, prefix));
 }
 
 export function isNonPublicAddress(address: string): boolean {
