@@ -42,7 +42,7 @@ export class ElectronBrowserHost {
     wc.on('did-start-navigation', (_event, url, _isInPlace, isMainFrame) => {
       if (isMainFrame) this.onTabUpdated(tabId, { url, status: 'loading' });
     });
-    wc.on('did-navigate', (_event, url) => this.onTabUpdated(tabId, { url, status: 'ready', title: wc.getTitle() }));
+    wc.on('did-navigate', (_event, url) => this.onTabUpdated(tabId, { url, title: wc.getTitle() }));
     wc.on('did-navigate-in-page', (_event, url, isMainFrame) => {
       if (isMainFrame) this.onTabUpdated(tabId, { url });
     });
