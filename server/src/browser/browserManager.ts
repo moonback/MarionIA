@@ -166,8 +166,7 @@ export class BrowserManager {
     const tab = this.tab(sessionId, tabId);
     const url = await validateBrowserUrl(inputUrl);
     this.assertRunning();
-    this.activeSessionId = sessionId;
-    this.activeTabId = tabId;
+    this.activateTab(tab);
     return this.runNavigation(tab, (signal) => this.host.navigate(tabId, url, signal));
   }
 
