@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import type { BrowserManager } from '../browser/browserManager.ts';
+import type { BrowserAction } from '../browser/types.ts';
 
 function manager(browser: BrowserManager | undefined, reply: { code(status: number): { send(payload: unknown): unknown } }): BrowserManager | null {
   if (!browser) { reply.code(503).send({ error: 'Le navigateur intégré est disponible uniquement dans Marion Desktop.' }); return null; }
@@ -56,6 +57,23 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
         const url = (req.body as { url?: unknown } | null)?.url;
         if (typeof url !== 'string' || url.length > 2048) return reply.code(400).send({ error: 'Une URL valide est requise.' });
         return { tab: await browser.navigate(tab.sessionId, tabId, url) };
+      }
+      if (action === 'snapshot') return { snapshot: await browser.snapshot(tabId) };
+      if (action === 'actions') {
+        const body = (req.body ?? {}) as Record<string, unknown>;
+        const version = body.documentVersion;
+        if (!Number.isInteger(version) || Number(version) < 1) return reply.code(400).send({ error: 'documentVersion invalide.' });
+        let operation: BrowserAction;
+        if (body.kind === 'click' && typeof body.elementId === 'string' && body.elementId.length <= 80) {
+          operation = { kind: 'click', elementId: body.elementId, documentVersion: Number(version) };
+        } else if (body.kind === 'type' && typeof body.elementId === 'string' && body.elementId.length <= 80 && typeof body.text === 'string' && body.text.length <= 4000) {
+          operation = { kind: 'type', elementId: body.elementId, documentVersion: Number(version), text: body.text };
+        } else if (body.kind === 'press_key' && typeof body.elementId === 'string' && body.elementId.length <= 80 && ['Enter','Escape','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Backspace'].includes(String(body.key))) {
+          operation = { kind: 'press_key', elementId: body.elementId, documentVersion: Number(version), key: String(body.key) };
+        } else if (body.kind === 'scroll' && ['up','down'].includes(String(body.direction)) && Number.isInteger(body.amount) && Number(body.amount) >= 100 && Number(body.amount) <= 1200) {
+          operation = { kind: 'scroll', direction: body.direction as 'up' | 'down', amount: Number(body.amount), documentVersion: Number(version) };
+        } else return reply.code(400).send({ error: 'Action navigateur invalide.' });
+        return { result: await browser.action(tabId, operation) };
       }
       if (action === 'back') return { tab: await browser.back(tab.sessionId, tabId) };
       if (action === 'forward') return { tab: await browser.forward(tab.sessionId, tabId) };
