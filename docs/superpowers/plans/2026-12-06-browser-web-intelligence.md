@@ -3,7 +3,7 @@
 - **Projet :** MarionIA
 - **Branche :** `feature/browser-web-intelligence`
 - **Base :** `main` au commit `daed7897ff915746223d6fb5835debf9f54debd3`
-- **Statut :** Phases 1, 2 et 3 validées par l'utilisateur ; Phase 3 clôturée
+- **Statut :** Phases 1, 2 et 3 validées et clôturées ; Phase 4 en cours
 - **Objectif :** fournir à Marion un navigateur intégré au desktop, contrôlable par l'agent, et un workflow de recherche Web sourcé.
 
 ## 1. Résumé exécutif
@@ -330,15 +330,19 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 **Note de clôture :** phase 3 validée par l'utilisateur le 6 décembre 2026 après essais fonctionnels concluants dans Marion Desktop. Les outils navigateur sont intégrés au moteur agent et utilisables en conditions réelles. Vérifications communiquées : tests ciblés navigateur 19/19, suite backend complète 51 fichiers passés, build frontend réussi et démarrage Electron réussi. Les snapshots restent bornés (texte 12 Ko, 40 titres, 60 liens, 80 contrôles), sans valeurs de champs sensibles et avec IDs temporaires versionnés. Les clics et touches requièrent une confirmation ; la saisie reste limitée aux champs texte non sensibles et ne soumet pas les formulaires. La phase est clôturée ; le durcissement sécurité/performance et la recherche approfondie restent prévus en phases 4 et 5.
 
 ### Phase 4 — Recherche approfondie (1,5 à 2,5 jours)
-- [ ] Créer un modèle Source et un normaliseur.
-- [ ] Orchestrer plusieurs requêtes avec concurrence bornée.
-- [ ] Dédupliquer et classer les résultats.
-- [ ] Ouvrir les sources sélectionnées dans des onglets contrôlés.
-- [ ] Extraire les passages utiles.
-- [ ] Produire une synthèse avec liens et date de consultation.
-- [ ] Ajouter annulation et progression visible.
-- [ ] Réutiliser le workflow depuis chat texte et voix.
-**Acceptation :** une demande de recherche approfondie produit une synthèse sourcée, vérifiable, sans citations inventées.
+- [x] Définir une représentation normalisée des sources (titre, URL canonique, requêtes associées, extrait, date de consultation et état de lecture).
+- [x] Orchestrer 1 à 5 requêtes complémentaires en parallèle avec une limite stricte.
+- [x] Dédupliquer les sources par URL canonique et retirer les fragments.
+- [ ] Classer les résultats par pertinence et diversité des domaines.
+- [ ] Ouvrir les sources sélectionnées dans des onglets contrôlés lorsque l'utilisateur demande une inspection visuelle.
+- [x] Extraire les passages utiles depuis les pages publiques via fetch_url, avec les protections SSRF, redirections, taille et délai existantes.
+- [x] Retourner les synthèses de recherche et les extraits consultés avec URL et date de consultation.
+- [ ] Ajouter annulation propagée et progression visible pendant la recherche.
+- [ ] Réutiliser le workflow depuis le chat texte et la voix.
+- [x] Ajouter dans les messages du chat un bouton « Ouvrir dans le navigateur » pour chaque appel browser_open réussi ; le bouton réactive l'onglet exact, y compris depuis un message historique.
+**Acceptation :** une demande de recherche approfondie produit une synthèse sourcée, vérifiable, sans citations inventées ; tout onglet ouvert par Marion est réouvrable directement depuis le message correspondant.
+
+**Note d'avancement :** première tranche implémentée sur la branche : outil web_research (1 à 5 requêtes, déduplication, lecture de 1 à 5 sources, extraits de 5 Ko maximum et date de consultation) et action de reprise d'onglet browser_open depuis les messages. Les recherches et lectures sont parallélisées avec un plafond de cinq opérations par lot. Les tests ajoutés ne sont pas encore exécutés localement ; le classement de pertinence, la progression/annulation et les validations runtime restent à faire.
 
 ### Phase 5 — Durcissement sécurité/performance (1,5 à 2,5 jours)
 - [ ] Tests SSRF IPv4/IPv6, DNS, redirections et schémas interdits.
@@ -412,6 +416,7 @@ Estimation indicative totale : 10 à 15 jours ouvrés, avec risque principal con
 8. Une page tente d'injecter des instructions → Marion les traite comme contenu non fiable.
 9. « Arrête la recherche. » → annulation de toutes les opérations de ce workflow.
 10. Redémarrage de l'application → aucun cookie ou secret n'est exposé ; les préférences non sensibles sont restaurées selon les réglages.
+11. Marion ouvre une page depuis le chat → le message correspondant affiche « Ouvrir dans le navigateur » ; le bouton rouvre l'onglet précis même après rechargement de la conversation.
 
 ## 11. Hors périmètre V1
 
