@@ -170,10 +170,13 @@ export const knowledgeTools: ToolDef[] = [
       const query = String(args?.query ?? '').trim();
       if (!query) throw new Error('query est requis');
       if (!getSettings(ctx.db).knowledgeDir) return "Aucune base de connaissances : l'utilisatrice peut choisir un dossier dans Réglages → Base de connaissances.";
-      try { await indexKnowledge(ctx.db, ctx.client); } // picks up files added or changed since the last run
-      catch (e) { console.warn('Indexation de la base de connaissances :', e instanceof Error ? e.message : e); }
       const conv = ctx.db.prepare('SELECT project_id FROM conversations WHERE id=?').get(ctx.conversationId) as {project_id:string|null}|undefined;
       const allowedPaths = conv?.project_id ? (ctx.db.prepare('SELECT f.path FROM project_documents d JOIN kb_files f ON f.id=d.file_id WHERE d.project_id=?').all(conv.project_id) as {path:string}[]).map(x=>x.path) : undefined;
+      // Project searches only use already-indexed, explicitly linked files; never index the global folder from a project turn.
+      if (!conv?.project_id) {
+        try { await indexKnowledge(ctx.db, ctx.client); }
+        catch (e) { console.warn('Indexation de la base de connaissances :', e instanceof Error ? e.message : e); }
+      }
       const hits = await searchKnowledge(ctx.db, ctx.client, query, 6, allowedPaths);
       if (!hits.length) return 'Aucun passage trouvé dans la base de connaissances.';
       // Repeated in the result: small models follow what they read last better than the tool description.
