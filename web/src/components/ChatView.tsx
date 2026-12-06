@@ -8,7 +8,7 @@ import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
 import { MemorySuggestions } from './MemorySuggestions.tsx';
 import { useVoice } from '../hooks/useVoice.ts';
-import { useLiveVoice } from '../hooks/useLiveVoice.ts';
+import type { useLiveVoice } from '../hooks/useLiveVoice.ts';
 import { toSpeechText } from '../speech.ts';
 import { download, fileName, toMarkdown } from '../exportChat.ts';
 import type { ContentPart, Conversation, ModelInfo } from '../../../server/src/types.ts';
@@ -18,7 +18,8 @@ import { Dialog } from './Dialog.tsx';
 import { KnowledgeDialog } from './KnowledgeDialog.tsx';
 import { IconBook, IconCamera, IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
-export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void; reloadKey?: number }) {
+/** `live` vient de l'app : la voix continue quand l'utilisatrice change de page ou de conversation. */
+export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0, live }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void; reloadKey?: number; live: ReturnType<typeof useLiveVoice> }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,10 +32,10 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
   const [kbOpen, setKbOpen] = useState(false);
   useEffect(() => { api.listPersonas().then(setPersonas).catch(() => {}); }, [id]);
   const voice = useVoice();
-  const live = useLiveVoice({ conversationId: id, onOpenBrowser, onToolEvent: (event) => setMessages((current) => applyEvent(current, event)), onTranscript: (role, text) => setMessages((current) => [...current, {
-    id: `live-${crypto.randomUUID()}`, conversationId: id, role, content: text, createdAt: new Date().toISOString(),
-  }]) });
-  const liveActive = live.status === 'connecting' || live.status === 'listening' || live.status === 'speaking';
+  // La session vocale appartient à une conversation : elle n'est « active ici » que dans celle-ci.
+  const voiceHere = live.sessionConversationId === id;
+  const voiceElsewhere = live.sessionConversationId !== null && !voiceHere;
+  const liveActive = voiceHere && (live.status === 'connecting' || live.status === 'listening' || live.status === 'speaking');
   const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('marion.speak') === '1'; } catch { return false; } });
   const toggleSpeak = (on: boolean) => { setAutoSpeak(on); if (!on) voice.cancelSpeak(); try { localStorage.setItem('marion.speak', on ? '1' : '0'); } catch { /* storage unavailable */ } };
   const abort = useRef<AbortController | null>(null);
@@ -45,7 +46,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
   useEffect(() => {
     api.getConversation(id).then(({ conversation, messages, variants }) => { setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); setPersonaId(conversation.personaId); })
       .catch((e: Error) => setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]));
-    return () => { abort.current?.abort(); voice.cancelSpeak(); live.stop(); };
+    return () => { abort.current?.abort(); voice.cancelSpeak(); };
   }, [id, voice.cancelSpeak, live.stop]);
 
   // Messages added from elsewhere (Telegram): reload, unless this page is itself streaming an answer.
@@ -126,7 +127,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
           <button type="button" className="icon-btn" aria-label="Base de connaissances : ajouter des documents" title="Base de connaissances"
             aria-haspopup="dialog" onClick={() => setKbOpen(true)}><IconBook /></button>
           <button type="button" className={'live-voice-btn' + (liveActive ? ' active' : '') + (live.status === 'speaking' ? ' speaking' : '')}
-            disabled={busy || live.status === 'connecting'} onClick={() => liveActive ? (live.stop(), window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250)) : void live.start()}
+            disabled={busy || live.status === 'connecting' || voiceElsewhere} title={voiceElsewhere ? 'Une conversation vocale est déjà en cours dans une autre conversation' : undefined} onClick={() => liveActive ? (live.stop(), window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250)) : void live.start()}
             aria-pressed={liveActive}>
             <span className="live-wave" aria-hidden><IconWave size={16} /></span>
             <span>{live.status === 'connecting' ? 'Connexion vocale…' : live.status === 'listening' ? 'Arrêter la voix' : live.status === 'speaking' ? 'Marion parle · Arrêter' : 'Conversation vocale'}</span>
@@ -192,7 +193,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
         )}
         <div ref={bottom} />
       </div>
-      {live.cameraStream && <LiveCameraPreview stream={live.cameraStream} />}
+      {voiceHere && live.cameraStream && <LiveCameraPreview stream={live.cameraStream} />}
       <PlanPanel steps={latestPlan(messages)} />
       {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send}
         estimate={(t, signal) => api.estimateMessage(id, t, model, signal)} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else abort.current?.abort(); }} />}

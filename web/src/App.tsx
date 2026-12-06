@@ -14,6 +14,8 @@ import { TasksPage } from './pages/Tasks.tsx';
 import { JobsPage } from './pages/Jobs.tsx';
 import { UsagePage } from './pages/Usage.tsx';
 import { ActivityLog } from './components/ActivityLog.tsx';
+import { VoiceBar } from './components/VoiceBar.tsx';
+import { useLiveVoice } from './hooks/useLiveVoice.ts';
 import { SettingsPage } from './pages/Settings.tsx';
 import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
 import { HomePage } from './pages/Home.tsx';
@@ -34,6 +36,15 @@ export function App() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasNavOpen = useRef(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Une seule session vocale, au niveau de l'app : elle survit à la navigation.
+  const voiceConv = useRef<string | null>(null);
+  const voiceChanged = useCallback(() => { const id = voiceConv.current; if (id) setChatReload({ id, n: Date.now() }); }, []);
+  const live = useLiveVoice({
+    conversationId: activeId ?? '', onTranscript: voiceChanged, onToolEvent: voiceChanged,
+    onOpenBrowser: (tab) => { setBrowserTabToOpen(tab); setBrowserPanelOpen(true); setNavOpen(false); },
+  });
+  voiceConv.current = live.sessionConversationId;
 
   const refresh = useCallback(async () => {
     const list = await api.listConversations('chat');
@@ -182,7 +193,7 @@ export function App() {
           : page === 'chat'
           ? activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
               <div className="chat-browser-conversation">
-                <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
+                <ChatView key={activeId} id={activeId} live={live} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
                   onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} onOpenBrowser={(tab) => { setBrowserTabToOpen(tab); setBrowserPanelOpen(true); setNavOpen(false); }} />
               </div>
               {browserPanelOpen && <aside className="chat-browser-panel" aria-label="Navigateur intégré">
@@ -204,6 +215,10 @@ export function App() {
           : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
         </div>
       </main>
+      {live.sessionConversationId && !(page === 'chat' && activeId === live.sessionConversationId) && (
+        <VoiceBar live={live} title={[...convs, ...jobConvs].find((c) => c.id === live.sessionConversationId)?.title ?? 'Conversation'}
+          onReturn={() => { setActiveId(live.sessionConversationId); setPage('chat'); setNavOpen(false); }} />
+      )}
       {toast && <div className="toast" role="status"><span className="toast-dot" aria-hidden />{toast}</div>}
     </div>
   );

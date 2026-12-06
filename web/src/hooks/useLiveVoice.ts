@@ -80,6 +80,8 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
   const camera = useRef<MediaStream | null>(null);
   const cameraTimer = useRef<number | null>(null);
   const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  // Conversation où la session a démarré : outils et transcriptions y restent rattachés, même si l'utilisatrice navigue.
+  const [sessionConversationId, setSessionConversationId] = useState<string | null>(null);
 
   /** Arrête l'envoi des images de la webcam (le flux est libéré). */
   const stopCamera = useCallback(() => {
@@ -164,11 +166,12 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
     if (ctx && ctx.state !== 'closed') void ctx.close();
     setStatus('idle');
     setError(null);
+    setSessionConversationId(null);
   }, []);
 
   const start = useCallback(async () => {
     if (status !== 'idle' && status !== 'error') return;
-    stopping.current = false; setError(null); setStatus('connecting');
+    stopping.current = false; setError(null); setStatus('connecting'); setSessionConversationId(conversationId);
     inputTranscript.current = ''; outputTranscript.current = '';
     audioChunkCount.current = 0;
     firstOutputTranscriptLogged.current = false;
@@ -372,12 +375,15 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
             audioChunksReceived: audioChunkCount.current,
             queuedAudioMs: audio.current ? Math.max(0, playAt.current - audio.current.currentTime) * 1000 : 0,
           });
-          if (user) onTranscript('user', user);
-          if (assistant) onTranscript('assistant', assistant);
+          // Saved first, then announced: the open chat reloads from the server and finds the turn.
           void (async () => {
-            if (user) await api.saveVoiceTranscript(conversationId, 'user', user);
-            if (assistant) await api.saveVoiceTranscript(conversationId, 'assistant', assistant);
-          })().catch(() => {});
+            try {
+              if (user) await api.saveVoiceTranscript(conversationId, 'user', user);
+              if (assistant) await api.saveVoiceTranscript(conversationId, 'assistant', assistant);
+            } catch { /* not saved: the turn was still spoken */ }
+            if (user) onTranscript('user', user);
+            if (assistant) onTranscript('assistant', assistant);
+          })();
           setStatus('listening');
         }
         if (msg.toolCall?.functionCalls?.length) {
@@ -392,8 +398,8 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
             const utterance = inputTranscript.current.trim();
             inputTranscript.current = '';
             if (utterance) {
-              onTranscript('user', utterance);
               await api.saveVoiceTranscript(conversationId, 'user', utterance);
+              onTranscript('user', utterance);
             }
             const functionResponses = [];
             for (const call of msg.toolCall.functionCalls) {
@@ -490,5 +496,5 @@ export function useLiveVoice({ conversationId, onTranscript, onOpenBrowser, onTo
   }, [conversationId, onTranscript, onToolEvent, status, stop]);
 
   useEffect(() => () => stop(), [stop]);
-  return { status, error, start, stop, cameraStream, startCamera, stopCamera };
+  return { status, error, start, stop, cameraStream, startCamera, stopCamera, sessionConversationId };
 }

@@ -688,6 +688,15 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .activity-detail h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .activity-detail pre { margin: 0; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12px; padding: 10px; border-radius: 8px; background: var(--hover); }
 .activity-more { margin: 14px auto 0; display: block; }
+
+/* Barre de la conversation vocale, visible sur toutes les pages pendant la session */
+.voice-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 45; width: min(760px, calc(100% - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px; border-radius: 14px; background: var(--panel); box-shadow: 0 0 0 1px var(--line), 0 14px 40px -16px #000000cc; font-size: 13.5px; }
+.voice-bar-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); flex: none; animation: pulse-ring 1.6s ease-out infinite; --pulse: var(--accent); }
+.voice-bar-dot.connecting { background: var(--muted); }
+.voice-bar-dot.error { background: var(--danger); --pulse: var(--danger); }
+.voice-bar-text { min-width: 0; flex: 1 1 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voice-bar-title { color: var(--muted); }
+.voice-bar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .composer .icon[aria-pressed] { grid-area: mic; }
 .composer .icon.listening { background: var(--danger); color: #fff; --pulse: var(--danger); animation: pulse-ring 1.2s ease-out infinite; }
 .send-btn {
