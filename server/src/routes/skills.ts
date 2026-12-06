@@ -89,6 +89,14 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
     }
   });
 
+  app.delete('/api/skills/:name', async (req, reply) => {
+    try {
+      const skill = await getSkill(workspaceDir, (req.params as { name: string }).name);
+      await fs.rm(skill.root, { recursive: true, force: true });
+      return reply.code(204).send();
+    } catch (e) { return reply.code(404).send({ error: e instanceof Error ? e.message : String(e) }); }
+  });
+
   app.post('/api/skills/:name/validate', async (req, reply) => {
     const name = (req.params as { name: string }).name;
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name)) return reply.code(400).send({ valid: false, errors: ['Nom de skill invalide.'] });
