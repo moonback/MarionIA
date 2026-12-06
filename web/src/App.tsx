@@ -19,7 +19,8 @@ import { useLiveVoice } from './hooks/useLiveVoice.ts';
 import { SettingsPage } from './pages/Settings.tsx';
 import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
 import { HomePage } from './pages/Home.tsx';
-import { BrowserPage } from './pages/Browser.tsx';\nimport { ProjectsPage } from './pages/Projects.tsx';
+import { BrowserPage } from './pages/Browser.tsx';
+import { ProjectsPage } from './pages/Projects.tsx';
 
 export function App() {
   const [page, setPage] = useState<Page>('home');
@@ -200,7 +201,8 @@ export function App() {
                 <BrowserPage initialTab={browserTabToOpen} onClose={() => { setBrowserPanelOpen(false); setBrowserTabToOpen(null); }} />
               </aside>}
             </div>
-          : page === 'projects' ? <ProjectsPage onOpenConversation={(c) => { setConvs((list) => [c, ...list.filter(x => x.id !== c.id)]); setActiveId(c.id); setPage('chat'); }} />\n          : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
+          : page === 'projects' ? <ProjectsPage onOpenConversation={(c) => { setConvs((list) => [c, ...list.filter(x => x.id !== c.id)]); setActiveId(c.id); setPage('chat'); }} />
+          : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
           : page === 'personas' ? <PersonasPage />

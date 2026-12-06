@@ -26,7 +26,8 @@ import { register as voice } from './routes/voice.ts';
 import { register as telegram } from './routes/telegram.ts';
 import { register as knowledge } from './routes/knowledge.ts';
 import { register as browser } from './routes/browser.ts';
-import { register as update } from './routes/update.ts';\nimport { register as projects } from './routes/projects.ts';
+import { register as update } from './routes/update.ts';
+import { register as projects } from './routes/projects.ts';
 
 export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager; update?: UpdateService };
 

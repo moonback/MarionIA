@@ -4,7 +4,8 @@ import { branchConversation, createConversation, deleteConversation, getConversa
 import { LABEL_KEYS, type Label } from '../types.ts';
 import { getSettings } from '../db.ts';
 import { showVariant, variantInfo } from '../variants.ts';
-import { getPersona } from '../personas.ts';\nimport { getProject, logProjectEvent } from '../projects.ts';
+import { getPersona } from '../personas.ts';
+import { getProject, logProjectEvent } from '../projects.ts';
 
 export function register(app: FastifyInstance, { db }: AppDeps): void {
   app.get('/api/conversations', async (req, reply) => {
@@ -57,7 +58,8 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
       return reply.code(400).send({ error: 'folder : nom de 1 à 60 caractères, ou null' });
     if (label !== undefined && label !== null && !(LABEL_KEYS as readonly unknown[]).includes(label))
       return reply.code(400).send({ error: 'label : couleur inconnue' });
-    const persona = typeof personaId === 'number' ? getPersona(db, personaId) : null;\n    const targetProject = typeof projectId === 'string' ? getProject(db, projectId) : null;\n    if (projectId !== undefined && projectId !== null && (!targetProject || targetProject.archived)) return reply.code(400).send({ error: 'Projet introuvable ou archivé' });
+    const persona = typeof personaId === 'number' ? getPersona(db, personaId) : null;
+    const targetProject = typeof projectId === 'string' ? getProject(db, projectId) : null;\n    if (projectId !== undefined && projectId !== null && (!targetProject || targetProject.archived)) return reply.code(400).send({ error: 'Projet introuvable ou archivé' });
     if (personaId !== undefined && personaId !== null && !persona) return reply.code(400).send({ error: 'personaId : persona introuvable' });
     if (title !== undefined && (typeof title !== 'string' || !title.trim())) return reply.code(400).send({ error: 'title ne doit pas être vide' });
     for (const [k, v] of [['pinned', pinned], ['archived', archived]] as const)
@@ -69,7 +71,8 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
       if (folder !== undefined || label !== undefined)
         setConversationOrganization(db, id, { folder: folder === undefined ? undefined : folder === null ? null : (folder as string).trim(), label: label as Label | null | undefined });
       // Choosing a persona also switches to its model, if it has one.
-      if (personaId !== undefined) db.prepare('UPDATE conversations SET persona_id = ?, model = COALESCE(?, model) WHERE id = ?').run(persona?.id ?? null, persona?.model ?? null, id);\n      if (projectId !== undefined) { const previous = getConversation(db,id)?.projectId; db.prepare('UPDATE conversations SET project_id = ? WHERE id = ?').run(targetProject?.id ?? null,id); if (targetProject) logProjectEvent(db,{projectId:targetProject.id,kind:'conversation_linked',summary:'Conversation associée au projet.',entityType:'conversation',entityId:id}); if (previous && previous !== targetProject?.id) logProjectEvent(db,{projectId:previous,kind:'conversation_unlinked',summary:'Conversation retirée du projet.',entityType:'conversation',entityId:id}); }
+      if (personaId !== undefined) db.prepare('UPDATE conversations SET persona_id = ?, model = COALESCE(?, model) WHERE id = ?').run(persona?.id ?? null, persona?.model ?? null, id);
+      if (projectId !== undefined) { const previous = getConversation(db,id)?.projectId; db.prepare('UPDATE conversations SET project_id = ? WHERE id = ?').run(targetProject?.id ?? null,id); if (targetProject) logProjectEvent(db,{projectId:targetProject.id,kind:'conversation_linked',summary:'Conversation associée au projet.',entityType:'conversation',entityId:id}); if (previous && previous !== targetProject?.id) logProjectEvent(db,{projectId:previous,kind:'conversation_unlinked',summary:'Conversation retirée du projet.',entityType:'conversation',entityId:id}); }
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     return getConversation(db, id);

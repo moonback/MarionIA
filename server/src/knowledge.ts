@@ -135,7 +135,8 @@ export function indexKnowledge(db: DatabaseSync, client: LlmClient): Promise<Ind
 export async function searchKnowledge(db: DatabaseSync, client: LlmClient | undefined, query: string, limit = 6, allowedPaths?: string[]): Promise<KnowledgeHit[]> {
   if (!getSettings(db).knowledgeDir || getState(db, 'root') !== currentRoot(db)) return [];
   const match = ftsAnyWord(query);
-  const scope = allowedPaths === undefined ? '' : allowedPaths.length ? ` AND rowid IN (SELECT c.id FROM kb_chunks c JOIN kb_files f ON f.id=c.file_id WHERE f.path IN (${allowedPaths.map(() => '?').join(',')}))` : ' AND 0';\n  const words = match ? (db.prepare(`SELECT rowid AS id FROM kb_fts WHERE kb_fts MATCH ?${scope} ORDER BY bm25(kb_fts) LIMIT ?`).all(match, ...(allowedPaths?.length ? allowedPaths : []), limit) as { id: number }[]).map((r) => Number(r.id)) : [];
+  const scope = allowedPaths === undefined ? '' : allowedPaths.length ? ` AND rowid IN (SELECT c.id FROM kb_chunks c JOIN kb_files f ON f.id=c.file_id WHERE f.path IN (${allowedPaths.map(() => '?').join(',')}))` : ' AND 0';
+  const words = match ? (db.prepare(`SELECT rowid AS id FROM kb_fts WHERE kb_fts MATCH ?${scope} ORDER BY bm25(kb_fts) LIMIT ?`).all(match, ...(allowedPaths?.length ? allowedPaths : []), limit) as { id: number }[]).map((r) => Number(r.id)) : [];
   let meaning: number[] = [];
   const model = getSettings(db).embeddingModel;
   if (client?.embed && model && query.trim()) {
@@ -171,7 +172,9 @@ export const knowledgeTools: ToolDef[] = [
       if (!getSettings(ctx.db).knowledgeDir) return "Aucune base de connaissances : l'utilisatrice peut choisir un dossier dans Réglages → Base de connaissances.";
       try { await indexKnowledge(ctx.db, ctx.client); } // picks up files added or changed since the last run
       catch (e) { console.warn('Indexation de la base de connaissances :', e instanceof Error ? e.message : e); }
-      const conv = ctx.db.prepare('SELECT project_id FROM conversations WHERE id=?').get(ctx.conversationId) as {project_id:string|null}|undefined;\n      const allowedPaths = conv?.project_id ? (ctx.db.prepare('SELECT f.path FROM project_documents d JOIN kb_files f ON f.id=d.file_id WHERE d.project_id=?').all(conv.project_id) as {path:string}[]).map(x=>x.path) : undefined;\n      const hits = await searchKnowledge(ctx.db, ctx.client, query, 6, allowedPaths);
+      const conv = ctx.db.prepare('SELECT project_id FROM conversations WHERE id=?').get(ctx.conversationId) as {project_id:string|null}|undefined;
+      const allowedPaths = conv?.project_id ? (ctx.db.prepare('SELECT f.path FROM project_documents d JOIN kb_files f ON f.id=d.file_id WHERE d.project_id=?').all(conv.project_id) as {path:string}[]).map(x=>x.path) : undefined;
+      const hits = await searchKnowledge(ctx.db, ctx.client, query, 6, allowedPaths);
       if (!hits.length) return 'Aucun passage trouvé dans la base de connaissances.';
       // Repeated in the result: small models follow what they read last better than the tool description.
       return hits.map((h, i) => `[${i + 1}] ${h.path} (passage ${h.ord + 1})\n${h.text}`).join('\n\n---\n\n')

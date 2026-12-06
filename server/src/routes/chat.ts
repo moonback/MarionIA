@@ -5,7 +5,8 @@ import { addMessage, getConversation, getMessages, truncateAtUserMessage } from 
 import { memoryContext } from '../tools/memory.ts';
 import { mentionedDocs } from '../knowledgeRefs.ts';
 import { clearVariants, stashAnswer } from '../variants.ts';
-import { getPersona } from '../personas.ts';\nimport { getProject, projectDocumentPaths } from '../projects.ts';
+import { getPersona } from '../personas.ts';
+import { getProject, projectDocumentPaths } from '../projects.ts';
 import { generateTitle, refreshSummary, textOf, toolsFor } from '../chatTurn.ts';
 import { monthlyCapReached } from '../budget.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
@@ -58,7 +59,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (model && model !== conv.model) db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(model, id);
     if (!regenerate) { clearVariants(db, id); addMessage(db, { conversationId: id, role: 'user', content: content as string | ContentPart[] }); }
 
-    const persona = conv.personaId === null ? null : getPersona(db, conv.personaId);\n    const project = conv.projectId ? getProject(db, conv.projectId) : null;\n    if (conv.projectId && !project) return reply.code(409).send({ error: 'Projet associé introuvable.' });\n    if (project?.archived) return reply.code(409).send({ error: 'Projet archivé : réactive-le avant de poursuivre.' });\n    const projectTools = project ? toolsFor(mcp, persona, !!browser).filter((t) => project.allowedTools.includes(t.name) && !t.name.startsWith('memory') && !['remember','forget','file_propose'].includes(t.name) && !t.name.startsWith('file_')) : toolsFor(mcp, persona, !!browser);\n    const projectDocs = project ? projectDocumentPaths(db, project.id) : undefined;
+    const persona = conv.personaId === null ? null : getPersona(db, conv.personaId);
+    const project = conv.projectId ? getProject(db, conv.projectId) : null;\n    if (conv.projectId && !project) return reply.code(409).send({ error: 'Projet associé introuvable.' });\n    if (project?.archived) return reply.code(409).send({ error: 'Projet archivé : réactive-le avant de poursuivre.' });\n    const projectTools = project ? toolsFor(mcp, persona, !!browser).filter((t) => project.allowedTools.includes(t.name) && !t.name.startsWith('memory') && !['remember','forget','file_propose'].includes(t.name) && !t.name.startsWith('file_')) : toolsFor(mcp, persona, !!browser);\n    const projectDocs = project ? projectDocumentPaths(db, project.id) : undefined;
     const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
     const userText = textOf(asked);
 
@@ -73,7 +75,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       const reason = await runAgent({
         db, client, conversationId: id, model: model ?? project?.model ?? conv.model, tools: projectTools, persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser },
-        extra: [project?.instructions ? `Consignes du projet « ${project.name} » :\\n${project.instructions}` : '', project ? '' : await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText, projectDocs)],
+        extra: [project?.instructions ? `Consignes du projet « ${project.name} » :\n${project.instructions}` : '', project ? '' : await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText, projectDocs)],
         onEvent: send, signal: ac.signal,
         approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
           if (ac.signal.aborted) return resolve(false);

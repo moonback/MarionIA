@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ToolDef } from '../types.ts';\nimport { logProjectEvent } from '../projects.ts';
+import type { ToolDef } from '../types.ts';
+import { logProjectEvent } from '../projects.ts';
 
 export type Task = { id: number; title: string; notes: string; dueAt: string | null; done: boolean; createdAt: string; doneAt: string | null; projectId: string | null };
 
@@ -14,8 +15,9 @@ export function addTask(db: DatabaseSync, t: { title: string; notes?: string; du
   return toTask(db.prepare('SELECT * FROM tasks WHERE id = ?').get(Number(r.lastInsertRowid)));
 }
 
-export function listTasks(db: DatabaseSync, opts: { includeDone?: boolean } = {}): Task[] {
-  const where = opts.includeDone ? '' : 'WHERE done = 0';
+export function listTasks(db: DatabaseSync, opts: { includeDone?: boolean; projectId?: string } = {}): Task[] {
+  const clauses = [opts.includeDone ? '' : 'done = 0', opts.projectId ? 'project_id = ?' : ''].filter(Boolean);
+  const where = clauses.length ? 'WHERE ' + clauses.join(' AND ') : '';
   // Undone first, then by due date (no due date last), then by id.
   return db.prepare(`SELECT * FROM tasks ${where} ORDER BY done, due_at IS NULL, due_at, id`).all(...(opts.projectId ? [opts.projectId] : [])).map(toTask);
 }
@@ -50,8 +52,10 @@ export const taskTools: ToolDef[] = [
     async run(args, ctx) {
       const title = String(args?.title ?? '').trim();
       if (!title) throw new Error('title est requis');
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;\n      const t = addTask(ctx.db, { title, notes: args.notes ? String(args.notes) : '', dueAt: args.dueAt ? String(args.dueAt) : null, projectId: project?.project_id ?? null });
-      if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_created',summary:`Tâche créée : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());\n      return change('added', t);
+      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const t = addTask(ctx.db, { title, notes: args.notes ? String(args.notes) : '', dueAt: args.dueAt ? String(args.dueAt) : null, projectId: project?.project_id ?? null });
+      if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_created',summary:`Tâche créée : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());
+      return change('added', t);
     },
   },
   {
@@ -63,7 +67,10 @@ export const taskTools: ToolDef[] = [
       required: ['id'],
     },
     async run(args, ctx) {
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;\n      const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;\n      if (project?.project_id && current?.project_id !== project.project_id) throw new Error('Cette tâche ne fait pas partie du projet courant.');\n      const p: { title?: string; notes?: string; dueAt?: string | null } = {};
+      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;
+      if (project?.project_id && current?.project_id !== project.project_id) throw new Error('Cette tâche ne fait pas partie du projet courant.');
+      const p: { title?: string; notes?: string; dueAt?: string | null } = {};
       if (args?.title !== undefined) {
         p.title = String(args.title).trim();
         if (!p.title) throw new Error('title ne doit pas être vide');
@@ -73,7 +80,8 @@ export const taskTools: ToolDef[] = [
       if (!Object.keys(p).length) throw new Error('rien à modifier : donne title, notes ou dueAt');
       const t = updateTask(ctx.db, Number(args?.id), p);
       if (!t) throw new Error('Tâche introuvable');
-      if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_updated',summary:`Tâche mise à jour : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());\n      return change('updated', t);
+      if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_updated',summary:`Tâche mise à jour : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());
+      return change('updated', t);
     },
   },
   {
@@ -81,7 +89,8 @@ export const taskTools: ToolDef[] = [
     description: 'Liste les tâches (les non faites par défaut).',
     parameters: { type: 'object', properties: { includeDone: { type: 'boolean' } } },
     async run(args, ctx) {
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;\n      const ts = listTasks(ctx.db, { includeDone: !!args?.includeDone, ...(project?.project_id ? { projectId: project.project_id } : {}) });
+      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const ts = listTasks(ctx.db, { includeDone: !!args?.includeDone, ...(project?.project_id ? { projectId: project.project_id } : {}) });
       return ts.length ? ts.map((t) => `[${t.id}] ${t.done ? '(faite) ' : ''}${t.title}${t.dueAt ? ` — échéance ${t.dueAt}` : ''}`).join('\n') : 'Aucune tâche.';
     },
   },
@@ -90,9 +99,13 @@ export const taskTools: ToolDef[] = [
     description: 'Marque une tâche comme faite.',
     parameters: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'] },
     async run(args, ctx) {
-      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;\n      const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;\n      if (project?.project_id && current?.project_id !== project.project_id) throw new Error('Cette tâche ne fait pas partie du projet courant.');\n      const t = updateTask(ctx.db, Number(args?.id), { done: true });
+      const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
+      const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;
+      if (project?.project_id && current?.project_id !== project.project_id) throw new Error('Cette tâche ne fait pas partie du projet courant.');
+      const t = updateTask(ctx.db, Number(args?.id), { done: true });
       if (!t) throw new Error('Tâche introuvable');
-      if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_completed',summary:`Tâche terminée : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());\n      return change('completed', t);
+      if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_completed',summary:`Tâche terminée : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());
+      return change('completed', t);
     },
   },
 ];
