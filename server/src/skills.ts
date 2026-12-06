@@ -168,7 +168,8 @@ export async function listSkills(workspaceDir: string): Promise<SkillInfo[]> {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 export async function readSkillResource(workspaceDir: string, name: string, relative: string): Promise<string> {
-  const { root } = await getSkill(workspaceDir, name);
+  const { root, info } = await getSkill(workspaceDir, name);
+  if (!info.enabled) throw new Error('Ce skill est désactivé.');
   const real = await resolveNoSymlinks(root, resourceSegments(relative));
   const stat = await fs.stat(real);
   if (!stat.isFile() || stat.size > MAX_RESOURCE_FILE) throw new Error('Ressource absente, non textuelle ou supérieure à 200 Ko.');
