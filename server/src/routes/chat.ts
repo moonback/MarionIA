@@ -6,7 +6,7 @@ import { memoryContext } from '../tools/memory.ts';
 import { mentionedDocs } from '../knowledgeRefs.ts';
 import { clearVariants, stashAnswer } from '../variants.ts';
 import { getPersona } from '../personas.ts';
-import { getProject, projectDocumentPaths } from '../projects.ts';
+import { getProject, listProjects, projectDocumentPaths } from '../projects.ts';
 import { generateTitle, refreshSummary, textOf, toolsFor } from '../chatTurn.ts';
 import { monthlyCapReached } from '../budget.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
@@ -67,6 +67,26 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const projectDocs = project ? projectDocumentPaths(db, project.id) : undefined;
     const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
     const userText = textOf(asked);
+    // A #Project name mention explicitly adds that project's reference context to this turn.
+    const referencedProjects = listProjects(db).filter((p) => p.id !== conv.projectId && new RegExp(
+      \`(?:^|\\s)#\${p.name.replace(/[.*+?^\${}()|[\]\\]/g, '\\    const userText = textOf(asked);
+')}(?=$|\\s|[.,!?;:])\`, 'iu',
+    ).test(userText));
+    const referencedProjectContext = referencedProjects.map((p) => {
+      const tasks = db.prepare('SELECT title,done,notes FROM tasks WHERE project_id=? ORDER BY done,due_at IS NULL,due_at,id LIMIT 30').all(p.id) as {title:string;done:number;notes:string}[];
+      const decisions = db.prepare("SELECT title,description,status FROM project_decisions WHERE project_id=? ORDER BY updated_at DESC,id DESC LIMIT 30").all(p.id) as {title:string;description:string;status:string}[];
+      const requirements = db.prepare("SELECT title,description,priority,status,evidence FROM project_requirements WHERE project_id=? ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,id LIMIT 30").all(p.id) as {title:string;description:string;priority:string;status:string;evidence:string}[];
+      const documents = projectDocumentPaths(db,p.id);
+      return [
+        \`Projet invoqué : \${p.name}\`,
+        p.description ? \`Description : \${p.description}\` : '',
+        p.instructions ? \`Consignes : \${p.instructions}\` : '',
+        tasks.length ? \`Tâches :\\n\${tasks.map(t => \`- [\${t.done ? 'terminée' : 'à faire'}] \${t.title}\${t.notes ? \` — \${t.notes}\` : ''}\`).join('\\n')}\` : '',
+        decisions.length ? \`Décisions :\\n\${decisions.map(d => \`- [\${d.status}] \${d.title}\${d.description ? \` — \${d.description}\` : ''}\`).join('\\n')}\` : '',
+        requirements.length ? \`Exigences :\\n\${requirements.map(r => \`- [\${r.priority}/\${r.status}] \${r.title}\${r.description ? \` — \${r.description}\` : ''}\${r.evidence ? \` (preuve : \${r.evidence})\` : ''}\`).join('\\n')}\` : '',
+        documents.length ? \`Documents associés : \${documents.join(', ')}\` : '',
+      ].filter(Boolean).join('\\n');
+    }).join('\\n\\n');
 
     reply.hijack();
     const raw = reply.raw;
@@ -79,7 +99,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       const reason = await runAgent({
         db, client, conversationId: id, model: model ?? project?.model ?? conv.model, tools: projectTools, persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser },
-        extra: [project?.instructions ? `Consignes du projet « ${project.name} » :\n${project.instructions}` : '', project ? '' : await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText, projectDocs)],
+        extra: [project?.instructions ? `Consignes du projet « ${project.name} » :\n${project.instructions}` : '', referencedProjectContext, project ? '' : await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText, projectDocs)],
         onEvent: send, signal: ac.signal,
         approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
           if (ac.signal.aborted) return resolve(false);
