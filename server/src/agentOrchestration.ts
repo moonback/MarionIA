@@ -159,6 +159,7 @@ function makePlan(team: AgentTeam, task: string, rounds: number) {
     steps: team.members.map((m, index) => ({ order: index + 1, memberId: m.id, agent: m.name, role: m.role,
       model: m.model ?? 'defaultModel', tools: m.tools, inputContractId: m.inputContractId, outputContractId: m.outputContractId })),
     arbitration: rounds > 1 ? { rounds, policy: 'arguments, counterarguments, points of agreement and unresolved disagreement' } : null,
+    teamSnapshot: team,
     effects: 'Aucune action externe n’est lancée pendant la simulation. Les outils proposés sont limités à la liste autonome autorisée et seront appelés uniquement pendant l’exécution confirmée.' };
 }
 const hashPlan = (plan: unknown) => createHash('sha256').update(JSON.stringify(plan)).digest('hex');
@@ -196,7 +197,8 @@ export function cancelRun(db: DatabaseSync, runId: string): AgentRun | null {
 
 async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string }, run: AgentRun): Promise<void> {
   const { db, client, bus, workspaceDir } = deps;
-  const team = getTeam(db, run.teamId); if (!team) throw new Error('Équipe supprimée.');
+  const snapshot = (run.plan as any)?.teamSnapshot as AgentTeam | undefined;
+  const team = snapshot ?? getTeam(db, run.teamId); if (!team) throw new Error('Équipe supprimée.');
   const safeTools = buildToolset('autonomous');
   const outputs: { member: AgentMember; conversationId: string; output: string; critiques: string[] }[] = [];
   const memberInsert = db.prepare('INSERT INTO agent_run_members (run_id,member_id,member_name,role,conversation_id) VALUES (?,?,?,?,?)');
