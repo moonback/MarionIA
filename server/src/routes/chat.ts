@@ -68,9 +68,18 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const asked = regenerate ? getMessages(db, id).findLast((m) => m.role === 'user')!.content : content as string | ContentPart[];
     const userText = textOf(asked);
     // A #Project name mention explicitly adds that project's reference context to this turn.
-    const referencedProjects = listProjects(db).filter((p) => p.id !== conv.projectId && new RegExp(
-      '(^|\\s)#' + p.name.replace(/[|\\{}()[\]^$+*?.-]/g, '\\$&') + '(?=$|\\s|[.,!?;:])', 'iu',
-    ).test(userText));
+    const lowerUserText = userText.toLocaleLowerCase('fr');
+    const referencedProjects = listProjects(db).filter((p) => {
+      if (p.id === conv.projectId) return false;
+      const marker = '#' + p.name.toLocaleLowerCase('fr');
+      let at = lowerUserText.indexOf(marker);
+      while (at >= 0) {
+        const end = at + marker.length;
+        if ((at === 0 || /\s/.test(userText[at - 1])) && (end === userText.length || /[\s.,!?;:]/.test(userText[end]))) return true;
+        at = lowerUserText.indexOf(marker, end);
+      }
+      return false;
+    });
     const referencedProjectContext = referencedProjects.map((p) => {
       const tasks = db.prepare('SELECT title,done,notes FROM tasks WHERE project_id=? ORDER BY done,due_at IS NULL,due_at,id LIMIT 30').all(p.id) as {title:string;done:number;notes:string}[];
       const decisions = db.prepare("SELECT title,description,status FROM project_decisions WHERE project_id=? ORDER BY updated_at DESC,id DESC LIMIT 30").all(p.id) as {title:string;description:string;status:string}[];
