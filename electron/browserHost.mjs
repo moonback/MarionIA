@@ -141,7 +141,7 @@ export class ElectronBrowserHost {
     this.documentVersions.set(tabId, version);
     const expression = "(() => {"
       + "const limit = (s,n=240) => String(s||'').replace(/\\s+/g,' ').trim().slice(0,n);"
-      + "const idFor = el => { const id='m'+${version}+'-'+Math.random().toString(36).slice(2,9); el.setAttribute('data-marion-agent-id',id); return id; };"
+      + "const idFor = el => { const id='m'+" + version + "+'-'+Math.random().toString(36).slice(2,9); el.setAttribute('data-marion-agent-id',id); return id; }; "
       + "const sensitive = el => /password|one-time-code|cc-|card|cvv|cvc|token|secret|auth/i.test([el.type,el.name,el.autocomplete,el.getAttribute('aria-label'),el.placeholder].filter(Boolean).join(' '));"
       + "const text=limit(document.body?.innerText||'',12000);"
       + "const headings=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0,40).map(el=>({level:Number(el.tagName.slice(1)),text:limit(el.innerText)})).filter(x=>x.text);"
