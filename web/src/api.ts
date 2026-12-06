@@ -34,8 +34,8 @@ export const send = (method: string, body?: unknown) => ({
 
 export const listConversations = (kind?: 'chat' | 'job', archived = false) =>
   fetch('/api/conversations?' + new URLSearchParams({ ...(kind ? { kind } : {}), ...(archived ? { archived: '1' } : {}) })).then((r) => json<Conversation[]>(r));
-export const createConversation = (model?: string) =>
-  fetch('/api/conversations', send('POST', model ? { model } : {})).then((r) => json<Conversation>(r));
+export const createConversation = (model?: string, projectId?: string) =>
+  fetch('/api/conversations', send('POST', { ...(model ? { model } : {}), ...(projectId ? { projectId } : {}) })).then((r) => json<Conversation>(r));
 export const getConversation = (id: string) =>
   fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[]; variants: Variants }>(r));
 export const showVariant = (id: string, n: number) =>
