@@ -101,7 +101,7 @@ export const taskTools: ToolDef[] = [
     async run(args, ctx) {
       const project = ctx.db.prepare('SELECT project_id FROM conversations WHERE id = ?').get(ctx.conversationId) as { project_id: string | null } | undefined;
       const current = ctx.db.prepare('SELECT project_id FROM tasks WHERE id = ?').get(Number(args?.id)) as { project_id: string | null } | undefined;
-      if (project?.project_id && current?.project_id !== project.project_id) throw new Error('Cette tâche ne fait pas partie du projet courant.');
+      if ((current?.project_id ?? null) !== (project?.project_id ?? null)) throw new Error('Cette tâche ne fait pas partie du périmètre de la conversation.');
       const t = updateTask(ctx.db, Number(args?.id), { done: true });
       if (!t) throw new Error('Tâche introuvable');
       if (t.projectId) logProjectEvent(ctx.db,{projectId:t.projectId,kind:'task_completed',summary:`Tâche terminée : ${t.title}.`,entityType:'task',entityId:String(t.id)},ctx.now());
