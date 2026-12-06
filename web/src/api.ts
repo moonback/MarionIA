@@ -18,6 +18,7 @@ import type { TelegramChat } from '../../server/src/types.ts';
 import type { Dashboard } from '../../server/src/routes/dashboard.ts';
 import type { ActivityRow } from '../../server/src/activity.ts';
 import type { UpdateInfo } from '../../server/src/update.ts';
+import type { SkillFileEntry, SkillInfo } from '../../server/src/skills.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -155,3 +156,19 @@ export const cancelTelegramPairing = () => fetch('/api/telegram/pairing', send('
 export const removeTelegramChat = (chatId: number) => fetch(`/api/telegram/chats/${chatId}`, send('DELETE')).then((r) => json<void>(r));
 export const setTelegramChatNotify = (chatId: number, notify: boolean) =>
   fetch(`/api/telegram/chats/${chatId}`, send('PATCH', { notify })).then((r) => json<TelegramChat>(r));
+
+export const listSkills = () => fetch('/api/skills').then((r) => json<SkillInfo[]>(r));
+export const getSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}`).then((r) => json<SkillInfo & { instructions: string }>(r));
+export const setSkillEnabled = (name: string, enabled: boolean) => fetch(`/api/skills/${encodeURIComponent(name)}/${enabled ? 'enable' : 'disable'}`, send('POST')).then((r) => json<{ enabled: boolean }>(r));
+export const validateSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}/validate`, send('POST')).then((r) => json<{ valid: boolean; errors: string[]; metadata?: SkillInfo['metadata'] }>(r));
+
+export const createSkill = (input: { name: string; description: string; instructions: string }) => fetch('/api/skills', send('POST', input)).then((r) => json<{ skill: SkillInfo }>(r));
+export const updateSkill = (name: string, input: { description: string; instructions: string; metadata?: { license?: string | null; compatibility?: string | null; allowedTools?: string[] | string | null; argumentHint?: string | null; userInvocable?: boolean; disableModelInvocation?: boolean; paths?: string[] | null } }) => fetch(`/api/skills/${encodeURIComponent(name)}`, send('PUT', input)).then((r) => json<{ skill: SkillInfo }>(r));
+export const listSkillFiles = (name: string, directory = '') => fetch(`/api/skills/${encodeURIComponent(name)}/files?${new URLSearchParams({ directory })}`).then((r) => json<SkillFileEntry[]>(r));
+export const getSkillFile = (name: string, file: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file?${new URLSearchParams({ path: file })}`).then((r) => json<{ path: string; content: string }>(r));
+export const saveSkillFile = (name: string, file: string, content: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file`, send('PUT', { path: file, content })).then((r) => json<{ saved: boolean }>(r));
+export const deleteSkillFile = (name: string, file: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file?${new URLSearchParams({ path: file })}`, send('DELETE')).then((r) => json<void>(r));
+export const importSkill = (url: string) => fetch('/api/skills/import', send('POST', { url })).then((r) => json<{ skill: SkillInfo; files: number; source: string }>(r));
+export const importSkillZip = (file: File) => fetch('/api/skills/import-zip', { method: 'POST', headers: { 'content-type': 'application/zip' }, body: file }).then((r) => json<{ skill: SkillInfo; files: number; source: string }>(r));
+
+export const removeSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}`, send('DELETE')).then((r) => json<void>(r));
