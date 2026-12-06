@@ -460,8 +460,8 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 /* Messages */
 .messages { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 20px 24px; scroll-behavior: smooth; overflow-anchor: auto; }
 .messages > * { width: 100%; max-width: var(--chat-w); margin-left: auto; margin-right: auto; }
-.view-chat:has(.messages.is-empty) { justify-content: center; }
-.messages.is-empty { flex: 0 0 auto; overflow: visible; padding-bottom: 8px; }
+.view-chat:has(.messages.is-empty) { justify-content: flex-end; }
+.messages.is-empty { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; overflow: visible; padding-bottom: 8px; }
 .messages > .chat-empty { text-align: center; padding: 0 8px 14px; margin: 0 auto; }
 .chat-empty .empty-logo { display: inline-block; margin-bottom: 18px; animation: pop-in .5s var(--ease-out), float 5s ease-in-out .5s infinite; }
 .chat-empty .empty-logo .logo-mark { border-radius: 14px; box-shadow: 0 12px 32px -12px var(--accent); }

@@ -36,6 +36,8 @@ app.whenReady().then(async () => {
   ].join('\n'), 'utf8');
   console.log(`[MarionIA] Gemini Live diagnostic log: ${diagnosticLogPath}`);
 
+  // Packagé, le code vit dans app.asar (lecture seule) : .env, data et workspace vont dans userData (%APPDATA%\Marion).
+  if (app.isPackaged) process.env.MARION_ROOT ??= app.getPath('userData');
   const { loadConfig } = await import('../server/src/config.ts');
   const cfg = loadConfig();
   if (!cfg.apiKey) {
