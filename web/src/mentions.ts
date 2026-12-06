@@ -13,7 +13,7 @@ export function filterFiles(files: string[], query: string): string[] {
 
 /** Le "#query" situé au curseur, utilisé pour invoquer un projet dans un message. */
 export function projectMentionAt(text: string, caret: number): { start: number; query: string } | null {
-  const m = /(^|\\s)#([^#\\n]*)$/.exec(text.slice(0, caret));
+  const m = /(^|\s)#([^#\n]*)$/.exec(text.slice(0, caret));
   if (!m || m[2].endsWith(' ')) return null;
   return { start: caret - m[2].length - 1, query: m[2] };
 }
