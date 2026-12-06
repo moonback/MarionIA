@@ -13,7 +13,7 @@ let diagnosticLogPath = null;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.on(''window-all-closed'', () => app.quit());
+app.on('window-all-closed', () => app.quit());
 app.on('before-quit', (event) => {
   if (!serverApp || quitting) return;
   event.preventDefault();
