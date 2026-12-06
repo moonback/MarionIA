@@ -82,7 +82,15 @@ export function JobLine({ change }: { change: JobChange }) {
   );
 }
 
-export function ToolCard({ run, onDecide }: { run: ToolRun; onDecide?(approved: boolean): Promise<unknown> }) {
+export function openedBrowserTab(run: ToolRun): { id: string; url: string; title: string } | null {
+  if (run.name !== 'browser_open' || run.status !== 'done' || !run.result) return null;
+  try {
+    const tab = JSON.parse(run.result)?.tab;
+    return typeof tab?.id === 'string' ? { id: tab.id, url: String(tab.url ?? ''), title: String(tab.title ?? '') } : null;
+  } catch { return null; }
+}
+
+export function ToolCard({ run, onDecide, onOpenBrowser }: { run: ToolRun; onDecide?(approved: boolean): Promise<unknown>; onOpenBrowser?(tabId: string): void }) {
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState('');
   const waiting = run.awaiting && run.status === 'running';
@@ -93,6 +101,7 @@ export function ToolCard({ run, onDecide }: { run: ToolRun; onDecide?(approved: 
   const refused = !!run.result?.startsWith('Refusé par l'); // also for reloaded runs, which only keep the result text
   const status = waiting ? 'à valider' : refused ? 'refusé' : run.status === 'error' && run.result === 'interrompu' ? 'interrompu' : STATUS[run.status];
   const image = generatedImageUrl(run);
+  const openedTab = openedBrowserTab(run);
   const doc = createdDocument(run);
   const prompt = String((run.args as { prompt?: unknown } | null)?.prompt ?? 'Image générée');
   return (
@@ -115,6 +124,12 @@ export function ToolCard({ run, onDecide }: { run: ToolRun; onDecide?(approved: 
           )}
         </div>
       </details>
+      {openedTab && onOpenBrowser && (
+        <div className="browser-open-card">
+          <span>{openedTab.title || openedTab.url || 'Page ouverte par Marion'}</span>
+          <button type="button" className="secondary" onClick={() => onOpenBrowser(openedTab.id)}>Ouvrir dans le navigateur</button>
+        </div>
+      )}
       {image && <img className="generated-image" src={image} alt={prompt} />}
       {doc && (
         <div className="doc-card">
