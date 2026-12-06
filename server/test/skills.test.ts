@@ -142,10 +142,12 @@ test('updates a Skill and manages text resources through the API', async () => {
   const db = openDb(':memory:');
   const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: workspace });
   try {
-    const updated = await app.inject({ method: 'PUT', url: '/api/skills/review-code', payload: { description: 'Description modifiée.', instructions: '# Nouvelle consigne' } });
+    const updated = await app.inject({ method: 'PUT', url: '/api/skills/review-code', payload: { description: 'Description modifiée.', instructions: '# Nouvelle consigne', metadata: { license: 'MIT', compatibility: 'MarionIA', allowedTools: ['file_read', 'file_propose'], argumentHint: '[fichier]', userInvocable: false, disableModelInvocation: true, paths: ['src/**/*.ts'] } } });
     expect(updated.statusCode).toBe(200);
     expect((await getSkill(workspace, 'review-code')).body).toBe('# Nouvelle consigne');
     expect((await getSkill(workspace, 'review-code')).info.description).toBe('Description modifiée.');
+    expect((await getSkill(workspace, 'review-code')).info.metadata).toMatchObject({ license: 'MIT', compatibility: 'MarionIA', 'allowed-tools': ['file_read', 'file_propose'], 'argument-hint': '[fichier]', 'user-invocable': false, 'disable-model-invocation': true, paths: ['src/**/*.ts'], metadata: { author: 'Marion', version: '1.0' } });
+    expect((await app.inject({ method: 'POST', url: '/api/skills/review-code/validate' })).json()).toMatchObject({ valid: true, errors: [] });
     const saved = await app.inject({ method: 'PUT', url: '/api/skills/review-code/file', payload: { path: 'references/extra.md', content: 'Contenu ajouté' } });
     expect(saved.statusCode).toBe(200);
     expect((await app.inject('/api/skills/review-code/files')).json()).toEqual(expect.arrayContaining([expect.objectContaining({ path: 'references/extra.md' })]));
