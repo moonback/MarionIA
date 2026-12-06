@@ -67,7 +67,7 @@ export function validateSkill(metadata: SkillMetadata, directoryName: string): s
   else if (metadata.name !== directoryName) errors.push(`name « ${metadata.name} » doit correspondre au dossier « ${directoryName} ».`);
   if (typeof metadata.description !== 'string' || !metadata.description.trim() || metadata.description.length > 1024) errors.push('description doit contenir 1 à 1024 caractères.');
   if (metadata.compatibility !== undefined && (typeof metadata.compatibility !== 'string' || metadata.compatibility.length > 500)) errors.push('compatibility ne peut pas dépasser 500 caractères.');
-  if (metadata.metadata !== undefined && (!metadata.metadata || typeof metadata.metadata !== 'object' || Array.isArray(metadata.metadata))) errors.push('metadata doit être une map de chaînes.');
+  if (metadata.metadata !== undefined && (!metadata.metadata || typeof metadata.metadata !== 'object' || Array.isArray(metadata.metadata) || Object.values(metadata.metadata).some((value) => typeof value !== 'string'))) errors.push('metadata doit être une map de chaînes.');
   if (metadata['allowed-tools'] !== undefined && !(typeof metadata['allowed-tools'] === 'string' || (Array.isArray(metadata['allowed-tools']) && metadata['allowed-tools'].every((x) => typeof x === 'string')))) errors.push('allowed-tools doit être une chaîne ou une liste de chaînes.');
   for (const key of ['disable-model-invocation', 'user-invocable'] as const) if (metadata[key] !== undefined && typeof metadata[key] !== 'boolean') errors.push(`${key} doit être booléen.`);
   return errors;
