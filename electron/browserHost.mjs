@@ -165,7 +165,7 @@ export class ElectronBrowserHost {
       return { ok: true, message: 'Défilement effectué.' };
     }
     const elementId = String(action.elementId || '');
-    if (!/^m\\d+-[a-z0-9]+$/.test(elementId)) throw new Error('Identifiant DOM invalide.');
+    if (!/^m[0-9]+-[a-z0-9]+$/.test(elementId)) throw new Error('Identifiant DOM invalide.');
     const encodedId = JSON.stringify(elementId);
     if (action.kind === 'click') {
       const ok = await this.evaluate(tabId, "(() => {const el=[...document.querySelectorAll('[data-marion-agent-id]')].find(x=>x.getAttribute('data-marion-agent-id')===" + encodedId + ");if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return false;el.click();return true;})()");
