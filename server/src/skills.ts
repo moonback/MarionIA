@@ -98,6 +98,7 @@ export async function getSkill(workspaceDir: string, name: string): Promise<{ in
   return { info: { name, description: parsed.metadata.description, enabled: !(await fs.access(path.join(realDir, '.disabled')).then(() => true).catch(() => false)), directory: name, metadata: parsed.metadata, warnings }, root: realDir, body: parsed.body };
 }
 export async function listSkills(workspaceDir: string): Promise<SkillInfo[]> {
+  if (!workspaceDir) return [];
   const root = await skillsRoot(workspaceDir), entries = await fs.readdir(root, { withFileTypes: true }), out: SkillInfo[] = [];
   for (const entry of entries) {
     if (!entry.isDirectory() || !NAME.test(entry.name)) continue;
