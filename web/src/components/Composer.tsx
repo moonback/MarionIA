@@ -59,10 +59,11 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
   const mentionOpen = !menuOpen && mention !== null && !mentionDismissed;
   const mentionMatches = mentionOpen && mention ? filterFiles(kbFiles, mention.query) : [];
   const projectMention = !menuOpen && !mentionOpen ? projectMentionAt(text, caret) : null;
-  const projectMentionOpen = projectMention !== null && !mentionDismissed;
+  const projectQueryActive = projectMention !== null && !mentionDismissed;
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const projectMatches = projectMentionOpen && projectMention ? filterProjects(projects, projectMention.query) : [];
-  useEffect(() => { if (projectMentionOpen) api.listProjects().then(setProjects).catch(() => {}); }, [projectMentionOpen]);
+  const projectMatches = projectQueryActive && projectMention ? filterProjects(projects, projectMention.query) : [];
+  const projectMentionOpen = projectQueryActive && projectMatches.length > 0;
+  useEffect(() => { if (projectQueryActive) api.listProjects().then(setProjects).catch(() => {}); }, [projectQueryActive]);
   useEffect(() => { if (mentionOpen) api.listKnowledgeFiles().then(setKbFiles).catch(() => {}); }, [mentionOpen]);
   const pickProject = (p: ProjectSummary) => {
     if (!projectMention) return;
