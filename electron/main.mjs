@@ -36,6 +36,10 @@ app.whenReady().then(async () => {
   ].join('\n'), 'utf8');
   console.log(`[MarionIA] Gemini Live diagnostic log: ${diagnosticLogPath}`);
 
+  // Les fichiers modifiables ( .env, data, workspace ) doivent vivre hors de app.asar.
+  // app.getPath('userData') fournit un dossier persistant et accessible en écriture sous Windows.
+  process.env.MARION_ROOT ??= app.getPath('userData');
+
   const { loadConfig } = await import('../server/src/config.ts');
   const cfg = loadConfig();
   if (!cfg.apiKey) {
