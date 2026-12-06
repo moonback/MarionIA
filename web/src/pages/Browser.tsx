@@ -47,8 +47,9 @@ export function BrowserPage() {
     const observer = new ResizeObserver(update);
     observer.observe(element);
     window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
     update();
-    return () => { observer.disconnect(); window.removeEventListener('resize', update); };
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); window.removeEventListener('scroll', update, true); };
   }, [state !== null]);
 
   useEffect(() => {
