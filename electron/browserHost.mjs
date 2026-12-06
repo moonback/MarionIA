@@ -10,6 +10,7 @@ export class ElectronBrowserHost {
     this.activeTabId = null;
     this.onTabUpdated = () => {};
     this.bounds = null;
+    this.documentVersions = new Map();
     this.disposed = false;
   }
 
@@ -127,6 +128,64 @@ export class ElectronBrowserHost {
     return this.waitForNavigation(tabId, () => wc.reload(), signal);
   }
 
+
+  async evaluate(tabId, expression) {
+    const wc = this.getView(tabId).webContents;
+    const response = await wc.debugger.sendCommand('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
+    if (response.exceptionDetails) throw new Error('Échec de lecture ou action DOM.');
+    return response.result?.value;
+  }
+
+  async snapshot(tabId) {
+    const version = (this.documentVersions.get(tabId) ?? 0) + 1;
+    this.documentVersions.set(tabId, version);
+    const expression = "(() => {"
+      + "const limit = (s,n=240) => String(s||'').replace(/\\s+/g,' ').trim().slice(0,n);"
+      + "const idFor = el => { const id='m'+${version}+'-'+Math.random().toString(36).slice(2,9); el.setAttribute('data-marion-agent-id',id); return id; };"
+      + "const sensitive = el => /password|one-time-code|cc-|card|cvv|cvc|token|secret|auth/i.test([el.type,el.name,el.autocomplete,el.getAttribute('aria-label'),el.placeholder].filter(Boolean).join(' '));"
+      + "const text=limit(document.body?.innerText||'',12000);"
+      + "const headings=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0,40).map(el=>({level:Number(el.tagName.slice(1)),text:limit(el.innerText)})).filter(x=>x.text);"
+      + "const links=[...document.querySelectorAll('a[href]')].slice(0,60).map(el=>({elementId:idFor(el),text:limit(el.innerText||el.getAttribute('aria-label')||el.title),url:el.href})).filter(x=>x.text&&/^https?:/i.test(x.url));"
+      + "const controls=[...document.querySelectorAll('button,input,textarea,select,[role=button],[role=link],[role=checkbox],[role=radio],[contenteditable=true]')].filter(el=>!sensitive(el)).slice(0,80).map(el=>{const type=el.getAttribute('type')||undefined;const name=limit(el.innerText||el.getAttribute('aria-label')||el.labels?.[0]?.innerText||el.placeholder||el.title);const value=(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement)?el.value:'';return {elementId:idFor(el),role:el.getAttribute('role')||el.tagName.toLowerCase(),name,...(type?{type}:{}),enabled:!el.disabled&&el.getAttribute('aria-disabled')!=='true',...(value&&!sensitive(el)?{valuePreview:limit(value,80)}:{})};}).filter(x=>x.name||x.role==='input'||x.role==='textarea');"
+      + "return {url:location.href,title:document.title,text,headings,links,interactiveElements:controls};"
+      + "})()";
+    const data = await this.evaluate(tabId, expression);
+    if (!data || typeof data !== 'object') throw new Error('Snapshot DOM indisponible.');
+    return { ...data, documentVersion: version };
+  }
+
+  async action(tabId, action) {
+    const current = this.documentVersions.get(tabId);
+    if (!current || action.documentVersion !== current) throw new Error('Snapshot périmé : relance browser_get_page avant cette action.');
+    const wc = this.getView(tabId).webContents;
+    if (action.kind === 'scroll') {
+      const amount = Math.max(100, Math.min(1200, Math.round(action.amount)));
+      const top = action.direction === 'down' ? amount : -amount;
+      await this.evaluate(tabId, 'window.scrollBy({top:' + top + ',behavior:"instant"})');
+      return { ok: true, message: 'Défilement effectué.' };
+    }
+    const elementId = String(action.elementId || '');
+    if (!/^m\\d+-[a-z0-9]+$/.test(elementId)) throw new Error('Identifiant DOM invalide.');
+    const encodedId = JSON.stringify(elementId);
+    if (action.kind === 'click') {
+      const ok = await this.evaluate(tabId, "(() => {const el=[...document.querySelectorAll('[data-marion-agent-id]')].find(x=>x.getAttribute('data-marion-agent-id')===" + encodedId + ");if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return false;el.click();return true;})()");
+      if (!ok) throw new Error('Élément introuvable ou désactivé ; relance un snapshot.');
+      return { ok: true, message: 'Clic déclenché.' };
+    }
+    const eligible = await this.evaluate(tabId, "(() => {const el=[...document.querySelectorAll('[data-marion-agent-id]')].find(x=>x.getAttribute('data-marion-agent-id')===" + encodedId + ");if(!el||el.disabled)return false;if(el.matches('input[type=password],input[type=email],input[type=number],input[autocomplete*=cc-],input[autocomplete*=one-time-code]'))return false;if(!el.matches('textarea,input[type=text],input[type=search],input[type=url],input[type=tel],[contenteditable=true]'))return false;el.focus();return true;})()");
+    if (!eligible) throw new Error('Champ introuvable, désactivé ou sensible/non autorisé.');
+    if (action.kind === 'type') {
+      if (typeof action.text !== 'string' || action.text.length > 4000) throw new Error('Texte invalide ou trop long.');
+      await wc.debugger.sendCommand('Input.insertText', { text: action.text });
+      return { ok: true, message: 'Texte saisi ; aucun formulaire n’a été envoyé.' };
+    }
+    const keyCodes = { Enter: 13, Escape: 27, Tab: 9, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Backspace: 8 };
+    if (!Object.hasOwn(keyCodes, action.key)) throw new Error('Touche non autorisée.');
+    await wc.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyDown', key: action.key, code: action.key, windowsVirtualKeyCode: keyCodes[action.key] });
+    await wc.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', key: action.key, code: action.key, windowsVirtualKeyCode: keyCodes[action.key] });
+    return { ok: true, message: 'Touche envoyée.' };
+  }
+
   switchTab(tabId) {
     this.activate(tabId);
   }
@@ -166,6 +225,7 @@ export class ElectronBrowserHost {
     const view = this.views.get(tabId);
     if (!view) return;
     this.views.delete(tabId);
+    this.documentVersions.delete(tabId);
     if (this.activeTabId === tabId) this.activeTabId = this.views.keys().next().value ?? null;
     if (this.window && !this.window.isDestroyed() && this.mounted.has(tabId)) {
       this.window.contentView.removeChildView(view);
