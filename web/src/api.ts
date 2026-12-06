@@ -160,6 +160,7 @@ export const setTelegramChatNotify = (chatId: number, notify: boolean) =>
 export const listSkills = () => fetch('/api/skills').then((r) => json<SkillInfo[]>(r));
 export const getSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}`).then((r) => json<SkillInfo & { instructions: string }>(r));
 export const setSkillEnabled = (name: string, enabled: boolean) => fetch(`/api/skills/${encodeURIComponent(name)}/${enabled ? 'enable' : 'disable'}`, send('POST')).then((r) => json<{ enabled: boolean }>(r));
+export const validateSkill = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}/validate`, send('POST')).then((r) => json<{ valid: boolean; errors: string[]; metadata?: SkillInfo['metadata'] }>(r));
 
 export const createSkill = (input: { name: string; description: string; instructions: string }) => fetch('/api/skills', send('POST', input)).then((r) => json<{ skill: SkillInfo }>(r));
 export const updateSkill = (name: string, input: { description: string; instructions: string; metadata?: { license?: string | null; compatibility?: string | null; allowedTools?: string[] | string | null; argumentHint?: string | null; userInvocable?: boolean; disableModelInvocation?: boolean; paths?: string[] | null } }) => fetch(`/api/skills/${encodeURIComponent(name)}`, send('PUT', input)).then((r) => json<{ skill: SkillInfo }>(r));
