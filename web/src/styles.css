@@ -813,6 +813,19 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .task-list input[type=checkbox]:checked { animation: badge-pop .3s var(--ease-out); }
 .task-create-fields { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
 
+.skill-create-form, .skill-detail { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.skill-create-form label { display: flex; flex-direction: column; gap: 7px; color: var(--soft-text); font-size: 13px; font-weight: 500; }
+.skill-create-form input, .skill-create-form textarea { width: 100%; }
+.skill-create-form textarea { min-height: 220px; resize: vertical; font-family: var(--mono); line-height: 1.55; }
+.skill-create-form > button[type=submit] { align-self: flex-start; }
+.skill-detail h2 { margin: 0; font-size: 18px; }
+.skill-metadata { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 0; }
+.skill-metadata > div { min-width: 0; padding: 9px 11px; border-radius: var(--radius-sm); background: var(--raised); }
+.skill-metadata dt { color: var(--muted); font-size: 11px; }
+.skill-metadata dd { margin: 3px 0 0; overflow-wrap: anywhere; font-size: 12px; }
+.skill-instructions { max-height: 520px; overflow: auto; margin: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--code-bg); white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.6 var(--mono); }
+
+
 /* Jobs */
 .jobs-list > li { flex-wrap: wrap; }
 .jobs-list > li > label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
