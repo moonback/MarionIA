@@ -25,7 +25,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 
 - **Privé par conception** : le serveur écoute uniquement sur `127.0.0.1`, sans authentification, et ne sort jamais de ton poste sans raison.
 - **Maîtrise des coûts** : plafond de dépense journalier, budgets mensuels (global et par modèle) avec alertes à 50 / 80 / 100 %, estimation du coût avant envoi, suivi par modèle, et vérification avant chaque appel.
-- **Contrôle des actions** : les outils sensibles attendent ton accord (Approuver / Refuser), y compris depuis Telegram.
+- **Contrôle des actions** : tu définis pour chaque outil s'il doit demander ton accord, être accepté automatiquement ou être interdit.
 - **Extensible** : serveurs MCP, outils intégrés, personas et prompts favoris.
 
 ## Fonctionnalités
@@ -44,7 +44,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 | **Accueil** | Tableau de bord : tâches du jour, prochaines exécutions, dépense du jour, suggestions. |
 | **Voix** | Conversation vocale en continu avec Gemini Live (interruptions, transcription des deux côtés). |
 | **Telegram** | Discuter depuis ton téléphone : appairage par code, approbations par boutons, photos, documents et messages vocaux. Aucun port ouvert. |
-| **Outils** | Recherche web simple et approfondie (`web_search`, `web_research`), lecture de pages, navigateur intégré Electron pilotable par Marion, génération d'images, notifications et serveurs **MCP**. Page de gestion et historique des appels. |
+| **Outils** | Recherche web simple et approfondie (`web_search`, `web_research`), lecture de pages, navigateur intégré Electron pilotable par Marion, génération d'images, notifications et serveurs **MCP**. Page de gestion, historique des appels et politique d'autorisation configurable par outil. |
 | **Personnalisation** | Personas (ton, consignes, modèle, outils autorisés, mémoire propre), thème clair / sombre / automatique, lecture vocale réglable. |
 | **Coûts** | Plafond journalier, budgets mensuels global et par modèle (alertes à 50 / 80 / 100 %), estimation avant envoi, consommation par jour et par modèle, sauvegardes planifiées et restauration en un clic. |
 | **Plateformes** | Navigateur, application installable (PWA), application de bureau Electron, démarrage automatique sous Windows. |
@@ -98,7 +98,7 @@ Les variables sont lues dans `.env`, à la racine du dépôt.
 | `MARION_PORT` | non | `3737` | Port d'écoute local. |
 | `MARION_DATA_DIR` | non | `./data` | Dossier de la base, des sauvegardes et des journaux. |
 
-Les réglages courants (modèles, plafonds de coût journalier et mensuels, personas, outils qui demandent ton accord, base de connaissances, serveurs MCP, Telegram) se modifient dans **Réglages**.
+Les réglages courants (modèles, plafonds de coût journalier et mensuels, personas, autorisations des outils, base de connaissances, serveurs MCP, Telegram) se modifient dans **Réglages**.
 
 > Les clés ne sont jamais écrites dans les journaux et ne sont jamais envoyées au navigateur.
 
@@ -202,8 +202,8 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 
 | Famille | Outils |
 |---|---|
-| Documents | `document_create` (demande ton accord) |
-| Fichiers (`workspace/`) | `file_list`, `file_read`, `file_write` (demande ton accord), `file_propose` |
+| Documents | `document_create` |
+| Fichiers (`workspace/`) | `file_list`, `file_read`, `file_write`, `file_propose` |
 | Web | `web_search`, `web_research` (recherches multi-requêtes et sources consultées), `fetch_url` |
 | Navigateur (Electron) | `browser_open`, `browser_search`, `browser_list_tabs`, `browser_switch_tab`, `browser_get_page`, `browser_click`, `browser_type`, `browser_press_key`, `browser_scroll`, `browser_back`, `browser_close_tab` |
 | Mémoire | `remember`, `recall` (mots-clés et sens), `forget` — limités aux souvenirs partagés et à ceux de la persona de la conversation |
@@ -214,7 +214,7 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 | Plan | `update_plan` |
 | Images | `generate_image` (modèle choisi dans **Réglages → Génération d'images**) |
 
-La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels. Pour des idées de demandes, vois les [23 exemples de tâches](docs/exemples-de-taches.md).
+La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels. Le comportement d'autorisation se règle dans **Réglages → Outils et intégrations**. Pour des idées de demandes, vois les [23 exemples de tâches](docs/exemples-de-taches.md).
 
 </details>
 
@@ -228,7 +228,7 @@ Exemple, un accès en lecture à un dossier :
 - Commande : `npx`
 - Arguments : `-y`, `@modelcontextprotocol/server-filesystem`, `C:\Users\moi\Documents`
 
-Après « Enregistrer », Marion lance le serveur et affiche son état. Ses outils s'appellent `mcp__<serveur>__<outil>`. Seul le transport **stdio** est pris en charge, et seulement les outils.
+Après « Enregistrer », Marion lance le serveur et affiche son état. Ses outils s'appellent `mcp__<serveur>__<outil>`. Seul le transport **stdio** est pris en charge, et seulement les outils. Les outils MCP apparaissent dans la liste des autorisations, comme les outils intégrés.
 
 </details>
 
@@ -240,11 +240,15 @@ Protections en place :
 
 - **Contrôle des en-têtes** `Host` et `Origin` (hôtes locaux uniquement), contre le DNS rebinding et le CSRF.
 - **Confinement** : les outils fichiers n'accèdent qu'à `workspace/` ; les chemins qui sortent du dossier sont refusés.
-- **Approbations** : `file_write`, `document_create`, `schedule_job`, `update_job`, `cancel_job` et `forget` demandent ton accord (Approuver / Refuser) ; la liste se règle dans **Réglages**. Fermer l'onglet ou cliquer sur Stop vaut refus.
-- **Autonome** : les tâches planifiées n'ont ni écriture de fichiers, ni création de document, ni planification ; elles ne reçoivent que les outils marqués sûrs pour un usage sans surveillance.
+- **Autorisations par outil** : dans **Réglages → Outils et intégrations**, chaque outil intégré ou MCP peut être configuré sur l'un des trois modes :
+  - **Toujours demander (`ask`)** : une confirmation explicite est requise avant chaque exécution.
+  - **Accepter automatiquement (`auto`)** : l'outil s'exécute sans demander de confirmation, y compris si une confirmation était auparavant obligatoire.
+  - **Interdire (`deny`)** : l'exécution de l'outil est bloquée côté serveur.
+  Les réglages sont persistés. En l'absence de règle explicite, Marion conserve le comportement historique de l'outil et les anciens réglages de confirmation.
+- **Autonomie** : les tâches planifiées restent limitées aux outils marqués sûrs pour un usage sans surveillance (`autonomousSafe`). Autoriser automatiquement un outil dans une conversation ne le rend pas automatiquement disponible aux tâches planifiées.
 - **Plafond de coût** : 1 $ par jour par défaut, vérifié avant chaque appel, Telegram compris. **Budgets mensuels** (facultatifs, 0 = aucun) : un plafond sur le total du mois et un par modèle ; à 100 %, les requêtes concernées sont refusées jusqu’au mois suivant.
 - **Limites de boucle** : 12 appels au modèle au maximum par exécution ; les 40 derniers messages seulement sont envoyés.
-- **Serveurs MCP** : ce sont des programmes tiers lancés sur ta machine. N'ajoute que des serveurs de confiance. Ils demandent ton accord avant chaque appel, ne sont jamais proposés aux tâches planifiées et ne reçoivent pas la clé OpenRouter.
+- **Serveurs MCP** : ce sont des programmes tiers lancés sur ta machine. N'ajoute que des serveurs de confiance. Leurs outils suivent la politique d'autorisation définie individuellement et ne sont jamais proposés aux tâches planifiées par défaut.
 
 ## Données et sauvegardes
 
