@@ -127,7 +127,7 @@ export function ToolCard({ run, onDecide, onOpenBrowser }: { run: ToolRun; onDec
       {openedTab && onOpenBrowser && (
         <div className="browser-open-card">
           <span>{openedTab.title || openedTab.url || 'Page ouverte par Marion'}</span>
-          <button type="button" className="secondary" onClick={() => onOpenBrowser(openedTab.id)}>Ouvrir dans le navigateur</button>
+          <button type="button" className="secondary" onClick={() => onOpenBrowser(openedTab)}>Ouvrir dans le navigateur</button>
         </div>
       )}
       {image && <img className="generated-image" src={image} alt={prompt} />}
