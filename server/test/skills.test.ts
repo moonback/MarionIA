@@ -105,6 +105,22 @@ test('rejects symlinked SKILL.md and symlink resource escapes', async () => {
   await expect(readSkillResource(workspace, 'review-code', 'references/secret.md')).rejects.toThrow();
 });
 
+test('creates a Skill manually through the API and refuses duplicates or invalid input', async () => {
+  const db = openDb(':memory:');
+  const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: workspace });
+  try {
+    const payload = { name: 'manual-review', description: 'Analyse un changement de code.', instructions: '# Objectif\\n\\nAnalyse les changements et signale les risques.' };
+    const created = await app.inject({ method: 'POST', url: '/api/skills', payload });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({ skill: { name: 'manual-review', description: payload.description, enabled: true } });
+    expect((await getSkill(workspace, 'manual-review')).body).toContain('Analyse les changements');
+    const duplicate = await app.inject({ method: 'POST', url: '/api/skills', payload });
+    expect(duplicate.statusCode).toBe(409);
+    const invalid = await app.inject({ method: 'POST', url: '/api/skills', payload: { ...payload, name: '../unsafe' } });
+    expect(invalid.statusCode).toBe(400);
+  } finally { await app.close(); db.close(); }
+});
+
 test('skills API lists, returns details, toggles and rejects traversal', async () => {
   install();
   const db = openDb(':memory:');
