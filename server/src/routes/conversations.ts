@@ -65,7 +65,8 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     if (label !== undefined && label !== null && !(LABEL_KEYS as readonly unknown[]).includes(label))
       return reply.code(400).send({ error: 'label : couleur inconnue' });
     const persona = typeof personaId === 'number' ? getPersona(db, personaId) : null;
-    const targetProject = typeof projectId === 'string' ? getProject(db, projectId) : null;\n    if (projectId !== undefined && projectId !== null && (!targetProject || targetProject.archived)) return reply.code(400).send({ error: 'Projet introuvable ou archivé' });
+    const targetProject = typeof projectId === 'string' ? getProject(db, projectId) : null;
+    if (projectId !== undefined && projectId !== null && (!targetProject || targetProject.archived)) return reply.code(400).send({ error: 'Projet introuvable ou archivé' });
     if (personaId !== undefined && personaId !== null && !persona) return reply.code(400).send({ error: 'personaId : persona introuvable' });
     if (title !== undefined && (typeof title !== 'string' || !title.trim())) return reply.code(400).send({ error: 'title ne doit pas être vide' });
     for (const [k, v] of [['pinned', pinned], ['archived', archived]] as const)
