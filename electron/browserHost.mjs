@@ -6,6 +6,7 @@ export class ElectronBrowserHost {
     this.window = window;
     this.views = new Map();
     this.mounted = new Set();
+    this.configuredSessions = new WeakSet();
     this.activeTabId = null;
     this.bounds = null;
     this.disposed = false;
@@ -14,14 +15,18 @@ export class ElectronBrowserHost {
   async createTab(tabId, partition) {
     if (this.disposed) throw new Error('Le navigateur Electron est arrêté.');
     const ses = session.fromPartition(partition);
-    ses.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
-    ses.setPermissionCheckHandler(() => false);
-    ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
-      void validateBrowserUrl(details.url).then(
-        () => callback({}),
-        () => callback({ cancel: true }),
-      );
-    });
+    if (!this.configuredSessions.has(ses)) {
+      this.configuredSessions.add(ses);
+      ses.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+      ses.setPermissionCheckHandler(() => false);
+      ses.on('will-download', (event) => event.preventDefault());
+      ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
+        void validateBrowserUrl(details.url).then(
+          () => callback({}),
+          () => callback({ cancel: true }),
+        );
+      });
+    }
 
     const view = new WebContentsView({
       webPreferences: {
@@ -33,6 +38,11 @@ export class ElectronBrowserHost {
     });
     const wc = view.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+    const allowWebNavigation = (event, target) => {
+      if (!/^https?:\\/\\//i.test(target) && target !== 'about:blank') event.preventDefault();
+    };
+    wc.on('will-navigate', allowWebNavigation);
+    wc.on('will-redirect', allowWebNavigation);
     wc.on('render-process-gone', (_event, details) => {
       console.error('[browser] renderer process gone', { tabId, reason: details.reason });
     });
