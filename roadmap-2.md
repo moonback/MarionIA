@@ -99,12 +99,12 @@ Cette mention ajoute un contexte de référence ; elle n'élargit pas les autori
 
 ## 2. Agents spécialisés et orchestration avancée
 
-<badge color="warning">Implémentée sur branche — revue et CI en attente</badge>
+<badge color="success">Implémentée — tests locaux validés</badge>
 
-Les cinq fonctionnalités de cette section sont implémentées dans la branche `feature/specialized-agents-orchestration`. Elles ne sont pas encore fusionnées dans `main`. Les tests ajoutés couvrent les contrats, la simulation, la confirmation et l'exécution persistante ; leur résultat doit être confirmé par la CI.
+Les cinq fonctionnalités de cette section sont implémentées dans la branche `feature/specialized-agents-orchestration` et la PR [#30](https://github.com/moonback/MarionIA/pull/30). Après les derniers correctifs, les tests locaux sont tous passés : backend 320/320, frontend 66/66, et build de production réussi. Le workflow GitHub Actions échoue toutefois avant de fournir des étapes ou des journaux ; la CI ne permet donc pas de confirmer indépendamment ces résultats.
 
 ### 2.1 — Équipes d'agents spécialisés
-**Priorité : P1 · Effort : L · Statut : Implémentée sur branche**
+**Priorité : P1 · Effort : L · Statut : Implémentée — tests locaux validés**
 
 - Écran **Équipes d’agents** pour créer et consulter des équipes de 1 à 8 agents.
 - Chaque agent possède un nom, un rôle, des consignes, un modèle facultatif, des contrats et une liste d'outils.
@@ -115,7 +115,7 @@ Les cinq fonctionnalités de cette section sont implémentées dans la branche `
 **Contrôle de sécurité** : aucun outil non autorisé en mode autonome n'est exposé à un agent d'équipe. Une équipe ne peut pas augmenter les permissions d'un outil.
 
 ### 2.2 — Arbitrage entre agents
-**Priorité : P2 · Effort : L · Statut : Implémentée sur branche**
+**Priorité : P2 · Effort : L · Statut : Implémentée — tests locaux validés**
 
 - Jusqu'à trois tours configurables : contribution initiale puis critiques croisées des résultats.
 - Synthèse finale du coordinateur avec conclusion, accords, désaccords non résolus, preuves disponibles, hypothèses et limites.
@@ -123,7 +123,7 @@ Les cinq fonctionnalités de cette section sont implémentées dans la branche `
 - Le prompt de synthèse interdit de présenter un consensus comme une preuve.
 
 ### 2.3 — Contrats d'entrée et de sortie des agents
-**Priorité : P1 · Effort : M · Statut : Implémentée sur branche**
+**Priorité : P1 · Effort : M · Statut : Implémentée — tests locaux validés**
 
 - Création de contrats JSON versionnés et immuables : une nouvelle version est créée lors d'une nouvelle publication sous le même nom.
 - Validation des types objet, tableau, chaîne, nombre, entier, booléen et null ; propriétés, champs obligatoires, éléments de tableau, longueurs, bornes numériques et interdiction de propriétés supplémentaires.
@@ -131,7 +131,7 @@ Les cinq fonctionnalités de cette section sont implémentées dans la branche `
 - Les agents reçoivent le schéma de sortie dans leurs consignes ; une sortie JSON invalide ou non conforme fait échouer la mission plutôt que d'être consommée silencieusement.
 
 ### 2.4 — Files de travail et priorités d'exécution
-**Priorité : P1 · Effort : L · Statut : Implémentée sur branche**
+**Priorité : P1 · Effort : L · Statut : Implémentée — tests locaux validés**
 
 - File SQLite persistante avec catégories « équipe » et « arbitrage ».
 - Priorités de 0 à 3, avec vieillissement de la priorité effective pour éviter qu'une mission ancienne reste indéfiniment bloquée.
@@ -141,7 +141,7 @@ Les cinq fonctionnalités de cette section sont implémentées dans la branche `
 - État, dates, résultats et erreurs consultables dans l'interface.
 
 ### 2.5 — Mode simulation avant exécution
-**Priorité : P0 · Effort : M · Statut : Implémentée sur branche**
+**Priorité : P0 · Effort : M · Statut : Implémentée — tests locaux validés**
 
 - La simulation décrit les agents, leurs rôles, modèles, outils autorisés, contrats et tours d'arbitrage.
 - Le plan conserve un instantané de la configuration de l'équipe afin qu'une modification ultérieure ne change pas une mission déjà présentée.
