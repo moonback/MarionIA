@@ -1,0 +1,6 @@
+{
+  "name": "marion-browser-cdp-spike",
+  "private": true,
+  "version": "0.0.1",
+  "main": "main.mjs"
+}
