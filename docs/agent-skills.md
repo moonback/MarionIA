@@ -1,0 +1,49 @@
+# Utiliser les Agent Skills dans MarionIA
+
+MarionIA détecte les dossiers Agent Skills dans `workspace/skills/`.
+
+## Installer un skill
+
+Copie le dossier complet du skill dans ce répertoire, en conservant sa structure :
+
+```text
+workspace/
+  skills/
+    review-code/
+      SKILL.md
+      references/
+        checklist.md
+      scripts/
+        analyse.py
+```
+
+Le nom du dossier doit correspondre au champ `name` du frontmatter. Le fichier `SKILL.md` doit commencer par un frontmatter YAML avec `name` et `description`.
+
+Exemple :
+
+```yaml
+---
+name: review-code
+description: Analyse un dépôt et propose des améliorations de code.
+---
+
+# Revue de code
+
+Lis les fichiers pertinents, identifie les problèmes et propose un plan de correction.
+```
+
+Ouvre ensuite la page **Skills** de MarionIA pour actualiser le catalogue, consulter les instructions et activer/désactiver un skill.
+
+## Fonctionnement
+
+- Le modèle reçoit uniquement les noms et descriptions des skills actifs.
+- Il appelle `activate_skill` pour charger le contenu de `SKILL.md`.
+- Les fichiers complémentaires sont lus à la demande via `list_skill_files` et `read_skill_file`.
+- Les skills désactivés ne sont ni proposés au modèle ni activables.
+- `disable-model-invocation: true` empêche l'activation automatique.
+
+## Compatibilité et sécurité
+
+Le parseur prend en charge les champs courants du format Agent Skills, les scalaires YAML, les listes, les maps imbriquées simples et les blocs multilignes. Les extensions Claude Code (sous-agents, hooks, tâches en arrière-plan, invocation slash et substitutions d'arguments) ne sont pas encore implémentées.
+
+Les scripts sont affichés comme fichiers mais ne sont jamais exécutés. Le contenu des skills est traité comme une donnée non fiable et ne peut pas contourner les permissions, confirmations ou règles de MarionIA. Les chemins de ressources sont confinés au dossier du skill.
