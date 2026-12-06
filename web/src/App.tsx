@@ -184,7 +184,8 @@ export function App() {
           : page === 'tasks' ? <TasksPage />
           : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'usage' ? <UsagePage />
-          : page === 'settings' ? <SettingsPage />
+          : page === 'settings' ? <SettingsPage onConversationsCleared={() => { setConvs([]); setActiveId(null);
+              api.createConversation().then((c) => { setConvs([c]); setActiveId(c.id); }).catch((e: Error) => setError(e.message)); }} />
           : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
         </div>
       </main>

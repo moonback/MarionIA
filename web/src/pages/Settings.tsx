@@ -5,6 +5,7 @@ import { cleanMcp, parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
 import { Backups } from '../components/Backups.tsx';
 import { Knowledge } from '../components/Knowledge.tsx';
+import { Dialog } from '../components/Dialog.tsx';
 import { McpServers } from '../components/McpServers.tsx';
 import { TelegramSettings } from '../components/TelegramSettings.tsx';
 
@@ -16,6 +17,7 @@ const SECTIONS = [
   ['settings-knowledge', 'Base de connaissances'],
   ['settings-integrations', 'Outils et intégrations'],
   ['settings-backups', 'Sauvegardes'],
+  ['settings-data', 'Données'],
 ] as const;
 
 const VOICES = ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat'];
@@ -39,7 +41,19 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
   );
 }
 
-export function SettingsPage() {
+export function SettingsPage({ onConversationsCleared }: { onConversationsCleared?(): void } = {}) {
+  const [clearOpen, setClearOpen] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState<string | null>(null);
+  const [cleared, setCleared] = useState<string | null>(null);
+  const clearAll = () => {
+    setClearing(true); setClearError(null);
+    api.clearConversations().then(({ deleted }) => {
+      setClearOpen(false);
+      setCleared(`${deleted} conversation${deleted > 1 ? 's' : ''} supprimée${deleted > 1 ? 's' : ''}.`);
+      onConversationsCleared?.();
+    }).catch((e: Error) => setClearError(e.message)).finally(() => setClearing(false));
+  };
   const [s, setS] = useState<Settings | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [general, setGeneral] = useState<string | null>(null);
@@ -226,6 +240,26 @@ export function SettingsPage() {
         <Section id="settings-backups" title="Sauvegardes" intro="Crée, restaure ou supprime des sauvegardes. Ces actions s'appliquent tout de suite, sans passer par Enregistrer.">
           <Backups />
         </Section>
+        <Section id="settings-data" title="Données" intro="Ces actions s'appliquent tout de suite, sans passer par Enregistrer.">
+          <div className="setting-row">
+            <span className="setting-text">
+              <span className="setting-title">Effacer toutes les conversations</span>
+              <small>Supprime toutes les conversations (archivées et Telegram comprises) et leurs messages. La mémoire, les tâches, la base de connaissances et l'historique des tâches planifiées sont conservés.</small>
+            </span>
+            <span className="setting-control">
+              <button type="button" className="secondary" onClick={() => { setCleared(null); setClearError(null); setClearOpen(true); }}>Tout effacer…</button>
+              {cleared && <small role="status">{cleared}</small>}
+            </span>
+          </div>
+        </Section>
+        <Dialog open={clearOpen} size="sm" title="Effacer toutes les conversations ?" onClose={() => !clearing && setClearOpen(false)}
+          description="Toutes les conversations et leurs messages seront supprimés définitivement. Une sauvegarde permet de revenir en arrière si tu en as fait une."
+          actions={<>
+            <button type="button" className="secondary" disabled={clearing} onClick={() => setClearOpen(false)}>Annuler</button>
+            <button type="button" className="danger-btn" disabled={clearing} onClick={clearAll}>{clearing ? 'Suppression…' : 'Tout effacer'}</button>
+          </>}>
+          {clearError && <div className="field-error" role="alert">{clearError}</div>}
+        </Dialog>
       </div>
     </div>
   );

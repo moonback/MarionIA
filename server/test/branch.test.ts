@@ -41,6 +41,19 @@ test('a branch copies whole exchanges up to the chosen one and leaves the source
   expect(texts((await branch(app, id, { turn: 1 })).json().id)).toEqual(texts(id)); // last exchange: full copy
 });
 
+test('DELETE /api/conversations removes every chat but keeps scheduled job runs', async () => {
+  const app = setup();
+  const chat = seed();
+  db.prepare('UPDATE conversations SET archived = 1 WHERE id = ?').run(chat);
+  createConversation(db, { kind: 'chat', model: 'm', channel: 'telegram' });
+  const job = createConversation(db, { kind: 'job', model: 'm' });
+  const res = await app.inject({ method: 'DELETE', url: '/api/conversations' });
+  expect(res.json()).toEqual({ deleted: 2 });
+  expect(db.prepare('SELECT id FROM conversations').all().map((r: any) => r.id)).toEqual([job.id]);
+  expect(getMessages(db, chat)).toEqual([]);
+  expect(searchConversations(db, 'R1')).toEqual([]);
+});
+
 test('branch keeps the persona and rejects bad input', async () => {
   const app = setup();
   const id = seed();

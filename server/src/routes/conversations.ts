@@ -67,6 +67,12 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     return getConversation(db, id);
   });
 
+  // Every chat (web and Telegram, archived included). Scheduled job runs stay: they belong to their job's history.
+  app.delete('/api/conversations', async () => {
+    const { changes } = db.prepare("DELETE FROM conversations WHERE kind = 'chat'").run(); // messages and variants cascade
+    return { deleted: Number(changes) };
+  });
+
   app.delete('/api/conversations/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!getConversation(db, id)) return reply.code(404).send({ error: 'Conversation introuvable' });

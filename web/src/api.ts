@@ -82,6 +82,9 @@ export const listTools = () => fetch('/api/tools').then((r) => json<{ name: stri
 export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));
 export const getKnowledge = () => fetch('/api/knowledge').then((r) => json<KnowledgeStatus>(r));
 export const reindexKnowledge = () => fetch('/api/knowledge/reindex', send('POST')).then((r) => json<IndexResult & { status: KnowledgeStatus }>(r));
+export const addKnowledgeFile = (path: string, data: string) =>
+  fetch('/api/knowledge/files', send('POST', { path, data })).then((r) => json<{ path: string; dir: string }>(r));
+export const clearConversations = () => fetch('/api/conversations', send('DELETE')).then((r) => json<{ deleted: number }>(r));
 export const listBackups = () => fetch('/api/backups').then((r) => json<Backup[]>(r));
 export const createBackup = () => fetch('/api/backups', send('POST')).then((r) => json<Backup>(r));
 export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, send('POST')).then((r) => json<{ restored: string; safety: Backup }>(r));

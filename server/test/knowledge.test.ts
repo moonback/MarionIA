@@ -91,6 +91,26 @@ test('another folder or another model starts over', async () => {
   } finally { fs.rmSync(other, { recursive: true, force: true }); }
 });
 
+test('adding documents: saved in the folder without replacing anything, unsafe or unsupported ones refused', async () => {
+  const app = buildApp({ db, client: embedClient().client, bus: new EventBus(), workspaceDir: '' });
+  const add = (p: string, text = 'Une recette.') => app.inject({ method: 'POST', url: '/api/knowledge/files', payload: { path: p, data: Buffer.from(text).toString('base64') } });
+  expect((await add('Notes/a.md')).json()).toEqual({ path: 'Notes/a.md', dir });
+  expect((await add('Notes/a.md', 'autre')).json().path).toBe('Notes/a (2).md');
+  expect(fs.readFileSync(path.join(dir, 'Notes/a.md'), 'utf8')).toBe('Une recette.');
+  for (const bad of ['../evil.md', '/etc/x.md', 'img.png', '.cache/x.md']) expect((await add(bad)).statusCode).toBe(400);
+  expect(fs.existsSync(path.join(dir, '..', 'evil.md'))).toBe(false);
+  await app.inject({ method: 'POST', url: '/api/knowledge/reindex' });
+  expect(knowledgeStatus(db)).toMatchObject({ files: 2 });
+});
+
+test('adding a document without a folder uses workspace/connaissances', async () => {
+  setSettings(db, { knowledgeDir: '' });
+  const app = buildApp({ db, client: embedClient().client, bus: new EventBus(), workspaceDir: dir });
+  const res = await app.inject({ method: 'POST', url: '/api/knowledge/files', payload: { path: 'x.txt', data: Buffer.from('ok').toString('base64') } });
+  expect(res.json()).toEqual({ path: 'x.txt', dir: path.join(dir, 'connaissances') });
+  expect(knowledgeStatus(db).dir).toBe(path.join(dir, 'connaissances'));
+});
+
 test('routes: status, reindex, clear errors; settings accept only absolute folders', async () => {
   write('a.md', 'Une recette.');
   const app = buildApp({ db, client: embedClient().client, bus: new EventBus(), workspaceDir: '' });

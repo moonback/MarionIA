@@ -10,7 +10,7 @@ import type { LlmClient, ToolDef } from './types.ts';
 
 const CHUNK_CHARS = 1200;
 const OVERLAP_CHARS = 150;
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 // shortcut: a hard cap keeps embedding costs bounded (embeddings are not counted in usage); raise it if real folders hit it.
 export const MAX_CHUNKS = 5000;
 const EMBED_BATCH = 64;

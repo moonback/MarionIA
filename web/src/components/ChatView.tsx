@@ -15,7 +15,8 @@ import type { ContentPart, Conversation, ModelInfo } from '../../../server/src/t
 import type { Variants } from '../../../server/src/variants.ts';
 import type { Persona } from '../../../server/src/personas.ts';
 import { Dialog } from './Dialog.tsx';
-import { IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
+import { KnowledgeDialog } from './KnowledgeDialog.tsx';
+import { IconBook, IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
 export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; reloadKey?: number }) {
   const [messages, setMessages] = useState<UiMessage[]>([]);
@@ -27,6 +28,7 @@ export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: 
   const [personaId, setPersonaId] = useState<number | null>(null);
   const [personas, setPersonas] = useState<Persona[]>([]);
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [kbOpen, setKbOpen] = useState(false);
   useEffect(() => { api.listPersonas().then(setPersonas).catch(() => {}); }, [id]);
   const voice = useVoice();
   const live = useLiveVoice({ conversationId: id, onTranscript: (role, text) => setMessages((current) => [...current, {
@@ -116,6 +118,8 @@ export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: 
         {personaId !== null && <span className="persona-badge" title="Persona actif">{personas.find((p) => p.id === personaId)?.name ?? 'Persona'}</span>}
         <div className="chat-head-actions">
           {live.error && <span className="live-voice-error" role="alert">{live.error}</span>}
+          <button type="button" className="icon-btn" aria-label="Base de connaissances : ajouter des documents" title="Base de connaissances"
+            aria-haspopup="dialog" onClick={() => setKbOpen(true)}><IconBook /></button>
           <button type="button" className={'live-voice-btn' + (liveActive ? ' active' : '') + (live.status === 'speaking' ? ' speaking' : '')}
             disabled={busy || live.status === 'connecting'} onClick={() => liveActive ? (live.stop(), window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250)) : void live.start()}
             aria-pressed={liveActive}>
@@ -125,6 +129,7 @@ export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: 
           <button type="button" className="icon-btn chat-options-btn" aria-label="Options de la conversation" title="Options de la conversation" aria-haspopup="dialog" onClick={() => setOptionsOpen(true)}><IconSliders /></button>
         </div>
       </div>}
+      <KnowledgeDialog open={kbOpen} onClose={() => setKbOpen(false)} />
       <Dialog open={optionsOpen} title="Options de la conversation" description="Personnalise la façon dont Marion répond dans cette conversation." onClose={() => setOptionsOpen(false)}
         actions={<button type="button" className="primary" onClick={() => setOptionsOpen(false)}>Terminé</button>}>
         <div className="options-grid">
