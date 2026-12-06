@@ -140,6 +140,7 @@ export function validateTeamInput(body: any): string | Omit<AgentTeam, 'createdA
   if (typeof body.description !== 'string' || body.description.length > 2000) return 'description : 2 000 caractères maximum.';
   if (!Array.isArray(body.members) || body.members.length < 1 || body.members.length > MAX_TEAM_MEMBERS) return `members : 1 à ${MAX_TEAM_MEMBERS} agents requis.`;
   if (!Array.isArray(body.allowedTools) || !body.allowedTools.every((x: unknown) => typeof x === 'string' && safeToolNames().has(x))) return 'allowedTools contient un outil inconnu ou non autorisé en mode autonome.';
+  const allowedTools = body.allowedTools as string[];
   const seen = new Set<string>();
   const members: AgentMember[] = [];
   for (const m of body.members) {
@@ -150,14 +151,15 @@ export function validateTeamInput(body: any): string | Omit<AgentTeam, 'createdA
     const memberId = typeof m.id === 'string' && m.id.trim() ? m.id : id();
     if (seen.has(memberId)) return 'Les identifiants des agents doivent être uniques.';
     seen.add(memberId);
-    if (!Array.isArray(m.tools) || !m.tools.every((x: unknown) => typeof x === 'string' && safeToolNames().has(x) && body.allowedTools.includes(x)))
+    if (!Array.isArray(m.tools) || !m.tools.every((x: unknown) => typeof x === 'string' && safeToolNames().has(x) && allowedTools.includes(x)))
       return 'Les outils de chaque agent doivent appartenir à la liste autorisée de son équipe.';
+    const memberTools = m.tools as string[];
     for (const key of ['inputContractId', 'outputContractId']) if (m[key] !== null && m[key] !== undefined && (typeof m[key] !== 'string' || !m[key].trim())) return `${key} invalide.`;
     members.push({ id: memberId, name: m.name.trim(), role: m.role.trim(), instructions: m.instructions,
-      model: typeof m.model === 'string' && m.model.trim() ? m.model.trim() : null, tools: [...new Set(m.tools)],
+      model: typeof m.model === 'string' && m.model.trim() ? m.model.trim() : null, tools: [...new Set<string>(memberTools)],
       inputContractId: m.inputContractId ?? null, outputContractId: m.outputContractId ?? null });
   }
-  return { id: '', name: body.name.trim(), description: body.description, allowedTools: [...new Set(body.allowedTools)], members };
+  return { id: '', name: body.name.trim(), description: body.description, allowedTools: [...new Set<string>(allowedTools)], members };
 }
 
 export function saveTeam(db: DatabaseSync, team: Omit<AgentTeam, 'createdAt' | 'updatedAt'>): AgentTeam {
