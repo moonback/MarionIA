@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import { cleanMcp, parseCap } from '../settingsForm.ts';
@@ -9,8 +9,10 @@ import { Dialog } from '../components/Dialog.tsx';
 import { McpServers } from '../components/McpServers.tsx';
 import { TelegramSettings } from '../components/TelegramSettings.tsx';
 import { loadSpeechPrefs, saveSpeechPrefs, SPEECH_LANGS, type SpeechPrefs } from '../speech.ts';
+import { useTheme, type Theme } from '../hooks/useTheme.ts';
 
 const SECTIONS = [
+  ['settings-appearance', 'Apparence'],
   ['settings-general', 'Général'],
   ['settings-voice', 'Voix'],
   ['settings-speech', 'Lecture'],
@@ -21,6 +23,35 @@ const SECTIONS = [
   ['settings-backups', 'Sauvegardes'],
   ['settings-data', 'Données'],
 ] as const;
+/** Tabs whose controls are saved by the « Enregistrer » bar; the others apply immediately. */
+const FORM_SECTIONS: string[] = ['settings-general', 'settings-voice', 'settings-telegram', 'settings-advanced', 'settings-knowledge', 'settings-integrations'];
+/** Only the active tab's panel is shown; the others stay mounted so unsaved edits survive tab changes. */
+const ActiveTabContext = createContext('');
+
+const THEMES: [Theme, string, string][] = [
+  ['auto', 'Automatique', 'Suit le système'],
+  ['light', 'Clair', 'Fond blanc'],
+  ['dark', 'Sombre', 'Fond sombre'],
+];
+
+/** Theme choice: applies immediately, like the theme menu in the sidebar. */
+function AppearanceSettings() {
+  const [theme, setTheme] = useTheme();
+  return (
+    <div className="setting-block">
+      <span className="setting-text"><span className="setting-title">Thème</span><small>Clair, sombre, ou selon le réglage de ton système. Enregistré sur cet appareil.</small></span>
+      <div className="theme-cards" role="radiogroup" aria-label="Thème">
+        {THEMES.map(([value, label, hint]) => (
+          <button key={value} type="button" role="radio" aria-checked={theme === value} className="theme-card" onClick={() => setTheme(value)}>
+            <span className={`theme-swatch ${value}`} aria-hidden="true" />
+            <span className="theme-card-label">{label}</span>
+            <small>{hint}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const VOICES = ['Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede', 'Callirrhoe', 'Autonoe', 'Enceladus', 'Iapetus', 'Umbriel', 'Algieba', 'Despina', 'Erinome', 'Algenib', 'Rasalgethi', 'Laomedeia', 'Achernar', 'Alnilam', 'Schedar', 'Gacrux', 'Pulcherrima', 'Achird', 'Zubenelgenubi', 'Vindemiatrix', 'Sadachbia', 'Sadaltager', 'Sulafat'];
 
@@ -69,8 +100,9 @@ function SpeechSettings() {
 }
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro: string; children: ReactNode }) {
+  const active = useContext(ActiveTabContext);
   return (
-    <section id={id} className="settings-section" aria-labelledby={`${id}-title`}>
+    <section id={id} className="settings-section" hidden={active !== id} aria-labelledby={`${id}-title`}>
       <header className="settings-section-head"><h2 id={`${id}-title`}>{title}</h2><p>{intro}</p></header>
       {children}
     </section>
@@ -99,19 +131,8 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
   const [capRaw, setCapRaw] = useState('');
   const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
   const [active, setActive] = useState<string>(SECTIONS[0][0]);
-  const loaded = s !== null;
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
   useEffect(() => { api.listTools().then(setTools).catch(() => {}); }, []);
-  // Scroll-spy: highlight the section that crosses the upper third of the screen.
-  useEffect(() => {
-    if (!loaded) return;
-    const io = new IntersectionObserver((entries) => {
-      const hit = entries.find((e) => e.isIntersecting);
-      if (hit) setActive(hit.target.id);
-    }, { rootMargin: '-20% 0px -70% 0px' });
-    SECTIONS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
-    return () => io.disconnect();
-  }, [loaded]);
   if (!s) return general ? <div className="banner" role="alert">{general}</div> : <p className="empty">Chargement…</p>;
 
   const touch = () => { setSaved(false); setDirty(true); };
@@ -129,14 +150,17 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
   };
 
   return (
+    <ActiveTabContext.Provider value={active}>
     <div className="memory-page settings-page app-settings-page">
       <nav className="settings-tabs" aria-label="Sections des réglages">
         {SECTIONS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined}
-            onClick={(e) => { e.preventDefault(); setActive(id); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>{label}</a>
+          <button key={id} type="button" aria-current={active === id ? 'true' : undefined} onClick={() => setActive(id)}>{label}</button>
         ))}
       </nav>
       <div className="settings-content">
+        <Section id="settings-appearance" title="Apparence" intro="Le thème de l'application et la façon dont elle s'affiche sur cet appareil.">
+          <AppearanceSettings />
+        </Section>
         <form className="settings-form" aria-label="Réglages de Marion" onSubmit={(e) => { e.preventDefault(); save(); }}>
           {general && <div className="banner" role="alert">{general}</div>}
 
@@ -302,7 +326,7 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
             {err('mcpServers')}
           </Section>
 
-          <div className={`settings-save${dirty ? ' dirty' : ''}`}>
+          <div className={`settings-save${dirty ? ' dirty' : ''}`} hidden={!FORM_SECTIONS.includes(active)}>
             <span className="settings-save-state" role="status">
               {dirty ? 'Modifications non enregistrées' : saved ? 'Modifications enregistrées' : 'Tout est à jour'}
             </span>
@@ -334,5 +358,6 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
         </Dialog>
       </div>
     </div>
+    </ActiveTabContext.Provider>
   );
 }
