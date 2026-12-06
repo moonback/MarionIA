@@ -27,7 +27,6 @@ import { register as telegram } from './routes/telegram.ts';
 import { register as knowledge } from './routes/knowledge.ts';
 import { register as browser } from './routes/browser.ts';
 import { register as update } from './routes/update.ts';
-import { register as skills } from './routes/skills.ts';
 
 export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager; update?: UpdateService };
 
@@ -38,7 +37,6 @@ const localHostname = (v: string, isUrl: boolean): boolean => {
 
 export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger'] = false): FastifyInstance {
   const app = fastify({ bodyLimit: 25 * 1024 * 1024, logger: loggerOpts });
-  app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: 5 * 1024 * 1024 }, (_req, body, done) => done(null, body));
   if (deps.browser) app.addHook('onClose', async () => { await deps.browser!.shutdown(); });
   app.addHook('onRequest', async (req, reply) => {
     const origin = req.headers.origin;
@@ -46,7 +44,7 @@ export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger
     if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
       return reply.code(403).send({ error: 'Forbidden' });
   });
-  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser, update, skills]) register(app, deps);
+  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser, update]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?');

@@ -7,7 +7,6 @@ import { Sidebar, type Page } from './components/Sidebar.tsx';
 import { ChatView } from './components/ChatView.tsx';
 import { MemoryPage } from './pages/Memory.tsx';
 import { PromptsPage } from './pages/Prompts.tsx';
-import { SkillsPage } from './pages/Skills.tsx';
 import { PersonasPage } from './pages/Personas.tsx';
 import { FilesPage } from './pages/Files.tsx';
 import { ToolsPage } from './pages/Tools.tsx';
@@ -204,7 +203,6 @@ export function App() {
           : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
           : page === 'memory' ? <MemoryPage />
           : page === 'prompts' ? <PromptsPage />
-          : page === 'skills' ? <SkillsPage />
           : page === 'personas' ? <PersonasPage />
           : page === 'files' ? <FilesPage />
           : page === 'tools' ? <ToolsPage onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
@@ -227,5 +225,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  home: 'Accueil', chat: 'Conversation', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', skills: 'Skills', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
 };
