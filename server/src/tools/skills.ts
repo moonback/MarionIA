@@ -1,5 +1,5 @@
 import type { ToolDef } from '../types.ts';
-import { getSkill, listSkills, readSkillResource } from '../skills.ts';
+import { getSkill, readSkillResource } from '../skills.ts';
 
 export const skillTools: ToolDef[] = [
   {
