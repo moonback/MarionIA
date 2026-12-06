@@ -28,7 +28,7 @@ export const ROUTINES: { name: string; prompt: string; schedule: Schedule }[] = 
       + "S'il n'y en a aucune, réponds seulement « Rien d'urgent »." },
 ];
 
-export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpenRun(id: string): void }) {
+export function JobsPage({ refreshKey, onOpenRun, onHistoryCleared }: { refreshKey: number; onOpenRun(id: string): void; onHistoryCleared(): void }) {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [runs, setRuns] = useState<{ job: Job; items: Conversation[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +41,7 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
   const [day, setDay] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Job | null>(null);
+  const [clearHistoryOpen, setClearHistoryOpen] = useState(false);
 
   const load = useCallback(() => api.listJobs().then(setJobs).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { load(); }, [load, refreshKey]);
@@ -64,7 +65,7 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
         <span className="hint">Routines :</span>
         {ROUTINES.map((r) => <button key={r.name} type="button" className="copy-btn" onClick={() => pickRoutine(r)} title={`${r.name} : ${scheduleLabel(r.schedule).toLowerCase()}`}>{r.name}</button>)}
       </div>
-      <div className="prompt-toolbar"><span>{jobs.length} tâche{jobs.length > 1 ? "s" : ""} planifiée{jobs.length > 1 ? "s" : ""}</span><button type="button" className="primary" onClick={() => { reset(); setModalOpen(true); }}>Nouvelle tâche planifiée</button></div>
+      <div className="prompt-toolbar"><span>{jobs.length} tâche{jobs.length > 1 ? "s" : ""} planifiée{jobs.length > 1 ? "s" : ""}</span><div className="toolbar-actions"><button type="button" className="danger-btn" onClick={() => setClearHistoryOpen(true)}>Effacer l’historique</button><button type="button" className="primary" onClick={() => { reset(); setModalOpen(true); }}>Nouvelle tâche planifiée</button></div></div>
       <Dialog open={modalOpen} title="Créer une tâche planifiée" description="Choisis une routine ou décris ce que Marion doit exécuter automatiquement." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!name.trim() || !prompt.trim() || (type === "once" && !at) || ((type === "daily" || type === "weekly") && !time)} onClick={add}>Créer la tâche</button></>}>
       <form className="jobs-create-modal" aria-label="Créer une tâche planifiée" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom" aria-label="Nom du job" />
@@ -79,6 +80,7 @@ export function JobsPage({ refreshKey, onOpenRun }: { refreshKey: number; onOpen
         <button type="submit" disabled={!name.trim() || !prompt.trim() || (type === 'once' && !at) || ((type === 'daily' || type === 'weekly') && !time)}>Créer</button>
       </form>
       </Dialog>
+      <Dialog open={clearHistoryOpen} title="Effacer l’historique des exécutions" description="Toutes les anciennes exécutions seront supprimées. Les tâches planifiées seront conservées et les exécutions en cours ne seront pas touchées." onClose={() => setClearHistoryOpen(false)} actions={<><button type="button" className="secondary" onClick={() => setClearHistoryOpen(false)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { void api.clearJobRuns().then(() => { setRuns(null); setClearHistoryOpen(false); onHistoryCleared(); }).catch((e: Error) => setError(e.message)); }}>Effacer l’historique</button></>}><p>Confirmer la suppression définitive de l’historique de toutes les tâches ?</p></Dialog>
       <Dialog open={!!deleteTarget} title="Supprimer la tâche planifiée" description="Les prochaines exécutions ne seront plus lancées." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) act(api.deleteJob(deleteTarget.id)); setDeleteTarget(null); }}>Supprimer</button></>}><p>Supprimer « {deleteTarget?.name} » ?</p></Dialog>
       {jobs.length === 0 && <p className="empty">Aucune tâche planifiée.</p>}
       <ul className="memory-list jobs-list">

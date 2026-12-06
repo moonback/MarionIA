@@ -22,7 +22,7 @@ const LINKS: [Page, string, ReactNode][] = [
   ['browser', 'Navigateur', <IconMonitor />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['skills', 'Skills', <IconSpark />], ['personas', 'Personas', <IconUsers />],
   ['files', 'Fichiers', <IconFolder />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],
-  ['jobs', 'Planifiées', <IconClock />], ['activity', 'Activité', <IconList />], ['usage', 'Consommation', <IconChart />], ['settings', 'Réglages', <IconSettings />],
+  ['activity', 'Activité', <IconList />], ['usage', 'Consommation', <IconChart />], ['settings', 'Réglages', <IconSettings />],
 ];
 
 type Props = {
@@ -155,6 +155,9 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
         <button className="sb-item" onClick={openSearch} aria-haspopup="dialog" title={collapsed ? 'Rechercher' : undefined}>
           <span className="sb-icon"><IconSearch /></span>{!collapsed && <><span>Rechercher</span><kbd className="sb-kbd">{isMac ? '⌘' : 'Ctrl'} K</kbd></>}
         </button>
+        <button className={'sb-item' + (page === 'jobs' ? ' active' : '')} onClick={() => onPage('jobs')} title={collapsed ? 'Tâches planifiées' : undefined} aria-current={page === 'jobs' ? 'page' : undefined}>
+          <span className="sb-icon"><IconClock /></span>{!collapsed && <span>Tâches planifiées</span>}
+        </button>
       </div>
 
       {!collapsed && (
@@ -175,7 +178,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
               </Fragment>
             ))}
           </nav>
-          {jobConvs.length > 0 && (
+          {/* {jobConvs.length > 0 && (
             <nav className="conv-list" aria-label="Exécutions autonomes">
               <p className="sb-label">Exécutions autonomes</p>
               {jobConvs.map((c) => (
@@ -184,14 +187,14 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
                 </div>
               ))}
             </nav>
-          )}
+          )} */}
         </div>
       )}
       {collapsed && <div className="sb-spacer" />}
 
       <div className="sb-foot">
         <Menu label="Espace de travail" placement="top-start" triggerClassName={'sb-item' + (page !== 'chat' ? ' active' : '')}
-          trigger={<><span className="sb-icon"><IconMore /></span>{!collapsed && <span>{page !== 'chat' ? LINKS.find(([p]) => p === page)?.[1] : 'Espace de travail'}</span>}</>}
+          trigger={<><span className="sb-icon"><IconMore /></span>{!collapsed && <span>{page === 'jobs' ? 'Tâches planifiées' : page !== 'chat' ? LINKS.find(([p]) => p === page)?.[1] : 'Espace de travail'}</span>}</>}
           items={[
             ...LINKS.map(([p, label, icon]) => ({ label, icon: p === page ? <IconCheck size={16} /> : icon, onSelect: () => onPage(p) })),
             'separator',
