@@ -89,7 +89,7 @@ function BranchButton({ onBranch }: { onBranch(): void }) {
   </button>;
 }
 
-export function MessageItem({ m, onEdit, onDecide, onBranch, onOpenBrowser }: { m: UiMessage; onEdit?(text: string): void; onDecide?(callId: string, approved: boolean): Promise<unknown>; onBranch?(): void; onOpenBrowser?(tabId: string): void }) {
+export function MessageItem({ m, onEdit, onDecide, onBranch, onOpenBrowser }: { m: UiMessage; onEdit?(text: string): void; onDecide?(callId: string, approved: boolean): Promise<unknown>; onBranch?(): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
   const [editing, setEditing] = useState(false);
   const parts = typeof m.content === 'string' ? [] : m.content;
   const text = typeof m.content === 'string' ? m.content : parts.map((p) => (p.type === 'text' && !parseFileBlock(p.text) ? p.text : '')).filter(Boolean).join('\n');
