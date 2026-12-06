@@ -49,15 +49,33 @@ const schemaTypes = new Set(['object', 'array', 'string', 'number', 'integer', '
 export function validateSchemaDefinition(schema: unknown, depth = 0): string | null {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema) || depth > 8) return 'Le schéma doit être un objet JSON Schema simple (profondeur maximale : 8).';
   const s = schema as Record<string, unknown>;
+  const supported = new Set(['type','required','properties','items','additionalProperties','minLength','maxLength','minimum','maximum','minItems','maxItems','enum','description','title']);
+  if (Object.keys(s).some((key) => !supported.has(key))) return 'Le schéma contient un mot-clé JSON Schema non pris en charge.';
   if (s.type !== undefined && (typeof s.type !== 'string' || !schemaTypes.has(s.type))) return 'Type JSON Schema non pris en charge.';
-  if (s.required !== undefined && (!Array.isArray(s.required) || !s.required.every((x) => typeof x === 'string'))) return 'required doit être une liste de chaînes.';
+  if (s.required !== undefined && (s.type !== 'object' || !Array.isArray(s.required) || !s.required.every((x) => typeof x === 'string'))) return 'required doit être une liste de chaînes sur un objet.';
   if (s.properties !== undefined) {
-    if (!s.properties || typeof s.properties !== 'object' || Array.isArray(s.properties)) return 'properties doit être un objet.';
+    if (s.type !== 'object' || !s.properties || typeof s.properties !== 'object' || Array.isArray(s.properties)) return 'properties doit être un objet de propriétés.';
     for (const child of Object.values(s.properties as Record<string, unknown>)) {
       const error = validateSchemaDefinition(child, depth + 1); if (error) return error;
     }
   }
-  if (s.items !== undefined) { const error = validateSchemaDefinition(s.items, depth + 1); if (error) return error; }
+  if (s.items !== undefined) {
+    if (s.type !== 'array') return 'items est uniquement accepté pour un tableau.';
+    const error = validateSchemaDefinition(s.items, depth + 1); if (error) return error;
+  }
+  if (s.additionalProperties !== undefined && typeof s.additionalProperties !== 'boolean') return 'additionalProperties doit être un booléen.';
+  for (const key of ['minLength','maxLength','minItems','maxItems'] as const) {
+    const value = s[key];
+    if (value !== undefined && (!Number.isInteger(value) || (value as number) < 0)) return `${key} doit être un entier positif ou nul.`;
+  }
+  for (const key of ['minimum','maximum'] as const) {
+    const value = s[key];
+    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) return `${key} doit être un nombre fini.`;
+  }
+  if (typeof s.minLength === 'number' && typeof s.maxLength === 'number' && s.minLength > s.maxLength) return 'minLength ne peut pas dépasser maxLength.';
+  if (typeof s.minItems === 'number' && typeof s.maxItems === 'number' && s.minItems > s.maxItems) return 'minItems ne peut pas dépasser maxItems.';
+  if (typeof s.minimum === 'number' && typeof s.maximum === 'number' && s.minimum > s.maximum) return 'minimum ne peut pas dépasser maximum.';
+  if (s.enum !== undefined && (!Array.isArray(s.enum) || s.enum.length === 0)) return 'enum doit être une liste non vide.';
   return null;
 }
 
@@ -69,6 +87,7 @@ export function validateAgainstSchema(value: unknown, schema: Record<string, any
       type === 'number' ? typeof value === 'number' && Number.isFinite(value) : actual === type)) {
     return [`${path}: type attendu ${type}, reçu ${actual}`];
   }
+  if (schema.enum && !(schema.enum as unknown[]).some((item) => JSON.stringify(item) === JSON.stringify(value))) errors.push(`${path}: valeur absente de enum`);
   if (type === 'object' && value && typeof value === 'object' && !Array.isArray(value)) {
     const obj = value as Record<string, unknown>;
     for (const key of (schema.required ?? []) as string[]) if (!(key in obj)) errors.push(`${path}.${key}: champ obligatoire absent`);
@@ -76,7 +95,11 @@ export function validateAgainstSchema(value: unknown, schema: Record<string, any
     for (const [key, child] of Object.entries(props)) if (key in obj) errors.push(...validateAgainstSchema(obj[key], child, `${path}.${key}`));
     if (schema.additionalProperties === false) for (const key of Object.keys(obj)) if (!(key in props)) errors.push(`${path}.${key}: champ non autorisé`);
   }
-  if (type === 'array' && Array.isArray(value) && schema.items) value.forEach((v, i) => errors.push(...validateAgainstSchema(v, schema.items, `${path}[${i}]`)));
+  if (type === 'array' && Array.isArray(value)) {
+    if (schema.minItems !== undefined && value.length < schema.minItems) errors.push(`${path}: nombre minimal d’éléments ${schema.minItems}`);
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) errors.push(`${path}: nombre maximal d’éléments ${schema.maxItems}`);
+    if (schema.items) value.forEach((v, i) => errors.push(...validateAgainstSchema(v, schema.items, `${path}[${i}]`)));
+  }
   if (type === 'string' && typeof value === 'string') {
     if (schema.minLength !== undefined && value.length < schema.minLength) errors.push(`${path}: longueur minimale ${schema.minLength}`);
     if (schema.maxLength !== undefined && value.length > schema.maxLength) errors.push(`${path}: longueur maximale ${schema.maxLength}`);
