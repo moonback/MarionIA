@@ -170,20 +170,23 @@ export class ElectronBrowserHost {
     if (action.kind === 'click') {
       const ok = await this.evaluate(tabId, "(() => {const el=[...document.querySelectorAll('[data-marion-agent-id]')].find(x=>x.getAttribute('data-marion-agent-id')===" + encodedId + ");if(!el||el.disabled||el.getAttribute('aria-disabled')==='true')return false;el.click();return true;})()");
       if (!ok) throw new Error('Élément introuvable ou désactivé ; relance un snapshot.');
-      return { ok: true, message: 'Clic déclenché.' };
+      this.documentVersions.set(tabId, current + 1);
+      return { ok: true, message: 'Clic déclenché ; relance un snapshot avant une autre action.' };
     }
     const eligible = await this.evaluate(tabId, "(() => {const el=[...document.querySelectorAll('[data-marion-agent-id]')].find(x=>x.getAttribute('data-marion-agent-id')===" + encodedId + ");if(!el||el.disabled)return false;if(el.matches('input[type=password],input[type=email],input[type=number],input[autocomplete*=cc-],input[autocomplete*=one-time-code]'))return false;if(!el.matches('textarea,input[type=text],input[type=search],input[type=url],input[type=tel],[contenteditable=true]'))return false;el.focus();return true;})()");
     if (!eligible) throw new Error('Champ introuvable, désactivé ou sensible/non autorisé.');
     if (action.kind === 'type') {
       if (typeof action.text !== 'string' || action.text.length > 4000) throw new Error('Texte invalide ou trop long.');
       await wc.debugger.sendCommand('Input.insertText', { text: action.text });
-      return { ok: true, message: 'Texte saisi ; aucun formulaire n’a été envoyé.' };
+      this.documentVersions.set(tabId, current + 1);
+      return { ok: true, message: 'Texte saisi ; aucun formulaire n’a été envoyé. Relance un snapshot avant une autre action.' };
     }
     const keyCodes = { Enter: 13, Escape: 27, Tab: 9, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Backspace: 8 };
     if (!Object.hasOwn(keyCodes, action.key)) throw new Error('Touche non autorisée.');
     await wc.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyDown', key: action.key, code: action.key, windowsVirtualKeyCode: keyCodes[action.key] });
     await wc.debugger.sendCommand('Input.dispatchKeyEvent', { type: 'keyUp', key: action.key, code: action.key, windowsVirtualKeyCode: keyCodes[action.key] });
-    return { ok: true, message: 'Touche envoyée.' };
+    this.documentVersions.set(tabId, current + 1);
+    return { ok: true, message: 'Touche envoyée ; relance un snapshot avant une autre action.' };
   }
 
   switchTab(tabId) {
