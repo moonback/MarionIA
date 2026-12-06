@@ -5,6 +5,7 @@ import type { AppDeps } from '../app.ts';
 import { getSettings, setSettings } from '../db.ts';
 import { docKind } from '../extract.ts';
 import { indexKnowledge, knowledgeStatus, MAX_FILE_BYTES } from '../knowledge.ts';
+import { knowledgeFiles } from '../knowledgeRefs.ts';
 import { resolveInWorkspace } from '../tools/files.ts';
 
 /** First free name: "a.md", then "a (2).md", "a (3).md"… so an added document never replaces an existing one. */
@@ -18,6 +19,7 @@ async function freeName(file: string): Promise<string> {
 
 export function register(app: FastifyInstance, { db, client, workspaceDir }: AppDeps): void {
   app.get('/api/knowledge', async () => knowledgeStatus(db));
+  app.get('/api/knowledge/files', async () => knowledgeFiles(db));
   app.post('/api/knowledge/reindex', async (_req, reply) => {
     try { return { ...(await indexKnowledge(db, client)), status: knowledgeStatus(db) }; }
     catch (e) { return reply.code(400).send({ error: e instanceof Error ? e.message : String(e) }); }

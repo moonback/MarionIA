@@ -5,6 +5,7 @@ import type { Voice } from '../hooks/useVoice.ts';
 import type { ContentPart } from '../../../server/src/types.ts';
 import type { SavedPrompt } from '../../../server/src/routes/prompts.ts';
 import { filterPrompts, slashQuery } from '../prompts.ts';
+import { filterFiles, mentionAt } from '../mentions.ts';
 import * as api from '../api.ts';
 import { IconArrowUp, IconFile, IconMic, IconPaperclip, IconStop, IconX } from './Icons.tsx';
 
@@ -31,6 +32,21 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
   useEffect(() => { if (query !== null) api.listPrompts().then(setPrompts).catch(() => {}); }, [query !== null]); // fresh list each time it opens
   const area = useRef<HTMLTextAreaElement>(null);
   const pick = (p: SavedPrompt) => { setText(p.content); setDismissed(true); area.current?.focus(); };
+  // "@" anywhere in the message opens the knowledge-base documents menu; a chosen document is written as @path.
+  const [caret, setCaret] = useState(0);
+  const [kbFiles, setKbFiles] = useState<string[]>([]);
+  const [mentionDismissed, setMentionDismissed] = useState(false);
+  const mention = mentionAt(text, caret);
+  const mentionOpen = !menuOpen && mention !== null && !mentionDismissed;
+  const mentionMatches = mentionOpen && mention ? filterFiles(kbFiles, mention.query) : [];
+  useEffect(() => { if (mentionOpen) api.listKnowledgeFiles().then(setKbFiles).catch(() => {}); }, [mentionOpen]);
+  const pickFile = (p: string) => {
+    if (!mention) return;
+    const pos = mention.start + p.length + 2; // just after "@path "
+    setText(text.slice(0, mention.start) + '@' + p + ' ' + text.slice(caret));
+    setCaret(pos); setMentionDismissed(true);
+    requestAnimationFrame(() => area.current?.setSelectionRange(pos, pos));
+  };
   const blocked = images.length > 0 && !vision; // model switched to a non-vision one after attaching
   const canSend = (!!text.trim() || images.length > 0 || files.length > 0) && !blocked && reading === 0;
   const submit = async () => {
@@ -129,14 +145,36 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
           ))}
         </ul>
       )}
+      {mentionOpen && (
+        <ul className="slash-menu" id="mention-menu" role="listbox" aria-label="Documents de la base de connaissances">
+          {mentionMatches.length === 0 && <li className="slash-empty">{kbFiles.length ? 'Aucun document ne correspond' : 'Aucun document indexé : ajoute-en dans la page Fichiers'}</li>}
+          {mentionMatches.map((p, i) => (
+            <li key={p} id={`mention-${i}`} role="option" aria-selected={i === active} className={i === active ? 'active' : undefined}
+              onMouseDown={(e) => { e.preventDefault(); pickFile(p); }} onMouseEnter={() => setActive(i)}>
+              <strong>@{p}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
       <textarea
-        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / pour un prompt favori )" aria-label="Message"
-        role="combobox" aria-autocomplete="list" aria-expanded={menuOpen} aria-controls={menuOpen ? 'slash-menu' : undefined}
-        aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : undefined}
-        onChange={(e) => { setText(e.target.value); setDismissed(false); setActive(0); }}
+        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / pour un prompt favori · @ pour un document )" aria-label="Message"
+        role="combobox" aria-autocomplete="list" aria-expanded={menuOpen || mentionOpen}
+        aria-controls={menuOpen ? 'slash-menu' : mentionOpen ? 'mention-menu' : undefined}
+        aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : mentionMatches[active] ? `mention-${active}` : undefined}
+        onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); setDismissed(false); setMentionDismissed(false); setActive(0); }}
+        onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onPaste={(e) => { const f = [...e.clipboardData.files]; if (f.length) { e.preventDefault(); addFiles(f); } }}
         onKeyDown={(e) => {
           if (menuOpen && e.key === 'Escape') { e.preventDefault(); setDismissed(true); return; }
+          if (mentionOpen && e.key === 'Escape') { e.preventDefault(); setMentionDismissed(true); return; }
+          if (mentionMatches.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setActive((active + (e.key === 'ArrowDown' ? 1 : mentionMatches.length - 1)) % mentionMatches.length);
+            return;
+          }
+          if (mentionMatches.length && (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) && !e.nativeEvent.isComposing) {
+            e.preventDefault(); pickFile(mentionMatches[Math.min(active, mentionMatches.length - 1)]); return;
+          }
           if (matches.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
             e.preventDefault();
             setActive((active + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length);
