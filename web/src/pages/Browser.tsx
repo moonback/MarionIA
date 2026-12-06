@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import type { BrowserState, BrowserTab } from '../../../server/src/browser/types.ts';
 import { browserApi } from '../browserApi.ts';
 
-export function BrowserPage({ initialTabId }: { initialTabId?: string | null } = {}) {
+export function BrowserPage({ initialTab }: { initialTab?: { id: string; url: string; title: string } | null } = {}) {
   const [state, setState] = useState<BrowserState | null>(null);
   const [address, setAddress] = useState('');
   const [busy, setBusy] = useState(false);
@@ -25,12 +25,17 @@ export function BrowserPage({ initialTabId }: { initialTabId?: string | null } =
         const next = await browserApi.state();
         if (!alive) return;
         setState(next);
-        if (initialTabId && next.sessions.some((session) => session.tabs.some((tab) => tab.id === initialTabId))) {
-          await browserApi.action(initialTabId, 'switch');
+        const tabExists = !!initialTab && next.sessions.some((session) => session.tabs.some((tab) => tab.id === initialTab.id));
+        if (initialTab && tabExists) {
+          await browserApi.action(initialTab.id, 'switch');
           const selected = await browserApi.state();
           if (alive) setState(selected);
+        } else if (initialTab?.url) {
+          const created = await browserApi.createTab(next.activeSessionId ?? undefined, initialTab.url);
+          if (alive) await refresh();
+          if (alive) setAddress(created.tab.url);
         }
-        if (!next.sessions.some((session) => session.tabs.length)) {
+        if (!initialTab && !next.sessions.some((session) => session.tabs.length)) {
           const created = await browserApi.createTab();
           if (alive) await refresh();
           if (alive) setAddress(created.tab.url);
@@ -40,7 +45,7 @@ export function BrowserPage({ initialTabId }: { initialTabId?: string | null } =
     void start();
     const timer = window.setInterval(() => { if (alive) void refresh().catch(() => {}); }, 1500);
     return () => { alive = false; window.clearInterval(timer); window.marionBrowser?.setBounds({ x: 0, y: 0, width: 0, height: 0 }); };
-  }, [refresh, initialTabId]);
+  }, [refresh, initialTab]);
 
   useEffect(() => {
     const element = viewportRef.current;
