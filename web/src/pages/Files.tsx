@@ -67,7 +67,8 @@ export function FilesPage() {
 
   const crumbs = dir ? dir.split('/') : [];
   return (
-    <div className="files-page">
+    <div className="files-page workspace-files-page">
+      <header className="workspace-hero workspace-hero-files"><div><span className="workspace-eyebrow">ESPACE DE TRAVAIL · DOCUMENTS</span><h2>Fichiers</h2><p>Parcourez vos fichiers de travail et votre base de connaissances depuis un espace unique.</p></div><span className="workspace-hero-symbol" aria-hidden="true">▤</span></header>
       <div className="files-head">
         <div className="workspace-tabs" role="tablist" aria-label="Dossier affiché">
           <button type="button" role="tab" aria-selected={root === 'workspace'} onClick={() => switchRoot('workspace')}>Workspace</button>
