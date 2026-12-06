@@ -45,6 +45,7 @@ test('parses standard metadata, Claude extensions, nested maps, lists and body',
     'disable-model-invocation': false, 'user-invocable': true,
   });
   expect(parsed.body).toContain('# Revue de code');
+  expect(parseSkillFrontmatter('---\\nname: test\\ndescription: "Une \\\\"citation\\\\" et\\\\nune ligne"\\n---\\nCorps').metadata.description).toBe('Une "citation" et\\nune ligne');
 });
 
 test('validates names, directory match and description', () => {
@@ -143,6 +144,7 @@ test('updates a Skill and manages text resources through the API', async () => {
     const updated = await app.inject({ method: 'PUT', url: '/api/skills/review-code', payload: { description: 'Description modifiée.', instructions: '# Nouvelle consigne' } });
     expect(updated.statusCode).toBe(200);
     expect((await getSkill(workspace, 'review-code')).body).toBe('# Nouvelle consigne');
+    expect((await getSkill(workspace, 'review-code')).info.description).toBe('Description modifiée.');
     const saved = await app.inject({ method: 'PUT', url: '/api/skills/review-code/file', payload: { path: 'references/extra.md', content: 'Contenu ajouté' } });
     expect(saved.statusCode).toBe(200);
     expect((await app.inject('/api/skills/review-code/files')).json()).toEqual(expect.arrayContaining([expect.objectContaining({ path: 'references/extra.md' })]));
