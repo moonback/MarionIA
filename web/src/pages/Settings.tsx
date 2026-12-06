@@ -313,16 +313,23 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
 
           <Section id="settings-integrations" title="Outils et intégrations" intro="Les outils qui demandent ton accord et les serveurs MCP connectés.">
             <fieldset className="confirm-tools">
-              <legend>Demander avant d'agir</legend>
-              <p>Dans une conversation, Marion attend ton accord avant d'utiliser ces outils. Les tâches planifiées n'ont de toute façon pas accès aux outils d'écriture et de planification.</p>
-              {tools.map((t) => (
-                <label key={t.name}>
-                  <input type="checkbox" checked={s.confirmTools.includes(t.name)}
-                    onChange={(e) => set('confirmTools', e.target.checked ? [...s.confirmTools, t.name] : s.confirmTools.filter((n) => n !== t.name))} />
-                  <span><code>{t.name}</code><small>{t.description}</small></span>
-                </label>
-              ))}
-              {err('confirmTools')}
+              <legend>Autorisations des outils</legend>
+              <p>Choisis le comportement de chaque outil. « Automatique » ignore la demande de confirmation, y compris pour les actions sensibles. « Interdit » bloque toujours l'exécution. Les tâches planifiées restent limitées aux outils déclarés sûrs pour le mode autonome.</p>
+              {tools.map((t) => {
+                const mode = s.toolApprovalModes[t.name] ?? (t.confirm || s.confirmTools.includes(t.name) ? 'ask' : 'auto');
+                return (
+                  <label key={t.name}>
+                    <span><code>{t.name}</code><small>{t.description}</small></span>
+                    <select aria-label={`Autorisation pour ${t.name}`} value={mode}
+                      onChange={(e) => set('toolApprovalModes', { ...s.toolApprovalModes, [t.name]: e.target.value as 'ask' | 'auto' | 'deny' })}>
+                      <option value="ask">Toujours demander</option>
+                      <option value="auto">Accepter automatiquement</option>
+                      <option value="deny">Interdire</option>
+                    </select>
+                  </label>
+                );
+              })}
+              {err('toolApprovalModes')}
             </fieldset>
             <McpServers value={s.mcpServers} onChange={(v) => set('mcpServers', v)} version={version} />
             {err('mcpServers')}
