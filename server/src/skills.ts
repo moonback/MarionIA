@@ -195,6 +195,46 @@ export async function listSkillFiles(workspaceDir: string, name: string, relativ
   }
   return rows.sort((a, b) => a.name.localeCompare(b.name));
 }
+export async function writeSkillResource(workspaceDir: string, name: string, relative: string, content: string): Promise<void> {
+  const { root, info } = await getSkill(workspaceDir, name);
+  if (!info.enabled) throw new Error('Ce skill est désactivé.');
+  const segments = resourceSegments(relative);
+  if (segments.length === 1 && segments[0] === 'SKILL.md') throw new Error('Modifiez SKILL.md depuis l’éditeur principal du Skill.');
+  if (segments.some((part) => part.startsWith('.'))) throw new Error('Les fichiers cachés ne sont pas autorisés.');
+  if (Buffer.byteLength(content, 'utf8') > MAX_RESOURCE_FILE || content.includes('\0')) throw new Error('Le fichier doit être du texte UTF-8 de 200 Ko maximum.');
+  let parent = root;
+  for (const segment of segments.slice(0, -1)) {
+    parent = path.join(parent, segment);
+    try {
+      const st = await fs.lstat(parent);
+      if (st.isSymbolicLink() || !st.isDirectory()) throw new Error('Chemin parent invalide ou lien symbolique.');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      await fs.mkdir(parent, { mode: 0o700 });
+    }
+  }
+  const target = path.join(parent, segments.at(-1)!);
+  try {
+    const st = await fs.lstat(target);
+    if (st.isSymbolicLink() || !st.isFile()) throw new Error('La cible doit être un fichier normal, sans lien symbolique.');
+  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  const temp = path.join(parent, `.write-${crypto.randomUUID()}`);
+  try {
+    await fs.writeFile(temp, content, { flag: 'wx', mode: 0o600 });
+    await fs.rename(temp, target);
+  } finally { await fs.rm(temp, { force: true }); }
+}
+export async function deleteSkillResource(workspaceDir: string, name: string, relative: string): Promise<void> {
+  const { root, info } = await getSkill(workspaceDir, name);
+  if (!info.enabled) throw new Error('Ce skill est désactivé.');
+  const segments = resourceSegments(relative);
+  if (segments.length === 1 && (segments[0] === 'SKILL.md' || segments[0] === '.disabled')) throw new Error('Ce fichier interne ne peut pas être supprimé ici.');
+  if (segments.some((part) => part.startsWith('.'))) throw new Error('Les fichiers cachés ne sont pas accessibles.');
+  const target = await resolveNoSymlinks(root, segments);
+  const stat = await fs.stat(target);
+  if (!stat.isFile()) throw new Error('Seuls les fichiers peuvent être supprimés.');
+  await fs.rm(target);
+}
 export async function setSkillEnabled(workspaceDir: string, name: string, enabled: boolean): Promise<void> {
   const { root } = await getSkill(workspaceDir, name), marker = path.join(root, '.disabled');
   if (enabled) await fs.rm(marker, { force: true });
