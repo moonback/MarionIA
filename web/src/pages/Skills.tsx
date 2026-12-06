@@ -14,9 +14,22 @@ export function SkillsPage() {
   const [newName, setNewName] = useState('');
   const [newDescription, setNewDescription] = useState('');
   const [newInstructions, setNewInstructions] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [editDescription, setEditDescription] = useState('');
+  const [editInstructions, setEditInstructions] = useState('');
+  const [resourceFiles, setResourceFiles] = useState<import('../../../server/src/skills.ts').SkillFileEntry[]>([]);
+  const [resourcePath, setResourcePath] = useState('');
+  const [resourceContent, setResourceContent] = useState('');
+  const [newFilePath, setNewFilePath] = useState('');
+  const [resourceBusy, setResourceBusy] = useState(false);
   const load = useCallback(() => api.listSkills().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
-  const open = (name: string) => api.getSkill(name).then(setSelected).catch((e: Error) => setError(e.message));
+  const open = (name: string) => api.getSkill(name).then(async (skill) => { setSelected(skill); setEditDescription(skill.description); setEditInstructions(skill.instructions); setEditing(false); setResourcePath(''); setResourceContent(''); setResourceFiles(await api.listSkillFiles(name)); }).catch((e: Error) => setError(e.message));
+  const saveSkill = async (event: FormEvent) => { event.preventDefault(); if (!selected) return; setResourceBusy(true); setError(null); try { await api.updateSkill(selected.name, { description: editDescription, instructions: editInstructions }); await open(selected.name); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
+  const openResource = async (file: string) => { if (!selected) return; setResourceBusy(true); setError(null); try { const result = await api.getSkillFile(selected.name, file); setResourcePath(result.path); setResourceContent(result.content); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
+  const saveResource = async (event: FormEvent) => { event.preventDefault(); if (!selected || !resourcePath) return; setResourceBusy(true); setError(null); try { await api.saveSkillFile(selected.name, resourcePath, resourceContent); setResourceFiles(await api.listSkillFiles(selected.name)); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
+  const createResource = async (event: FormEvent) => { event.preventDefault(); if (!selected || !newFilePath.trim()) return; setResourceBusy(true); setError(null); try { await api.saveSkillFile(selected.name, newFilePath.trim(), ''); setNewFilePath(''); setResourceFiles(await api.listSkillFiles(selected.name)); await openResource(newFilePath.trim()); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
+  const removeResource = async (file: string) => { if (!selected || !window.confirm('Supprimer ce fichier du Skill ?')) return; setResourceBusy(true); setError(null); try { await api.deleteSkillFile(selected.name, file); if (resourcePath === file) { setResourcePath(''); setResourceContent(''); } setResourceFiles(await api.listSkillFiles(selected.name)); } catch (e) { setError((e as Error).message); } finally { setResourceBusy(false); } };
   const importFromGitHub = async (event: FormEvent) => {
     event.preventDefault(); setImporting(true); setError(null);
     try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }
@@ -73,7 +86,16 @@ export function SkillsPage() {
           <div key={key}><dt>{key}</dt><dd>{Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd></div>
         ))}
       </dl>
-      <pre className="skill-instructions">{selected.instructions}</pre>
+      {!editing ? <div className="skill-editor-actions"><button type="button" className="secondary" onClick={() => setEditing(true)}>Modifier les instructions</button></div> : <form className="skill-create-form" onSubmit={saveSkill}>
+        <label>Description<input value={editDescription} onChange={(e) => setEditDescription(e.target.value)} maxLength={1024} required /></label>
+        <label>Instructions (SKILL.md)<textarea value={editInstructions} onChange={(e) => setEditInstructions(e.target.value)} rows={14} required /></label>
+        <div className="skill-editor-actions"><button type="submit" disabled={resourceBusy}>{resourceBusy ? 'Enregistrement…' : 'Enregistrer les modifications'}</button><button type="button" className="secondary" onClick={() => { setEditing(false); setEditDescription(selected.description); setEditInstructions(selected.instructions); }}>Annuler</button></div>
+      </form>}
+      <section className="skill-resources"><div className="prompt-toolbar"><h3>Fichiers du Skill</h3><button type="button" className="secondary" onClick={() => void api.listSkillFiles(selected.name).then(setResourceFiles).catch((e: Error) => setError(e.message))}>Actualiser</button></div>
+        <ul className="skill-file-list">{resourceFiles.map((file) => <li key={file.path}><button type="button" className="copy-btn" disabled={file.directory || resourceBusy} onClick={() => void openResource(file.path)}>{file.directory ? 'Dossier' : 'Fichier'} · {file.path}</button>{!file.directory && <><small>{file.size} octets</small>{file.path !== 'SKILL.md' && <button type="button" className="secondary" disabled={resourceBusy} onClick={() => void removeResource(file.path)}>Supprimer</button>}</>}</li>)}</ul>
+        <form className="prompt-toolbar" onSubmit={createResource}><input aria-label="Chemin du nouveau fichier" placeholder="references/guide.md" value={newFilePath} onChange={(e) => setNewFilePath(e.target.value)} required /><button type="submit" disabled={resourceBusy || !newFilePath.trim()}>Ajouter un fichier texte</button></form>
+        {resourcePath && <form className="skill-create-form" onSubmit={saveResource}><label>Fichier : {resourcePath}<textarea value={resourceContent} onChange={(e) => setResourceContent(e.target.value)} rows={12} /></label><div className="skill-editor-actions"><button type="submit" disabled={resourceBusy}>Enregistrer le fichier</button><button type="button" className="secondary" onClick={() => { setResourcePath(''); setResourceContent(''); }}>Fermer</button></div></form>}
+      </section>
       {selected.warnings.map((w) => <p className="hint" key={w}>{w}</p>)}
     </section>}
   </div>;
