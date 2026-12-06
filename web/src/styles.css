@@ -595,6 +595,8 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .task-line strong { font-weight: 600; }
 .task-line.completed::before { background: var(--success, #2e9d5b); }
 .task-line.completed .task-line-title { text-decoration: line-through; color: var(--muted); }
+.task-line.cancelled::before { background: var(--danger); }
+.task-line.cancelled .task-line-title { text-decoration: line-through; color: var(--muted); }
 
 .variant-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 0 0 8px 33px; animation: fade-in var(--t-slow) ease; }
 .variant-nav { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }

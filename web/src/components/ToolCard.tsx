@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ToolRun } from '../chatState.ts';
 import type { TaskChange } from '../../../server/src/tools/tasks.ts';
+import type { JobChange } from '../../../server/src/tools/jobs.ts';
+import { scheduleLabel } from '../scheduleLabel.ts';
 
 const STATUS = { running: 'en cours…', done: 'terminé', error: 'erreur' } as const;
 
@@ -48,6 +50,34 @@ export function TaskLine({ change }: { change: TaskChange }) {
   return (
     <div className={'plan-line task-line ' + action}>
       <span><strong>{TASK_VERB[action]}</strong> : <span className="task-line-title">{task.title}</span>{task.dueAt && ` · échéance ${formatDue(task.dueAt)}`}</span>
+    </div>
+  );
+}
+
+/** The change a finished schedule_job / cancel_job run made; null for any other run (and older text results). */
+export function jobChange(run: ToolRun): JobChange | null {
+  if (!['schedule_job', 'update_job', 'cancel_job'].includes(run.name) || run.status !== 'done' || !run.result) return null;
+  try {
+    const c = JSON.parse(run.result);
+    return ['scheduled', 'updated', 'cancelled'].includes(c?.action) && typeof c?.job?.name === 'string' ? c : null;
+  } catch { return null; }
+}
+
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** One readable line in the conversation for a scheduled run Marion created or cancelled. */
+export function JobLine({ change }: { change: JobChange }) {
+  const { action, job } = change;
+  const when = job.schedule ? lowerFirst(scheduleLabel(job.schedule)) : null;
+  const live = action !== 'cancelled';
+  return (
+    <div className={'plan-line task-line ' + (action === 'cancelled' ? 'cancelled' : 'added')}>
+      <span>
+        <strong>{{ scheduled: 'Tâche planifiée', updated: 'Tâche planifiée modifiée', cancelled: 'Tâche planifiée annulée' }[action]}</strong> : <span className="task-line-title">{job.name}</span>
+        {live && when && ` · ${when}`}
+        {live && !job.enabled && ' · en pause'}
+        {live && job.enabled && job.nextRunAt && ` · prochaine exécution ${formatDue(job.nextRunAt)}`}
+      </span>
     </div>
   );
 }

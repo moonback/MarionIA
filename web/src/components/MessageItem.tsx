@@ -3,7 +3,7 @@ import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
 import { planOf, type UiMessage } from '../chatState.ts';
-import { TaskLine, taskChange, ToolCard } from './ToolCard.tsx';
+import { JobLine, jobChange, TaskLine, taskChange, ToolCard } from './ToolCard.tsx';
 import { parseFileBlock } from '../files.ts';
 import { IconBranch, IconCheck, IconCopy, IconEdit, IconFile, Logo } from './Icons.tsx';
 
@@ -107,7 +107,9 @@ export function MessageItem({ m, onEdit, onDecide, onBranch }: { m: UiMessage; o
         const steps = planOf(t); // the plan itself is shown above the composer: here, one line per update
         if (steps) return <div key={t.id} className="plan-line">Plan mis à jour · {steps.filter((s) => s.status === 'done').length}/{steps.length}</div>;
         const task = taskChange(t); // a task Marion added, changed or completed: one readable line instead of the raw tool card
-        return task ? <TaskLine key={t.id} change={task} /> : <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} />;
+        if (task) return <TaskLine key={t.id} change={task} />;
+        const job = jobChange(t); // same for a scheduled run Marion created or cancelled
+        return job ? <JobLine key={t.id} change={job} /> : <ToolCard key={t.id} run={t} onDecide={onDecide && ((ok) => onDecide(t.id, ok))} />;
       })}
       {m.role === 'user'
         ? <div className="bubble-wrap">

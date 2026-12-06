@@ -65,7 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyCostCap: 1,
   monthlyCostCap: 0,
   modelMonthlyCaps: [],
-  confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
+  confirmTools: ['file_write', 'schedule_job', 'update_job', 'cancel_job', 'forget'],
   mcpServers: [],
   disabledTools: [],
   liveVoiceModel: 'gemini-3.8-live',

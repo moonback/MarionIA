@@ -60,6 +60,10 @@ export function updateJob(db: DatabaseSync, id: number, p: { name?: string; prom
 
 export const deleteJob = (db: DatabaseSync, id: number): boolean => Number(db.prepare('DELETE FROM jobs WHERE id = ?').run(id).changes) > 0;
 
+/** What a job tool changed, returned as its JSON result: the chat shows it as one readable line. */
+export type JobChange = { action: 'scheduled' | 'updated' | 'cancelled'; job: Job };
+const change = (action: JobChange['action'], job: Job) => JSON.stringify({ action, job } satisfies JobChange);
+
 export const jobTools: ToolDef[] = [
   {
     name: 'schedule_job', autonomousSafe: false,
@@ -75,14 +79,51 @@ export const jobTools: ToolDef[] = [
       if (!name || !prompt) throw new Error('name et prompt sont requis');
       if (!schedule) throw new Error('schedule invalide');
       const j = createJob(ctx.db, { name, prompt, schedule }, ctx.now());
-      return `Job planifié (id ${j.id}), prochaine exécution : ${j.nextRunAt}.`;
+      return change('scheduled', j);
+    },
+  },
+  {
+    name: 'update_job', autonomousSafe: false,
+    description: "Modifie un job planifié existant : nom, consigne (prompt), planification (même format que schedule_job) ou enabled (false = en pause, true = reprendre). Ne change que les champs donnés.",
+    parameters: {
+      type: 'object',
+      properties: { id: { type: 'number' }, name: { type: 'string' }, prompt: { type: 'string' }, schedule: { type: 'object' }, enabled: { type: 'boolean' } },
+      required: ['id'],
+    },
+    async run(args, ctx) {
+      const p: { name?: string; prompt?: string; schedule?: Schedule; enabled?: boolean } = {};
+      if (args?.name !== undefined) {
+        p.name = String(args.name).trim();
+        if (!p.name) throw new Error('name ne doit pas être vide');
+      }
+      if (args?.prompt !== undefined) {
+        p.prompt = String(args.prompt).trim();
+        if (!p.prompt) throw new Error('prompt ne doit pas être vide');
+      }
+      if (args?.schedule !== undefined) {
+        const s = parseSchedule(args.schedule);
+        if (!s) throw new Error('schedule invalide');
+        p.schedule = s;
+      }
+      if (args?.enabled !== undefined) {
+        if (typeof args.enabled !== 'boolean') throw new Error('enabled doit être un booléen');
+        p.enabled = args.enabled;
+      }
+      if (!Object.keys(p).length) throw new Error('rien à modifier : donne name, prompt, schedule ou enabled');
+      const j = updateJob(ctx.db, Number(args?.id), p, ctx.now());
+      if (!j) throw new Error('Job introuvable');
+      return change('updated', j);
     },
   },
   {
     name: 'cancel_job', autonomousSafe: false,
     description: 'Annule (supprime) un job planifié.',
     parameters: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'] },
-    async run(args, ctx) { return deleteJob(ctx.db, Number(args?.id)) ? 'Job annulé.' : 'Job introuvable.'; },
+    async run(args, ctx) {
+      const j = getJob(ctx.db, Number(args?.id));
+      if (!j || !deleteJob(ctx.db, j.id)) throw new Error('Job introuvable');
+      return change('cancelled', j);
+    },
   },
   {
     name: 'list_jobs', autonomousSafe: true,

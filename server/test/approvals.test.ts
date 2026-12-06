@@ -92,5 +92,5 @@ test('approval and settings input is validated', async () => {
   expect((await app.inject({ method: 'PUT', url: '/api/settings', payload: { confirmTools: 'file_write' } })).statusCode).toBe(400);
   const tools = (await app.inject('/api/tools')).json();
   expect(tools.map((t: { name: string }) => t.name)).toEqual(expect.arrayContaining(['file_write', 'task_add']));
-  expect((await app.inject('/api/settings')).json().confirmTools).toEqual(['file_write', 'schedule_job', 'cancel_job', 'forget']);
+  expect((await app.inject('/api/settings')).json().confirmTools).toEqual(['file_write', 'schedule_job', 'update_job', 'cancel_job', 'forget']);
 });

@@ -79,6 +79,11 @@ export const MIGRATIONS: string[] = [
   // Budget alerts already sent, keyed "YYYY-MM:model-or-*:threshold", so each one is sent once a month.
   `CREATE TABLE budget_alerts (key TEXT PRIMARY KEY, created_at TEXT NOT NULL);
   CREATE INDEX usage_created ON usage(created_at);`,
+  // New update_job tool: it asks for approval wherever schedule_job already does, saved settings included.
+  `UPDATE settings SET value_json = json_insert(value_json, '$[#]', 'update_job')
+    WHERE key = 'confirmTools'
+      AND EXISTS (SELECT 1 FROM json_each(settings.value_json) WHERE value = 'schedule_job')
+      AND NOT EXISTS (SELECT 1 FROM json_each(settings.value_json) WHERE value = 'update_job');`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

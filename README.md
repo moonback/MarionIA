@@ -209,7 +209,7 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 | Mémoire | `remember`, `recall` (mots-clés et sens), `forget` — limités aux souvenirs partagés et à ceux de la persona de la conversation |
 | Base de connaissances | `knowledge_search` |
 | Tâches | `task_add`, `task_list`, `task_update`, `task_complete` — chaque ajout, modification ou fin de tâche apparaît en clair dans la conversation |
-| Planification | `schedule_job`, `list_jobs`, `cancel_job` |
+| Planification | `schedule_job`, `list_jobs`, `update_job` (renommer, changer la consigne ou l'horaire, mettre en pause / reprendre), `cancel_job` — chaque planification, modification ou annulation apparaît en clair dans la conversation, avec la prochaine exécution |
 | Notifications | `notify`, `telegram_send` |
 | Plan | `update_plan` |
 | Images | `generate_image` (modèle choisi dans **Réglages → Génération d'images**) |
@@ -240,7 +240,7 @@ Protections en place :
 
 - **Contrôle des en-têtes** `Host` et `Origin` (hôtes locaux uniquement), contre le DNS rebinding et le CSRF.
 - **Confinement** : les outils fichiers n'accèdent qu'à `workspace/` ; les chemins qui sortent du dossier sont refusés.
-- **Approbations** : `file_write`, `document_create`, `schedule_job`, `cancel_job` et `forget` demandent ton accord (Approuver / Refuser) ; la liste se règle dans **Réglages**. Fermer l'onglet ou cliquer sur Stop vaut refus.
+- **Approbations** : `file_write`, `document_create`, `schedule_job`, `update_job`, `cancel_job` et `forget` demandent ton accord (Approuver / Refuser) ; la liste se règle dans **Réglages**. Fermer l'onglet ou cliquer sur Stop vaut refus.
 - **Autonome** : les tâches planifiées n'ont ni écriture de fichiers, ni création de document, ni planification ; elles ne reçoivent que les outils marqués sûrs pour un usage sans surveillance.
 - **Plafond de coût** : 1 $ par jour par défaut, vérifié avant chaque appel, Telegram compris. **Budgets mensuels** (facultatifs, 0 = aucun) : un plafond sur le total du mois et un par modèle ; à 100 %, les requêtes concernées sont refusées jusqu’au mois suivant.
 - **Limites de boucle** : 12 appels au modèle au maximum par exécution ; les 40 derniers messages seulement sont envoyés.
