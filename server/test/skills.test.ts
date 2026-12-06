@@ -130,7 +130,7 @@ test('imports a GitHub skill folder atomically and validates its manifest', asyn
   } finally { await app.close(); db.close(); vi.unstubAllGlobals(); }
 });
 
-test('GitHub import rejects non-GitHub URLs and existing skill names', async () => {
+test('GitHub import rejects non-GitHub URLs', async () => {
   const db = openDb(':memory:');
   const app = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: workspace });
   try {
