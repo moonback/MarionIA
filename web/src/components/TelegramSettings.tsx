@@ -10,6 +10,7 @@ const remaining = (iso: string, now: number) => {
   const s = Math.max(0, Math.round((Date.parse(iso) - now) / 1000));
   return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
 };
+const dateTime = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 
 export type TelegramPanelProps = {
   status: TelegramStatus | null; pairing: api.TelegramPairing | null; now: number; error: string | null;
@@ -35,10 +36,19 @@ export function TelegramPanel({ status, pairing, now, error, onPair, onCancelPai
   const live = pairing && Date.parse(pairing.expiresAt) > now ? pairing : null;
   return (
     <div className="telegram-panel">
-      <div className="mcp-head">
-        <strong>{status.bot ? `@${status.bot.username}` : 'Bot Telegram'}</strong>
-        <span className={`mcp-status ${cls}`} role="status" aria-live="polite">{status.enabled ? label : 'désactivé'}</span>
-      </div>
+      <section className="telegram-account" aria-label="Compte du bot Telegram">
+        <div className="mcp-head">
+          <strong>Bot Telegram</strong>
+          <span className={`mcp-status ${cls}`} role="status" aria-live="polite">{status.enabled ? label : 'désactivé'}</span>
+        </div>
+        <dl className="telegram-details">
+          <div><dt>Compte du bot</dt><dd>{status.bot ? `@${status.bot.username}` : 'Identification en attente…'}</dd></div>
+          <div><dt>Service</dt><dd>{status.enabled ? 'Activé' : 'Désactivé dans les réglages'}</dd></div>
+          <div><dt>Comptes appairés</dt><dd>{status.chats.length}</dd></div>
+          <div><dt>Dernière communication reçue</dt><dd>{status.lastUpdateAt ? dateTime(status.lastUpdateAt) : 'Aucune communication reçue depuis le démarrage'}</dd></div>
+        </dl>
+        <p className="hint">Le jeton du bot reste stocké côté serveur et n’est jamais affiché ici.</p>
+      </section>
       {status.error && <div className="field-error" role="alert">{status.error}</div>}
       {error && <div className="field-error" role="alert">{error}</div>}
 
@@ -50,23 +60,30 @@ export function TelegramPanel({ status, pairing, now, error, onPair, onCancelPai
           <div><button type="button" onClick={onCancelPairing}>Annuler</button></div>
         </div>
       ) : (
-        <div><button type="button" onClick={onPair}>Appairer un téléphone</button></div>
+        <div><button type="button" onClick={onPair}>Appairer un compte Telegram</button></div>
       ))}
 
-      {status.chats.length > 0 ? (
-        <ul className="telegram-chats" aria-label="Discussions appairées">
-          {status.chats.map((c) => (
-            <li key={c.chatId} className="mcp-server">
-              <div className="mcp-head">
-                <strong>{c.name}</strong>
-                <small>depuis le {new Date(c.pairedAt).toLocaleDateString('fr-FR')}</small>
-                <button type="button" onClick={() => onRemove(c.chatId)} aria-label={`Retirer ${c.name}`}>Retirer</button>
-              </div>
-              <label><input type="checkbox" checked={c.notify} onChange={(e) => onNotify(c.chatId, e.target.checked)} /><span>Recevoir les notifications et les résultats des tâches planifiées</span></label>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="empty">Aucun téléphone appairé.</p>}
+      <section aria-label="Comptes Telegram associés">
+        <h3>Comptes Telegram associés</h3>
+        {status.chats.length > 0 ? (
+          <ul className="telegram-chats">
+            {status.chats.map((c) => (
+              <li key={c.chatId} className="mcp-server">
+                <div className="mcp-head">
+                  <strong>{c.name}</strong>
+                  <button type="button" onClick={() => onRemove(c.chatId)} aria-label={`Retirer ${c.name}`}>Retirer</button>
+                </div>
+                <dl className="telegram-details">
+                  <div><dt>Identifiant Telegram</dt><dd><code>{c.chatId}</code></dd></div>
+                  <div><dt>Compte associé depuis</dt><dd>{dateTime(c.pairedAt)}</dd></div>
+                  <div><dt>Notifications</dt><dd>{c.notify ? 'Activées' : 'Désactivées'}</dd></div>
+                </dl>
+                <label><input type="checkbox" checked={c.notify} onChange={(e) => onNotify(c.chatId, e.target.checked)} /><span>Recevoir les notifications et les résultats des tâches planifiées</span></label>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="empty">Aucun compte Telegram associé. Appaire ton téléphone pour autoriser une discussion.</p>}
+      </section>
     </div>
   );
 }
@@ -96,7 +113,7 @@ export function TelegramSettings({ version }: { version: number }) {
         onCancelPairing={() => { setPairing(null); void act(api.cancelTelegramPairing()); }}
         onNotify={(id, notify) => void act(api.setTelegramChatNotify(id, notify))}
         onRemove={(id) => setRemoving(status?.chats.find((c) => c.chatId === id) ?? null)} />
-      <Dialog open={removing !== null} title="Retirer ce téléphone" description="Marion ignorera ensuite ses messages. Les conversations déjà échangées restent dans l’historique."
+      <Dialog open={removing !== null} title="Retirer ce compte" description="Marion ignorera ensuite ses messages. Les conversations déjà échangées restent dans l’historique."
         onClose={() => setRemoving(null)}
         actions={<><button type="button" className="secondary" onClick={() => setRemoving(null)}>Annuler</button>
           <button type="button" className="danger-btn" onClick={() => { if (removing) void act(api.removeTelegramChat(removing.chatId)); setRemoving(null); }}>Retirer</button></>}>

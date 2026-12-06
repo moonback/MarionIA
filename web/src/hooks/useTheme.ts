@@ -15,11 +15,20 @@ export function applyTheme(t: Theme) {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', light ? '#ffffff' : '#1f1f21');
 }
 
+/** Tells every mounted useTheme (sidebar menu, settings) that the stored theme changed. */
+const SYNC = 'marion-theme-change';
+
 export function useTheme() {
   const [theme, setTheme] = useState(readTheme);
   useEffect(() => {
+    const sync = () => setTheme(readTheme());
+    window.addEventListener(SYNC, sync);
+    return () => window.removeEventListener(SYNC, sync);
+  }, []);
+  useEffect(() => {
     applyTheme(theme);
     try { localStorage.setItem(KEY, theme); } catch { /* storage unavailable */ }
+    window.dispatchEvent(new Event(SYNC));
     if (theme !== 'auto') return;
     const mq = matchMedia(LIGHT);
     const follow = () => applyTheme('auto');
