@@ -88,11 +88,13 @@ export class BrowserManager {
     const session = this.session(sessionId);
     if (session.tabs.length >= this.maxTabs) throw new Error(`Limite de ${this.maxTabs} onglets atteinte.`);
     const url = inputUrl === undefined ? 'about:blank' : await validateBrowserUrl(inputUrl);
+    this.assertRunning();
     const id = this.createId();
     const tab: BrowserTab = { id, sessionId, url, title: '', status: 'idle', createdAt: this.now().toISOString(), updatedAt: this.now().toISOString() };
     session.tabs.push(tab);
     try {
       await this.host.createTab(id, session.partition);
+      this.assertRunning();
       this.activeSessionId = sessionId;
       this.activeTabId = id;
       if (inputUrl !== undefined) return await this.runNavigation(tab, (signal) => this.host.navigate(id, url, signal));
@@ -108,6 +110,7 @@ export class BrowserManager {
     this.assertRunning();
     const tab = this.tab(sessionId, tabId);
     const url = await validateBrowserUrl(inputUrl);
+    this.assertRunning();
     this.activeSessionId = sessionId;
     this.activeTabId = tabId;
     return this.runNavigation(tab, (signal) => this.host.navigate(tabId, url, signal));
@@ -140,6 +143,7 @@ export class BrowserManager {
   }
 
   async closeTab(sessionId: string, tabId: string): Promise<void> {
+    this.assertRunning();
     const session = this.session(sessionId);
     const tab = this.tab(sessionId, tabId);
     this.controllers.get(tabId)?.abort(new Error('Onglet fermé.'));
@@ -150,6 +154,7 @@ export class BrowserManager {
   }
 
   async closeSession(sessionId: string): Promise<void> {
+    this.assertRunning();
     const session = this.session(sessionId);
     for (const tab of [...session.tabs]) await this.closeTab(sessionId, tab.id);
     this.sessions.delete(sessionId);
