@@ -10,14 +10,14 @@
   /* Text */
   --text: #ececee; --soft-text: #c9c9cf; --muted: #a0a0a8; --faint: #7c7c85; --prose: #e4e4e8;
   /* Brand */
-  --brand-1: #9483ff; --brand-2: #5b9dff;
-  --accent: #9483ff; --accent-2: #5b9dff; --accent-ink: #fff; --accent-soft: #9483ff24; --accent-text: #bcb1ff;
+  --brand-1: #3b82f6; --brand-2: #22d3ee;
+  --accent: #3b82f6; --accent-2: #22d3ee; --accent-ink: #fff; --accent-soft: #3b82f624; --accent-text: #9acbff;
   --grad: linear-gradient(135deg, var(--brand-1), var(--brand-2));
   /* Actions */
   --btn-strong: #ececee; --btn-strong-ink: #18181a;
   --danger: #f2727c; --danger-soft: #f2727c1f; --danger-text: #ffc6cb; --success: #52d3a3; --success-soft: #52d3a31f; --warning: #f3b65c; --warning-soft: #f3b65c1f;
   --code-bg: #141416; --glass: #1f1f21cc; --user-bubble: #303034;
-  --hl-kw: #c6aaff; --hl-str: #93d9ac; --hl-num: #f5ba7d; --hl-com: #7a7a86; --hl-fn: #80bbff; --hl-attr: #ff9fb2;
+  --hl-kw: #9acbff; --hl-str: #93d9ac; --hl-num: #f5ba7d; --hl-com: #7a7a86; --hl-fn: #80bbff; --hl-attr: #67e8f9;
   /* Shape & depth */
   --radius: 14px; --radius-sm: 10px; --radius-lg: 20px; --radius-xl: 28px;
   --shadow-sm: 0 1px 2px #0000004d;
@@ -41,12 +41,12 @@
   --bg: #ffffff; --sidebar: #f8f8f7; --panel: #ffffff; --raised: #f3f3f2; --elevated: #ffffff;
   --hover: #0000000a; --press: #00000012; --line: #0000001a; --line-strong: #0000002b;
   --text: #1c1c1e; --soft-text: #3b3b40; --muted: #5f5f66; --faint: #75757d; --prose: #232327;
-  --brand-1: #7563f0; --brand-2: #3f82f0;
-  --accent: #6450e6; --accent-2: #3a73db; --accent-soft: #6450e614; --accent-text: #5040c8;
+  --brand-1: #2563eb; --brand-2: #0891b2;
+  --accent: #2563eb; --accent-2: #0891b2; --accent-soft: #2563eb14; --accent-text: #1d5fc2;
   --btn-strong: #1c1c1e; --btn-strong-ink: #ffffff;
   --danger: #d43a4a; --danger-soft: #d43a4a12; --danger-text: #a3202e; --success: #128a60; --success-soft: #128a6014; --warning: #b26b00; --warning-soft: #b26b0014;
   --code-bg: #f7f7f8; --glass: #ffffffd9; --user-bubble: #f1f1f0;
-  --hl-kw: #7a3fd6; --hl-str: #1d7f4e; --hl-num: #b45309; --hl-com: #6b6b7a; --hl-fn: #1f5fbf; --hl-attr: #b4234d;
+  --hl-kw: #1d5fc2; --hl-str: #1d7f4e; --hl-num: #b45309; --hl-com: #6b6b7a; --hl-fn: #1f5fbf; --hl-attr: #b4234d;
   --shadow-sm: 0 1px 2px #0000000f;
   --shadow: 0 1px 2px #0000000d, 0 8px 24px -14px #00000026;
   --shadow-pop: 0 0 0 1px var(--line), 0 16px 40px -14px #00000033, 0 4px 12px -6px #0000001f;
