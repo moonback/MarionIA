@@ -41,11 +41,11 @@ export class ElectronBrowserHost {
     const wc = view.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('did-start-navigation', (_event, url, _isInPlace, isMainFrame) => {
-      if (isMainFrame) this.onTabUpdated(tabId, { url, status: 'loading' });
+      if (isMainFrame) { this.documentVersions.set(tabId, (this.documentVersions.get(tabId) ?? 0) + 1); this.onTabUpdated(tabId, { url, status: 'loading' }); }
     });
     wc.on('did-navigate', (_event, url) => this.onTabUpdated(tabId, { url, title: wc.getTitle() }));
     wc.on('did-navigate-in-page', (_event, url, isMainFrame) => {
-      if (isMainFrame) this.onTabUpdated(tabId, { url });
+      if (isMainFrame) { this.documentVersions.set(tabId, (this.documentVersions.get(tabId) ?? 0) + 1); this.onTabUpdated(tabId, { url }); }
     });
     wc.on('page-title-updated', (_event, title) => this.onTabUpdated(tabId, { title }));
     wc.on('did-finish-load', () => this.onTabUpdated(tabId, { url: wc.getURL(), title: wc.getTitle(), status: 'ready' }));
