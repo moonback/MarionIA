@@ -101,6 +101,7 @@ export const listActivity = (o: { limit?: number; before?: number; source?: stri
   return fetch(`/api/activity?${p}`).then((r) => json<ActivityRow[]>(r));
 };
 export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
+export const clearJobRuns = () => fetch('/api/jobs/runs', send('DELETE')).then((r) => json<{ deleted: number }>(r));
 export const decideTool = (conversationId: string, callId: string, approved: boolean) =>
   fetch(`/api/conversations/${conversationId}/approvals/${encodeURIComponent(callId)}`, send('POST', { approved })).then((r) => json<{ approved: boolean }>(r));
 export const toolsOverview = () => fetch('/api/tools/overview').then((r) => json<ToolOverview[]>(r));
