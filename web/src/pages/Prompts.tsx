@@ -26,7 +26,7 @@ export function PromptsPage() {
 
   return (
     <div className="memory-page prompts-page saved-prompts-page">
-      <p className="hint">Tapez <kbd>/</kbd> au début d'un message pour insérer un de ces prompts, puis complétez-le avant d'envoyer.</p>
+      <header className="workspace-hero workspace-hero-prompts"><div><span className="workspace-eyebrow">ESPACE DE TRAVAIL · BIBLIOTHÈQUE</span><h2>Prompts réutilisables</h2><p>Centralisez vos instructions favorites et insérez-les directement dans une conversation avec <kbd>/</kbd>.</p></div><span className="workspace-hero-symbol" aria-hidden="true">✳</span></header>
       {error && <div className="banner" role="alert">{error}</div>}
       <div className="prompt-toolbar"><span>{items.length} prompt{items.length > 1 ? 's' : ''} enregistré{items.length > 1 ? 's' : ''}</span><button type="button" className="primary" onClick={() => { reset(); setModalOpen(true); }}>Nouveau prompt</button></div>
       {items.length === 0 && <p className="empty">Aucun prompt pour l'instant.</p>}

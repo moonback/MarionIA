@@ -24,7 +24,8 @@ export function TasksPage() {
   const overdue = (t: Task) => !t.done && !!t.dueAt && new Date(t.dueAt.length === 10 ? t.dueAt + 'T23:59:59' : t.dueAt).getTime() < Date.now();
 
   return (
-    <div className="tasks-page task-manager-page">
+    <div className="tasks-page task-manager-page workspace-tasks-page">
+      <header className="workspace-hero workspace-hero-tasks"><div><span className="workspace-eyebrow">ESPACE DE TRAVAIL · ORGANISATION</span><h2>Tâches</h2><p>Gardez le fil de vos actions, suivez les échéances et marquez vos tâches terminées.</p></div><span className="workspace-hero-symbol" aria-hidden="true">✓</span></header>
       {error && <div className="banner" role="alert">{error}</div>}
       <div className="task-toolbar"><div><strong>{items.length}</strong><span> tâche{items.length === 1 ? '' : 's'} {showDone ? 'affichée(s)' : 'à traiter'}</span></div><button type="button" className="primary" onClick={() => setCreateOpen(true)}>＋ Nouvelle tâche</button></div>
       <label className="task-show-done"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Afficher les tâches faites</label>

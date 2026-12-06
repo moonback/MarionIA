@@ -70,10 +70,11 @@ export function ActivityLog({ onOpenConversation }: { onOpenConversation?(id: st
 
   return (
     <section className="activity-log" aria-labelledby="activity-title">
-      <header className="activity-head">
+      <header className="activity-head workspace-activity-head">
         <div>
-          <h2 id="activity-title">Activité de Marion</h2>
-          <p className="muted">Tout ce que Marion fait : chaque appel de modèle et chaque outil, avec ses arguments et son résultat.</p>
+          <span className="workspace-eyebrow">ESPACE DE TRAVAIL · OBSERVABILITÉ</span>
+          <h2 id="activity-title">Activité</h2>
+          <p className="muted">Suivez en direct les appels de modèles et les exécutions d’outils, avec leurs entrées, sorties et statuts.</p>
         </div>
         <div className="activity-tools">
           <label className="activity-filter"><span className="sr-only">Source</span>

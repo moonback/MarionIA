@@ -1641,3 +1641,83 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
  .overview-focus-card{min-height:125px}
  .projects-selected-layout.is-project-open .project-event{grid-template-columns:1fr;gap:4px}
 }
+
+/* Unified workspace component refresh */
+.workspace-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:22px;min-height:142px;padding:24px 28px;margin:0 0 18px;overflow:hidden;border:1px solid var(--line);border-radius:19px;background:radial-gradient(ellipse at 86% 0%,color-mix(in srgb,var(--accent) 12%,transparent),transparent 44%),linear-gradient(135deg,var(--panel),var(--bg))}
+.workspace-hero:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,var(--accent),transparent)}
+.workspace-hero>div{position:relative;max-width:720px}
+.workspace-eyebrow{display:block;margin-bottom:8px;color:var(--accent-text);font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.workspace-hero h2{margin:0 0 7px;font-size:clamp(23px,3vw,30px);line-height:1.12;letter-spacing:-.045em;font-weight:760}
+.workspace-hero p{max-width:650px;margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.workspace-hero-symbol{display:grid;place-items:center;flex:none;width:62px;height:62px;border:1px solid var(--line);border-radius:18px;background:var(--accent-soft);color:var(--accent-text);font-size:27px;font-weight:650}
+.workspace-hero kbd{padding:2px 6px;border:1px solid var(--line-strong);border-radius:5px;background:var(--raised);font-size:11px}
+.prompts-page,.personas-page,.tools-page,.workspace-files-page,.workspace-tasks-page,.workspace-usage-page{display:flex;flex-direction:column;gap:15px;min-width:0}
+.prompts-page .workspace-hero,.personas-page .workspace-hero,.tools-page .workspace-hero,.workspace-files-page .workspace-hero,.workspace-tasks-page .workspace-hero,.workspace-usage-page .workspace-hero{margin-bottom:0}
+.prompt-toolbar,.task-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+.prompt-toolbar>span,.task-toolbar>div{color:var(--muted);font-size:12px}
+.prompt-toolbar>span strong,.task-toolbar strong{color:var(--text);font-size:19px;font-variant-numeric:tabular-nums}
+.prompts-list,.personas-list,.task-list,.tools-page>.memory-list{gap:9px}
+.prompts-list>li,.personas-list>li,.task-list>li,.tools-page>.memory-list>li{padding:15px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);transition:border-color var(--t) ease,transform var(--t) var(--ease-out),box-shadow var(--t) ease}
+.prompts-list>li:hover,.personas-list>li:hover,.task-list>li:hover,.tools-page>.memory-list>li:hover{border-color:var(--line-strong);box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.prompt-preview{display:block;margin-top:6px;color:var(--muted);font-size:12px;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+.personas-list>li>div,.prompts-list>li>div{min-width:0}
+.personas-list>li strong,.prompts-list>li strong{font-size:13px}
+.prompts-list .backup-actions,.personas-list .backup-actions{flex:none;align-items:center}
+.tools-page .workspace-tabs,.workspace-files-page .workspace-tabs{align-self:flex-start;max-width:100%;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tools-page .workspace-tabs button,.workspace-files-page .workspace-tabs button{min-height:36px;padding:8px 13px;border-radius:8px;font-size:11px}
+.tools-page .workspace-tabs button[aria-selected="true"],.workspace-files-page .workspace-tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent-text)}
+.tools-page .tool-toggle{align-items:flex-start;gap:12px}
+.tools-page .tool-toggle>input{margin-top:3px;accent-color:var(--accent)}
+.tools-page .tool-toggle>span{min-width:0}
+.tools-page .tool-history{padding:17px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.tools-page .tool-history h3{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 13px;font-size:15px}
+.tools-page .tool-history-entry{align-items:flex-start}
+.workspace-files-page .files-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.workspace-files-page .files-list{overflow:hidden;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.workspace-files-page .crumbs{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:13px 15px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12px}
+.workspace-files-page .memory-list{padding:7px;gap:5px}
+.workspace-files-page .memory-list>li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border-radius:9px}
+.workspace-files-page .memory-list>li:hover{background:var(--raised)}
+.workspace-files-page .file-open{display:flex;align-items:center;gap:9px;min-width:0;flex:1;text-align:left;overflow-wrap:anywhere}
+.workspace-files-page .file-open small{margin-left:auto;white-space:nowrap;color:var(--muted);font-size:10px}
+.workspace-files-page .backup-actions{flex:none}
+.workspace-files-page .file-preview-text,.workspace-files-page .file-preview-image{max-height:65vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.workspace-files-page .file-preview-text pre{padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.6}
+.workspace-tasks-page .task-toolbar>div{display:flex;align-items:baseline;gap:7px}
+.workspace-tasks-page .task-show-done{align-self:flex-start;color:var(--muted);font-size:11px}
+.workspace-tasks-page .task-list>li>label{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.workspace-tasks-page .task-list>li>label>span{line-height:1.5;overflow-wrap:anywhere}
+.workspace-tasks-page .task-list>li>label>input{flex:none;accent-color:var(--accent)}
+.workspace-tasks-page .task-list>li>button{flex:none}
+.workspace-usage-page>section{padding:19px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+.workspace-usage-page>section>h3{margin:0 0 14px;font-size:15px;letter-spacing:-.02em}
+.workspace-usage-page .usage-overview{gap:12px}
+.workspace-usage-page .usage-stat{padding:17px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
+.workspace-usage-page .usage-stat>strong{font-size:clamp(22px,3vw,30px);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.workspace-usage-page .usage-stat-label{font-size:11px;color:var(--muted);font-weight:650}
+.workspace-usage-page .usage-limit{display:block;margin-top:8px;font-size:11px;font-variant-numeric:tabular-nums}
+.workspace-usage-page .bars{display:block;width:100%;height:auto;max-height:190px;margin:10px 0}
+.workspace-usage-page details{margin-top:10px}
+.workspace-usage-page summary{cursor:pointer;color:var(--accent-text);font-size:12px;font-weight:600}
+.workspace-usage-page .usage-table{width:100%;border-collapse:collapse;font-size:12px}
+.workspace-usage-page .usage-table th,.workspace-usage-page .usage-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.workspace-activity-head{align-items:flex-start;padding:21px 23px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(ellipse at 88% 0%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 42%),var(--panel)}
+.workspace-activity-head h2{margin:0 0 6px;font-size:24px;letter-spacing:-.04em}
+.workspace-activity-head .workspace-eyebrow{margin-bottom:7px}
+.workspace-activity-head .muted{max-width:640px;margin:0;font-size:12px;line-height:1.6}
+.activity-log .activity-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.activity-log .activity-tools select,.activity-log .activity-tools button{min-height:36px;border-radius:9px;font-size:11px}
+.activity-log .activity-list{display:flex;flex-direction:column;gap:7px;margin:12px 0;padding:0;list-style:none}
+.activity-log .activity-row{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.activity-log .activity-summary{display:grid;grid-template-columns:78px 95px 95px minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;padding:13px 14px;text-align:left}
+.activity-log .activity-summary:hover{background:var(--raised)}
+.activity-log .activity-summary time,.activity-log .activity-src,.activity-log .activity-dur{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.activity-log .activity-kind{font-size:10px;color:var(--muted)}
+.activity-log .activity-name{min-width:0;font-size:12px;overflow-wrap:anywhere}
+.activity-log .activity-status{font-size:10px;font-weight:750}
+.activity-log .activity-detail{padding:15px;border-top:1px solid var(--line);background:var(--bg)}
+.activity-log .activity-detail pre{max-height:340px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.55}
+.activity-log .activity-more{display:block;margin:14px auto 0}
+@media(max-width:760px){.workspace-hero{min-height:0;padding:19px;gap:12px}.workspace-hero-symbol{width:48px;height:48px;border-radius:14px;font-size:21px}.workspace-hero p{font-size:12px}.activity-log .activity-head{flex-direction:column;align-items:stretch}.activity-log .activity-tools{display:grid;grid-template-columns:1fr 1fr}.activity-log .activity-tools button{grid-column:1/-1}.activity-log .activity-summary{grid-template-columns:auto 1fr auto;gap:6px 9px;padding:11px}.activity-log .activity-summary time{grid-column:1}.activity-log .activity-src{grid-column:2}.activity-log .activity-kind{grid-column:3;grid-row:1}.activity-log .activity-name{grid-column:1/3;grid-row:2}.activity-log .activity-status{grid-column:3;grid-row:2}.activity-log .activity-dur{grid-column:1/-1;grid-row:3}}
+@media(max-width:540px){.workspace-hero{padding:16px;border-radius:14px}.workspace-hero-symbol{width:40px;height:40px;font-size:18px}.prompt-toolbar,.task-toolbar{align-items:stretch;flex-direction:column}.workspace-files-page .memory-list>li{align-items:flex-start;flex-direction:column}.workspace-files-page .file-open{width:100%}.workspace-files-page .file-open small{margin-left:0}.workspace-files-page .backup-actions{width:100%;justify-content:flex-end}.workspace-usage-page>section{padding:14px}.prompts-list>li,.personas-list>li{align-items:flex-start}.prompts-list .backup-actions,.personas-list .backup-actions{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.prompts-list>li,.personas-list>li,.task-list>li,.tools-page>.memory-list>li{transition:none}.prompts-list>li:hover,.personas-list>li:hover,.task-list>li:hover,.tools-page>.memory-list>li:hover{transform:none}}
