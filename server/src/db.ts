@@ -132,6 +132,9 @@ export const MIGRATIONS: string[] = [
     member_id TEXT NOT NULL, member_name TEXT NOT NULL, role TEXT NOT NULL,
     conversation_id TEXT, output TEXT, critique TEXT, contract_valid INTEGER, error TEXT);
   CREATE INDEX agent_run_members_run ON agent_run_members(run_id,id);`,
+  `ALTER TABLE agent_runs ADD COLUMN category TEXT NOT NULL DEFAULT 'team' CHECK(category IN ('team','arbitration'));
+  UPDATE agent_runs SET category='arbitration' WHERE rounds > 1;
+  CREATE INDEX agent_runs_category_queue ON agent_runs(category,status,priority DESC,created_at);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
