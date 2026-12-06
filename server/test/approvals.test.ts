@@ -45,6 +45,38 @@ test('a refused tool does not run and the model is told', async () => {
   expect(getMessages(db, convId).find((m) => m.role === 'tool')?.content).toContain('Refusé');
 });
 
+test('automatic mode overrides a tool-level mandatory confirmation', async () => {
+  const sensitive: ToolDef = { ...echo, confirm: true };
+  setSettings(db, { toolApprovalModes: { echo: 'auto' } });
+  let asked = 0;
+  const client = fakeClient([{ toolCalls: [call('c1', 'echo', '{"x":1}')] }, { content: 'fini' }]);
+  const events: AgentEvent[] = [];
+  await runAgent({
+    db, client, conversationId: convId, model: 'm', tools: [sensitive],
+    approve: async () => { asked++; return false; }, onEvent: (e) => events.push(e),
+    ctx: { db, client, mode: 'interactive', conversationId: convId, bus: new EventBus(), workspaceDir: '', now: () => new Date() },
+  });
+  expect(asked).toBe(0);
+  expect(ran).toEqual([{ x: 1 }]);
+  expect(events.some((e) => e.type === 'approval')).toBe(false);
+});
+
+test('deny mode blocks an action without asking for approval', async () => {
+  setSettings(db, { toolApprovalModes: { echo: 'deny' } });
+  let asked = 0;
+  const { events } = await run(async () => { asked++; return true; });
+  expect(asked).toBe(0);
+  expect(ran).toEqual([]);
+  expect(events.find((e) => e.type === 'tool_result')).toMatchObject({ isError: true, result: expect.stringContaining('Refusé') });
+});
+
+test('ask mode overrides the default automatic behavior', async () => {
+  setSettings(db, { toolApprovalModes: { echo: 'ask' } });
+  const { events } = await run(async () => false);
+  expect(ran).toEqual([]);
+  expect(events.map((e) => e.type)).toContain('approval');
+});
+
 test('an approved tool runs', async () => {
   setSettings(db, { confirmTools: ['echo'] });
   const { events } = await run(async () => true);
@@ -93,4 +125,7 @@ test('approval and settings input is validated', async () => {
   const tools = (await app.inject('/api/tools')).json();
   expect(tools.map((t: { name: string }) => t.name)).toEqual(expect.arrayContaining(['file_write', 'task_add']));
   expect((await app.inject('/api/settings')).json().confirmTools).toEqual(['file_write', 'schedule_job', 'update_job', 'cancel_job', 'forget']);
+  expect((await app.inject('/api/settings')).json().toolApprovalModes).toEqual({});
+  expect((await app.inject({ method: 'PUT', url: '/api/settings', payload: { toolApprovalModes: { task_add: 'auto', browser_click: 'deny', 'mcp__files__write': 'ask' } } })).statusCode).toBe(200);
+  expect((await app.inject({ method: 'PUT', url: '/api/settings', payload: { toolApprovalModes: { task_add: 'sometimes' } } })).statusCode).toBe(400);
 });
