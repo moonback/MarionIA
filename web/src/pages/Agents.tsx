@@ -149,7 +149,7 @@ export function AgentsPage() {
       {selectedRun && selectedRun.status !== 'simulated' && <div className="agent-run-detail">
         <div className="agent-section-head"><strong>Détail de la mission</strong>{['queued','simulated'].includes(selectedRun.status) && <button className="text-button" onClick={() => void withBusy(async () => { await api.cancelAgentRun(selectedRun.id); setSelectedRun(await api.getAgentRun(selectedRun.id)); })}>Annuler</button>}</div>
         <p className="agent-muted">{selectedRun.error ?? statusLabels[selectedRun.status]}</p>
-        {selectedRun.result && <pre>{JSON.stringify(selectedRun.result, null, 2)}</pre>}
+        {Boolean(selectedRun.result) && <pre>{JSON.stringify(selectedRun.result, null, 2)}</pre>}
         {selectedRun.members?.map((m) => <article className="agent-output" key={m.id}><strong>{m.memberName} · {m.role}</strong>{m.output && <pre>{m.output}</pre>}{m.error && <p>{m.error}</p>}</article>)}
       </div>}
     </section>
