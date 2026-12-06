@@ -33,14 +33,14 @@ app.whenReady().then(async () => {
     `Started: ${new Date().toISOString()}`,
     'Privacy: no audio, transcripts, prompts, credentials, tool arguments or tool results are recorded.',
     '',
-  ].join('\n'), 'utf8');
+  ].join('\\n'), 'utf8');
   console.log(`[MarionIA] Gemini Live diagnostic log: ${diagnosticLogPath}`);
 
   const { loadConfig } = await import('../server/src/config.ts');
   const cfg = loadConfig();
   if (!cfg.apiKey) {
     const env = join(process.env.MARION_ROOT ?? process.cwd(), '.env');
-    dialog.showErrorBox('Marion', `Ajoute OPENROUTER_API_KEY dans ${env} (voir .env.example), puis relance Marion.`);
+    dialog.showErrorBox('Marion', `Clé OpenRouter introuvable. Définis OPENROUTER_API_KEY dans les variables d'environnement Windows ou ajoute-la dans ${env}, puis relance Marion.`);
     return app.quit();
   }
 
@@ -81,7 +81,7 @@ app.whenReady().then(async () => {
         event: entry.event.slice(0, 120),
         details: entry.details && typeof entry.details === 'object' ? entry.details : {},
       };
-      appendFileSync(diagnosticLogPath, JSON.stringify(safeEntry) + '\n', 'utf8');
+      appendFileSync(diagnosticLogPath, JSON.stringify(safeEntry) + '\\n', 'utf8');
     } catch (error) {
       console.error('[MarionIA] unable to append Gemini Live diagnostic', error);
     }
@@ -95,7 +95,7 @@ app.whenReady().then(async () => {
 
   // Les liens externes s'ouvrent dans le navigateur système, jamais dans une fenêtre Electron.
   win.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (/^https?:\/\//i.test(target)) void shell.openExternal(target);
+    if (/^https?:\\/\\//i.test(target)) void shell.openExternal(target);
     return { action: 'deny' };
   });
 
