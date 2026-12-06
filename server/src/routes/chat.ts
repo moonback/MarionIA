@@ -71,7 +71,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
     try {
       const reason = await runAgent({
-        db, client, conversationId: id, model: model ?? conv.model, tools: toolsFor(mcp, persona), persona: persona?.instructions,
+        db, client, conversationId: id, model: model ?? conv.model, tools: toolsFor(mcp, persona, !!browser), persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser },
         extra: [await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText)],
         onEvent: send, signal: ac.signal,
