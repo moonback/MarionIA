@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { runAgent } from '../agent.ts';
+import { getSkill } from '../skills.ts';
 import { addMessage, getConversation, getMessages, truncateAtUserMessage } from '../conversations.ts';
 import { memoryContext } from '../tools/memory.ts';
 import { mentionedDocs } from '../knowledgeRefs.ts';
@@ -73,7 +74,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       const reason = await runAgent({
         db, client, conversationId: id, model: model ?? conv.model, tools: toolsFor(mcp, persona, !!browser), persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser },
-        extra: [await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText)],
+        extra: [await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText), manualSkillContext],
         onEvent: send, signal: ac.signal,
         approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
           if (ac.signal.aborted) return resolve(false);
