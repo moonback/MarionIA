@@ -6,3 +6,6 @@ workspace/
 web/dist/
 .superpowers/
 release/
+.leanna
+.Leanna-audit.log
+.project-knowledge.json
