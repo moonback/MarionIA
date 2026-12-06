@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, setSkillEnabled, skillsRoot, expandSkillArguments } from '../src/skills.ts';
+import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, listSkillFiles, setSkillEnabled, skillsRoot, expandSkillArguments } from '../src/skills.ts';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus } from '../src/events.ts';
@@ -60,16 +60,38 @@ test('discovers valid skills and reads resources only within the skill root', as
   const skill = await getSkill(workspace, 'review-code');
   expect(skill.body).toContain('Lis les fichiers');
   expect(await readSkillResource(workspace, 'review-code', 'references/guide.md')).toBe('Guide interne');
+  expect(await listSkillFiles(workspace, 'review-code')).toMatchObject([
+    { name: 'SKILL.md', path: 'SKILL.md', directory: false },
+    { name: 'references', path: 'references', directory: true },
+  ]);
+  expect(await listSkillFiles(workspace, 'review-code', 'references')).toMatchObject([
+    { name: 'guide.md', path: 'references/guide.md', directory: false, size: 13 },
+  ]);
   await expect(readSkillResource(workspace, 'review-code', '../outside.txt')).rejects.toThrow();
   await expect(readSkillResource(workspace, 'review-code', '/etc/passwd')).rejects.toThrow();
+  await expect(readSkillResource(workspace, 'review-code', './SKILL.md')).rejects.toThrow();
+  await expect(readSkillResource(workspace, 'review-code', 'SKILL.md')).rejects.toThrow();
 });
 
-test('enable and disable state is reflected by discovery', async () => {
-  install();
+test('resource reader rejects binary and invalid UTF-8 files', async () => {
+  const dir = install();
+  writeFileSync(join(dir, 'references', 'binary.bin'), Buffer.from([0, 1, 2]));
+  writeFileSync(join(dir, 'references', 'invalid.txt'), Buffer.from([0xc3, 0x28]));
+  await expect(readSkillResource(workspace, 'review-code', 'references/binary.bin')).rejects.toThrow(/binaire/);
+  await expect(readSkillResource(workspace, 'review-code', 'references/invalid.txt')).rejects.toThrow(/UTF-8/);
+});
+
+test('resource listing hides symlinks and internal state and rejects symlinked directories', async () => {
+  const dir = install();
+  const outside = join(root, 'secret.md');
+  writeFileSync(outside, 'secret');
+  symlinkSync(outside, join(dir, 'references', 'secret.md'));
   await setSkillEnabled(workspace, 'review-code', false);
-  expect((await getSkill(workspace, 'review-code')).info.enabled).toBe(false);
+  await expect(listSkillFiles(workspace, 'review-code')).rejects.toThrow(/désactivé|skill/i);
   await setSkillEnabled(workspace, 'review-code', true);
-  expect((await getSkill(workspace, 'review-code')).info.enabled).toBe(true);
+  expect(await listSkillFiles(workspace, 'review-code', 'references')).toEqual([]);
+  symlinkSync(join(dir, 'references'), join(dir, 'linked-references'), 'dir');
+  await expect(listSkillFiles(workspace, 'review-code', 'linked-references')).rejects.toThrow(/symboliques/);
 });
 
 test('rejects symlinked SKILL.md and symlink resource escapes', async () => {
