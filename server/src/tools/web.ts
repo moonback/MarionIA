@@ -176,7 +176,8 @@ export const webResearchTool: ToolDef = {
     const maxSources = Number.isInteger(args?.maxSources) ? Math.max(1, Math.min(5, Number(args.maxSources))) : 4;
 
     const searches = await Promise.all(queries.map(async (query) => {
-      try { const result = await webSearchTool.run({ query }, ctx) as { answer: string; sources: Array<{ title: string; url: string }> };\n        return { query, ...result, error: undefined as string | undefined }; }
+      try { const result = await webSearchTool.run({ query }, ctx) as { answer: string; sources: Array<{ title: string; url: string }> };
+        return { query, ...result, error: undefined as string | undefined }; }
       catch (error) { return { query, answer: '', sources: [], error: error instanceof Error ? error.message : String(error) }; }
     }));
 
