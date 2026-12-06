@@ -41,7 +41,7 @@ let ctx: {
 beforeEach(() => {
   db = openDb(':memory:'); host = new FakeBrowserHost(); browser = new BrowserManager(host);
   ctx = { db, client: fakeClient([]), mode: 'interactive', conversationId: 'browser-test', bus: new EventBus(), workspaceDir: '', now: () => new Date(), browser };
-}
+});
 const run = (name: string, args: Record<string, unknown> = {}) => {
   const tool = browserTools.find((item) => item.name === name);
   if (!tool) throw new Error('Tool missing: ' + name);
