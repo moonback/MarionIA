@@ -12,7 +12,7 @@ export function SkillsPage() {
   const load = useCallback(() => api.listSkills().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
   const open = (name: string) => api.getSkill(name).then(setSelected).catch((e: Error) => setError(e.message));
-  const importFromGitHub = async (event: FormEvent) => {\n    event.preventDefault(); setImporting(true); setError(null);\n    try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }\n    catch (e) { setError((e as Error).message); } finally { setImporting(false); }\n  };\n  const toggle = async (skill: SkillInfo) => {
+  const importFromGitHub = async (event: FormEvent) => {\n    event.preventDefault(); setImporting(true); setError(null);\n    try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }\n    catch (e) { setError((e as Error).message); } finally { setImporting(false); }\n  };\n  const remove = async (skill: SkillInfo) => {\n    if (!window.confirm(`Supprimer définitivement le Skill « ${skill.name} » ?`)) return;\n    setBusy(skill.name); setError(null);\n    try { await api.removeSkill(skill.name); if (selected?.name === skill.name) setSelected(null); await load(); }\n    catch (e) { setError((e as Error).message); } finally { setBusy(null); }\n  };\n  const toggle = async (skill: SkillInfo) => {
     setBusy(skill.name); setError(null);
     try { await api.setSkillEnabled(skill.name, !skill.enabled); await load(); if (selected?.name === skill.name) await open(skill.name); }
     catch (e) { setError((e as Error).message); } finally { setBusy(null); }
@@ -25,7 +25,7 @@ export function SkillsPage() {
     <ul className="memory-list">
       {items.map((s) => <li key={s.name}>
         <div><strong>{s.name}</strong><small>{s.description}</small>{s.warnings.map((w) => <small key={w}>{w}</small>)}</div>
-        <span className="backup-actions"><button type="button" className="copy-btn" onClick={() => void open(s.name)}>Détails</button><button type="button" className="secondary" disabled={busy === s.name} onClick={() => void toggle(s)}>{s.enabled ? 'Désactiver' : 'Activer'}</button></span>
+        <span className="backup-actions"><button type="button" className="copy-btn" onClick={() => void open(s.name)}>Détails</button><button type="button" className="secondary" disabled={busy === s.name} onClick={() => void toggle(s)}>{s.enabled ? 'Désactiver' : 'Activer'}</button><button type="button" className="secondary" disabled={busy === s.name} onClick={() => void remove(s)}>Supprimer</button></span>
       </li>)}
     </ul>
     {selected && <section className="skill-detail">
