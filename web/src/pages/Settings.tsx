@@ -119,6 +119,14 @@ export function SettingsPage() {
               </select>
               {err('liveVoiceName')}
             </Row>
+            <label className="setting-block">
+              <span className="setting-block-head">
+                <span className="setting-title">Instructions système du mode vocal</span>
+                <button type="button" className="secondary" onClick={(e) => { e.preventDefault(); set('voiceInstructions', DEFAULT_SETTINGS.voiceInstructions); }}>Réinitialiser</button>
+              </span>
+              <textarea rows={10} value={s.voiceInstructions} onChange={(e) => set('voiceInstructions', e.target.value)} aria-invalid={!!errors.voiceInstructions} />
+              {err('voiceInstructions')}
+            </label>
             <Row title={<>Silence avant la réponse <output className="setting-value">{s.voiceSilenceDurationMs} ms</output></>}
               help="Court : Marion répond plus vite. Long : elle te laisse finir tes phrases.">
               <input type="range" min={250} max={2000} step={50} value={s.voiceSilenceDurationMs}
