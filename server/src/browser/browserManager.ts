@@ -6,6 +6,7 @@ const DEFAULT_MAX_TABS = 8;
 const DEFAULT_TIMEOUT = 20_000;
 
 export class BrowserManager {
+  private readonly host: BrowserHost;
   private readonly sessions = new Map<string, BrowserSession>();
   private readonly controllers = new Map<string, AbortController>();
   private activeSessionId: string | null = null;
@@ -16,7 +17,8 @@ export class BrowserManager {
   private readonly now: () => Date;
   private readonly createId: () => string;
 
-  constructor(private readonly host: BrowserHost, options: BrowserManagerOptions = {}) {
+  constructor(host: BrowserHost, options: BrowserManagerOptions = {}) {
+    this.host = host;
     this.maxTabs = options.maxTabsPerSession ?? DEFAULT_MAX_TABS;
     this.timeoutMs = options.navigationTimeoutMs ?? DEFAULT_TIMEOUT;
     this.now = options.now ?? (() => new Date());
