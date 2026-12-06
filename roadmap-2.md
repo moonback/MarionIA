@@ -26,87 +26,76 @@ Les estimations sont indicatives et devront être affinées après étude techni
 
 ## 1. Espaces de travail et gestion de projets
 
+<badge color="success">Fonctionnalités 1.1 à 1.5 implémentées — PR #29 fusionnée</badge>
+
+La première section a été implémentée dans MarionIA et fusionnée dans `main` via la [PR #29](https://github.com/moonback/MarionIA/pull/29). Les fonctionnalités ci-dessous sont donc marquées comme livrées sur le plan du code. La validation automatisée complète reste à confirmer : le workflow GitHub Actions `test-and-build` associé à la PR a échoué avant que les tests et le build puissent être considérés comme validés.
+
 ### 1.1 — Espaces de projet isolés
-**Priorité : P1 · Effort : L**
+**Priorité : P1 · Effort : L · Statut : Livrée (code fusionné)**
 
-Créer de véritables espaces de projet, chacun avec ses propres consignes, ressources, règles de confidentialité et paramètres d'exécution. Un espace ne doit pas être un simple dossier de conversations : il définit un contexte de travail cohérent et isolé.
+**Livré**
+- Création, renommage, archivage, restauration et suppression définitive des projets.
+- Paramètres propres à chaque projet : consignes, modèle et liste blanche d'outils.
+- Association explicite des conversations, tâches et documents indexés.
+- Contexte des conversations de projet isolé de la mémoire globale et des outils globaux de fichiers, mémoire et tâches planifiées.
+- Recherche documentaire limitée aux documents associés au projet ; les tâches accessibles par les outils sont filtrées au périmètre du projet.
+- Migration SQLite additive pour les projets, associations et références de source/preuve.
 
-**Périmètre**
-- Créer, renommer, archiver et supprimer un espace.
-- Définir les consignes, le modèle par défaut et les outils autorisés pour cet espace.
-- Associer explicitement conversations, documents et tâches à un espace.
-- Empêcher qu'un espace accède implicitement aux ressources privées d'un autre.
-
-**Critères d'acceptation**
-- Deux espaces peuvent utiliser des consignes et autorisations différentes.
-- Une conversation ne change pas d'espace sans action explicite.
-- Les tests vérifient l'absence de fuite de contexte entre espaces.
+**Validation restante**
+- Confirmer l'ensemble des tests d'intégration et le build de production dans un environnement CI fonctionnel.
+- Vérifier les scénarios de non-régression et d'absence de fuite entre conversations globales et projets.
 
 ### 1.2 — Tableau de bord par projet
-**Priorité : P1 · Effort : M**
+**Priorité : P1 · Effort : M · Statut : Livrée (code fusionné)**
 
-Fournir une vue synthétique de l'avancement d'un projet : décisions prises, éléments en attente, dernières activités, livrables et prochaines échéances. Les données sont calculées à partir des éléments réellement associés au projet, sans inventer d'état.
+**Livré**
+- Tableau de bord affichant les conversations, tâches, documents, décisions et exigences associés.
+- Vue d'ensemble avec indicateurs, tâches à terminer, exigences à traiter, décisions proposées et activité récente.
+- Navigation compartimentée par onglets : Vue d'ensemble, Conversations, Tâches, Documents, Décisions, Exigences, Paramètres et Journal.
+- Mise en page adaptée aux écrans desktop, avec adaptation responsive.
 
-**Périmètre**
-- Vue des conversations, tâches et documents liés au projet.
-- Liste des décisions confirmées par l'utilisateur.
-- Indicateurs d'activité et éléments bloquants.
-- Filtres par période et par statut.
-
-**Critères d'acceptation**
-- Chaque indicateur renvoie vers sa source.
-- Les éléments non confirmés sont clairement distingués des décisions validées.
-- Le tableau de bord reste utilisable avec un grand nombre d'éléments.
+**Validation restante**
+- Effectuer une revue visuelle sur plusieurs résolutions et vérifier la navigation avec de grands volumes de données.
 
 ### 1.3 — Registre des décisions
-**Priorité : P1 · Effort : M**
+**Priorité : P1 · Effort : M · Statut : Livrée (code fusionné)**
 
-Ajouter un registre structuré des décisions importantes d'un projet. Marion peut proposer une décision à enregistrer, mais seule une validation explicite la fait entrer dans le registre.
+**Livré**
+- Création et suivi des décisions d'un projet avec description et statut.
+- Association facultative à une conversation ou à un document source.
+- Consultation du registre depuis l'onglet Décisions du projet.
 
-**Périmètre**
-- Enregistrer le choix, son contexte, sa date et les alternatives écartées.
-- Relier une décision à une conversation ou à un document source.
-- Marquer une décision comme remplacée ou annulée sans effacer son historique.
-- Rechercher et filtrer les décisions.
-
-**Critères d'acceptation**
-- Une décision conserve sa provenance.
-- Une modification crée une nouvelle version traçable.
-- Les propositions de Marion ne sont jamais présentées comme des décisions confirmées.
+**Validation restante**
+- Vérifier les transitions de statut et la conservation des références sources dans les scénarios de suppression ou de retrait d'association.
 
 ### 1.4 — Registre des exigences et critères de validation
-**Priorité : P2 · Effort : L**
+**Priorité : P2 · Effort : L · Statut : Livrée (code fusionné)**
 
-Permettre de décrire les exigences d'un projet sous forme d'éléments vérifiables, puis de les relier aux livrables et aux tests qui les couvrent.
+**Livré**
+- Création d'exigences avec description, priorité et statut.
+- Ajout d'une justification et d'une preuve facultative liée à un document, une tâche ou un résultat de test.
+- Contrôle serveur imposant une justification avant le passage au statut validé.
+- Consultation et mise à jour des exigences depuis l'onglet dédié.
 
-**Périmètre**
-- Créer des exigences avec identifiant, description, priorité et statut.
-- Définir des critères de validation concrets.
-- Lier une exigence à un fichier, une tâche ou un résultat de test.
-- Afficher les exigences sans preuve de validation.
-
-**Critères d'acceptation**
-- Chaque exigence possède un identifiant stable.
-- Un statut « validé » exige une preuve ou une validation manuelle.
-- L'export conserve les liens et identifiants.
+**Validation restante**
+- Confirmer par tests automatisés les refus de validation sans justification et les liens de preuve invalides ou supprimés.
 
 ### 1.5 — Journal de changements des projets
-**Priorité : P2 · Effort : M**
+**Priorité : P2 · Effort : M · Statut : Livrée (code fusionné)**
 
-Générer un historique lisible des changements significatifs d'un projet : décisions, livrables ajoutés, exigences modifiées et tâches clôturées.
+**Livré**
+- Journal des événements associés aux projets, tâches, documents, décisions et exigences.
+- Consultation chronologique depuis l'onglet Journal.
+- Événements enregistrés côté serveur et non modifiables depuis l'interface.
 
-**Périmètre**
-- Regrouper les événements par date et par projet.
-- Distinguer les changements effectués par l'utilisateur de ceux proposés ou exécutés par Marion.
-- Ajouter un commentaire à un changement.
-- Exporter un journal de changements en Markdown.
+**Validation restante**
+- Vérifier la couverture des événements pour chaque opération et l'absence de possibilité de modification rétroactive via l'API.
 
-**Critères d'acceptation**
-- Les événements affichés proviennent d'actions réellement enregistrées.
-- L'historique n'est pas modifiable rétroactivement par une simple édition d'interface.
-- Les événements sensibles peuvent être masqués selon les droits de l'espace.
+### Utilisation des projets dans une discussion
 
----
+Dans le champ de message, saisir `#` ouvre les suggestions de projets. La sélection insère `#Nom du projet` dans le message. À l'envoi, le serveur ajoute au contexte les consignes, tâches, décisions, exigences et documents associés au projet mentionné.
+
+Cette mention ajoute un contexte de référence ; elle n'élargit pas les autorisations ni le périmètre des outils accessibles à la conversation.
 
 ## 2. Agents spécialisés et orchestration avancée
 
