@@ -38,6 +38,10 @@ export function deleteTask(db: DatabaseSync, id: number): boolean {
   return Number(db.prepare('DELETE FROM tasks WHERE id = ?').run(id).changes) > 0;
 }
 
+/** What a task tool changed, returned as its JSON result: the chat shows it as one readable line. */
+export type TaskChange = { action: 'added' | 'updated' | 'completed'; task: Task };
+const change = (action: TaskChange['action'], task: Task) => JSON.stringify({ action, task } satisfies TaskChange);
+
 export const taskTools: ToolDef[] = [
   {
     name: 'task_add', autonomousSafe: true,
@@ -47,7 +51,29 @@ export const taskTools: ToolDef[] = [
       const title = String(args?.title ?? '').trim();
       if (!title) throw new Error('title est requis');
       const t = addTask(ctx.db, { title, notes: args.notes ? String(args.notes) : '', dueAt: args.dueAt ? String(args.dueAt) : null });
-      return `Tâche ajoutée (id ${t.id}).`;
+      return change('added', t);
+    },
+  },
+  {
+    name: 'task_update', autonomousSafe: true,
+    description: "Modifie une tâche existante : titre, notes ou échéance (ISO 8601 ; chaîne vide pour retirer l'échéance). Ne change que les champs donnés.",
+    parameters: {
+      type: 'object',
+      properties: { id: { type: 'number' }, title: { type: 'string' }, notes: { type: 'string' }, dueAt: { type: 'string', description: 'date ISO 8601, ou "" pour retirer' } },
+      required: ['id'],
+    },
+    async run(args, ctx) {
+      const p: { title?: string; notes?: string; dueAt?: string | null } = {};
+      if (args?.title !== undefined) {
+        p.title = String(args.title).trim();
+        if (!p.title) throw new Error('title ne doit pas être vide');
+      }
+      if (args?.notes !== undefined) p.notes = String(args.notes);
+      if (args?.dueAt !== undefined) p.dueAt = String(args.dueAt).trim() || null;
+      if (!Object.keys(p).length) throw new Error('rien à modifier : donne title, notes ou dueAt');
+      const t = updateTask(ctx.db, Number(args?.id), p);
+      if (!t) throw new Error('Tâche introuvable');
+      return change('updated', t);
     },
   },
   {
@@ -64,7 +90,9 @@ export const taskTools: ToolDef[] = [
     description: 'Marque une tâche comme faite.',
     parameters: { type: 'object', properties: { id: { type: 'number' } }, required: ['id'] },
     async run(args, ctx) {
-      return completeTask(ctx.db, Number(args?.id)) ? 'Tâche terminée.' : 'Tâche introuvable.';
+      const t = updateTask(ctx.db, Number(args?.id), { done: true });
+      if (!t) throw new Error('Tâche introuvable');
+      return change('completed', t);
     },
   },
 ];

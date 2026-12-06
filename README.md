@@ -208,13 +208,13 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 | Web | `web_search`, `fetch_url` |
 | Mémoire | `remember`, `recall` (mots-clés et sens), `forget` — limités aux souvenirs partagés et à ceux de la persona de la conversation |
 | Base de connaissances | `knowledge_search` |
-| Tâches | `task_add`, `task_list`, `task_complete` |
+| Tâches | `task_add`, `task_list`, `task_update`, `task_complete` — chaque ajout, modification ou fin de tâche apparaît en clair dans la conversation |
 | Planification | `schedule_job`, `list_jobs`, `cancel_job` |
 | Notifications | `notify`, `telegram_send` |
 | Plan | `update_plan` |
 | Images | `generate_image` (modèle choisi dans **Réglages → Génération d'images**) |
 
-La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels.
+La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels. Pour des idées de demandes, vois les [20 exemples de tâches](docs/exemples-de-taches.md).
 
 </details>
 

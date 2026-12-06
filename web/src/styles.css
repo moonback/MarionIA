@@ -590,6 +590,11 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
   color: var(--muted); font-size: 12px; animation: rise-sm var(--t) var(--ease-out);
 }
 .plan-line::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+/* A task Marion added, changed or completed: same pill as the plan line, readable text, green dot once done. */
+.task-line { color: var(--text); font-size: 13px; max-width: 100%; }
+.task-line strong { font-weight: 600; }
+.task-line.completed::before { background: var(--success, #2e9d5b); }
+.task-line.completed .task-line-title { text-decoration: line-through; color: var(--muted); }
 
 .variant-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 0 0 8px 33px; animation: fade-in var(--t-slow) ease; }
 .variant-nav { display: inline-flex; align-items: center; gap: 2px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }

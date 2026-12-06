@@ -18,10 +18,24 @@ test('task_add / task_list / task_complete', async () => {
   await tools.task_add.run({ title: 'Appeler Léa', dueAt: '2026-12-10' }, ctx);
   expect(await tools.task_list.run({}, ctx)).toContain('Appeler Léa');
   const id = listTasks(db)[0].id;
-  expect(await tools.task_complete.run({ id }, ctx)).toBe('Tâche terminée.');
+  expect(JSON.parse(await tools.task_complete.run({ id }, ctx) as string)).toMatchObject({ action: 'completed', task: { id, title: 'Appeler Léa', done: true } });
   expect(await tools.task_list.run({}, ctx)).toBe('Aucune tâche.');
-  expect(await tools.task_complete.run({ id: 999 }, ctx)).toBe('Tâche introuvable.');
+  await expect(tools.task_complete.run({ id: 999 }, ctx)).rejects.toThrow('introuvable');
   await expect(tools.task_add.run({ title: '  ' }, ctx)).rejects.toThrow('title');
+});
+
+test('task_add and task_update say what changed; task_update only touches the fields given', async () => {
+  const tools = Object.fromEntries(buildToolset('autonomous').map((t) => [t.name, t]));
+  const ctx = { db } as any;
+  const added = JSON.parse(await tools.task_add.run({ title: 'Payer la cantine', dueAt: '2026-12-10' }, ctx) as string);
+  expect(added).toMatchObject({ action: 'added', task: { title: 'Payer la cantine', dueAt: '2026-12-10', done: false } });
+  const id = added.task.id;
+  const moved = JSON.parse(await tools.task_update.run({ id, dueAt: '2026-12-12' }, ctx) as string);
+  expect(moved).toMatchObject({ action: 'updated', task: { id, title: 'Payer la cantine', dueAt: '2026-12-12' } });
+  expect(JSON.parse(await tools.task_update.run({ id, dueAt: '' }, ctx) as string).task.dueAt).toBeNull();
+  await expect(tools.task_update.run({ id }, ctx)).rejects.toThrow('rien à modifier');
+  await expect(tools.task_update.run({ id, title: ' ' }, ctx)).rejects.toThrow('title');
+  await expect(tools.task_update.run({ id: 999, title: 'x' }, ctx)).rejects.toThrow('introuvable');
 });
 
 test('listTasks orders undone by due date (nulls last), done last, filters done', () => {

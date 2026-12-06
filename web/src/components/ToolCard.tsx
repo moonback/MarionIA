@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ToolRun } from '../chatState.ts';
+import type { TaskChange } from '../../../server/src/tools/tasks.ts';
 
 const STATUS = { running: 'en cours…', done: 'terminé', error: 'erreur' } as const;
 
@@ -19,6 +20,36 @@ export function createdDocument(run: ToolRun): { path: string; name: string } | 
     const p: unknown = JSON.parse(run.result).path;
     return typeof p === 'string' && /^(?!.*\.\.)[^\0]+\.(md|docx|pdf)$/i.test(p) ? { path: p, name: p.split('/').pop()! } : null;
   } catch { return null; }
+}
+
+/** The change a finished task_add / task_update / task_complete run made; null for any other run (and older text results). */
+export function taskChange(run: ToolRun): TaskChange | null {
+  if (!['task_add', 'task_update', 'task_complete'].includes(run.name) || run.status !== 'done' || !run.result) return null;
+  try {
+    const c = JSON.parse(run.result);
+    return ['added', 'updated', 'completed'].includes(c?.action) && typeof c?.task?.title === 'string' ? c : null;
+  } catch { return null; }
+}
+
+/** A date-only due date ("2026-12-11") is read as that calendar day; a date with a time is shown in local time. */
+export function formatDue(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso)
+    ? d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+    : d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+const TASK_VERB = { added: 'Tâche ajoutée', updated: 'Tâche modifiée', completed: 'Tâche terminée' } as const;
+
+/** One readable line in the conversation for a task Marion added, changed or completed. */
+export function TaskLine({ change }: { change: TaskChange }) {
+  const { action, task } = change;
+  return (
+    <div className={'plan-line task-line ' + action}>
+      <span><strong>{TASK_VERB[action]}</strong> : <span className="task-line-title">{task.title}</span>{task.dueAt && ` · échéance ${formatDue(task.dueAt)}`}</span>
+    </div>
+  );
 }
 
 export function ToolCard({ run, onDecide }: { run: ToolRun; onDecide?(approved: boolean): Promise<unknown> }) {
