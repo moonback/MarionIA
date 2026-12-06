@@ -1,0 +1,118 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+export type SkillMetadata = {
+  name: string; description: string; license?: string; compatibility?: string;
+  metadata?: Record<string, string>; 'allowed-tools'?: string | string[];
+  'disable-model-invocation'?: boolean; 'user-invocable'?: boolean;
+  'argument-hint'?: string; paths?: string[]; context?: string; agent?: string;
+  [key: string]: unknown;
+};
+export type SkillInfo = { name: string; description: string; enabled: boolean; directory: string; metadata: SkillMetadata; warnings: string[] };
+const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_SKILL_FILE = 200 * 1024;
+const MAX_RESOURCE_FILE = 200 * 1024;
+
+function scalar(raw: string): unknown {
+  const s = raw.trim();
+  if (s === 'true') return true;
+  if (s === 'false') return false;
+  if (s === 'null' || s === '~') return null;
+  if (/^-?\d+(?:\.\d+)?$/.test(s)) return Number(s);
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) return s.slice(1, -1).replace(s.startsWith('"') ? /\\n/g : /$^/, '\n');
+  if (s.startsWith('[') && s.endsWith(']')) return s.slice(1, -1).split(',').map((x) => String(scalar(x)));
+  return s.replace(/\s+#.*$/, '');
+}
+
+/** Small, dependency-free YAML subset covering Agent Skills frontmatter (scalars, lists, maps and block strings). */
+export function parseSkillFrontmatter(source: string): { metadata: SkillMetadata; body: string } {
+  const normalized = source.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const match = normalized.match(/^---\n([\s\S]*?)\n---\s*(?:\n|$)/);
+  if (!match) throw new Error('Frontmatter YAML absent ou mal délimité (--- attendu).');
+  const lines = match[1].split('\n');
+  const out: Record<string, any> = {};
+  let current: string | null = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim() || /^\s*#/.test(line)) continue;
+    const pair = line.match(/^([A-Za-z][A-Za-z0-9_-]*):(?:\s*(.*))?$/);
+    if (pair) {
+      const key = pair[1], value = pair[2] ?? '';
+      current = key;
+      if (value === '|' || value === '|-' || value === '>' || value === '>-') {
+        const block: string[] = [];
+        while (i + 1 < lines.length && (/^\s+/.test(lines[i + 1]) || !lines[i + 1].trim())) block.push(lines[++i].replace(/^\s{2}/, ''));
+        out[key] = value.startsWith('>') ? block.join(' ').trim() : block.join(value.endsWith('-') ? '\n' : '\n') + (value.endsWith('-') ? '' : '\n');
+      } else if (value) out[key] = scalar(value);
+      else {
+        const next = lines[i + 1] ?? '';
+        if (/^\s+-\s+/.test(next)) out[key] = [];
+        else if (/^\s+[A-Za-z][\w-]*:/.test(next)) out[key] = {};
+        else out[key] = '';
+      }
+      continue;
+    }
+    const list = line.match(/^\s+-\s+(.*)$/);
+    if (list && current) { if (!Array.isArray(out[current])) out[current] = []; out[current].push(scalar(list[1])); continue; }
+    const nested = line.match(/^\s{2}([A-Za-z][\w-]*):\s*(.*)$/);
+    if (nested && current && out[current] && !Array.isArray(out[current])) { out[current][nested[1]] = scalar(nested[2]); continue; }
+    if (line.trim()) throw new Error(`Frontmatter YAML invalide ligne ${i + 1}.`);
+  }
+  return { metadata: out as SkillMetadata, body: normalized.slice(match[0].length).trim() };
+}
+
+export function validateSkill(metadata: SkillMetadata, directoryName: string): string[] {
+  const errors: string[] = [];
+  if (typeof metadata.name !== 'string' || metadata.name.length > 64 || !NAME.test(metadata.name)) errors.push('name doit contenir 1 à 64 caractères minuscules, chiffres et tirets simples.');
+  else if (metadata.name !== directoryName) errors.push(`name « ${metadata.name} » doit correspondre au dossier « ${directoryName} ».`);
+  if (typeof metadata.description !== 'string' || !metadata.description.trim() || metadata.description.length > 1024) errors.push('description doit contenir 1 à 1024 caractères.');
+  if (metadata.compatibility !== undefined && (typeof metadata.compatibility !== 'string' || metadata.compatibility.length > 500)) errors.push('compatibility ne peut pas dépasser 500 caractères.');
+  if (metadata.metadata !== undefined && (!metadata.metadata || typeof metadata.metadata !== 'object' || Array.isArray(metadata.metadata))) errors.push('metadata doit être une map de chaînes.');
+  if (metadata['allowed-tools'] !== undefined && !(typeof metadata['allowed-tools'] === 'string' || (Array.isArray(metadata['allowed-tools']) && metadata['allowed-tools'].every((x) => typeof x === 'string')))) errors.push('allowed-tools doit être une chaîne ou une liste de chaînes.');
+  for (const key of ['disable-model-invocation', 'user-invocable'] as const) if (metadata[key] !== undefined && typeof metadata[key] !== 'boolean') errors.push(`${key} doit être booléen.`);
+  return errors;
+}
+
+const inside = (root: string, target: string) => { const rel = path.relative(root, target); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); };
+export async function skillsRoot(workspaceDir: string): Promise<string> {
+  const root = path.join(workspaceDir, 'skills');
+  await fs.mkdir(root, { recursive: true });
+  return fs.realpath(root);
+}
+export async function getSkill(workspaceDir: string, name: string): Promise<{ info: SkillInfo; root: string; body: string }> {
+  if (!NAME.test(name)) throw new Error('Nom de skill invalide.');
+  const root = await skillsRoot(workspaceDir), dir = path.join(root, name);
+  const realDir = await fs.realpath(dir);
+  if (!inside(root, realDir) || !(await fs.stat(realDir)).isDirectory()) throw new Error('Skill introuvable.');
+  const file = path.join(realDir, 'SKILL.md');
+  const stat = await fs.stat(file);
+  if (!stat.isFile() || stat.size > MAX_SKILL_FILE) throw new Error('SKILL.md absent ou supérieur à 200 Ko.');
+  const parsed = parseSkillFrontmatter(await fs.readFile(file, 'utf8'));
+  const errors = validateSkill(parsed.metadata, name);
+  if (errors.length) throw new Error(errors.join(' '));
+  const warnings: string[] = [];
+  if (parsed.metadata.context === 'fork' || parsed.metadata.agent || parsed.metadata.hooks) warnings.push('Les hooks et sous-agents Claude Code ne sont pas exécutés par MarionIA.');
+  if (parsed.metadata.background) warnings.push('background est une extension Claude Code non prise en charge.');
+  return { info: { name, description: parsed.metadata.description, enabled: !(await fs.access(path.join(realDir, '.disabled')).then(() => true).catch(() => false)), directory: name, metadata: parsed.metadata, warnings }, root: realDir, body: parsed.body };
+}
+export async function listSkills(workspaceDir: string): Promise<SkillInfo[]> {
+  const root = await skillsRoot(workspaceDir), entries = await fs.readdir(root, { withFileTypes: true }), out: SkillInfo[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !NAME.test(entry.name)) continue;
+    try { out.push((await getSkill(workspaceDir, entry.name)).info); } catch { /* invalid skills are reported by validate endpoint when opened */ }
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+export async function readSkillResource(workspaceDir: string, name: string, relative: string): Promise<string> {
+  if (!relative || path.isAbsolute(relative) || relative.split(/[\\/]/).some((p) => p === '..' || p === '')) throw new Error('Chemin de ressource invalide.');
+  const { root } = await getSkill(workspaceDir, name);
+  const target = path.resolve(root, relative), real = await fs.realpath(target);
+  if (!inside(root, real)) throw new Error('La ressource sort du dossier du skill.');
+  const stat = await fs.stat(real);
+  if (!stat.isFile() || stat.size > MAX_RESOURCE_FILE) throw new Error('Ressource absente, non textuelle ou supérieure à 200 Ko.');
+  return fs.readFile(real, 'utf8');
+}
+export async function setSkillEnabled(workspaceDir: string, name: string, enabled: boolean): Promise<void> {
+  const { root } = await getSkill(workspaceDir, name), marker = path.join(root, '.disabled');
+  if (enabled) await fs.rm(marker, { force: true }); else await fs.writeFile(marker, 'disabled\n', { flag: 'w' });
+}
