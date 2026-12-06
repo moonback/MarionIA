@@ -57,7 +57,7 @@ test('browser API refuses unsafe URLs and reports unavailable outside desktop', 
   const { tab } = (await app.inject({ method: 'POST', url: '/api/browser/tabs', payload: {} })).json();
   const bad = await app.inject({ method: 'POST', url: `/api/browser/tabs/${tab.id}/navigate`, payload: { url: 'http://127.0.0.1' } });
   expect(bad.statusCode).toBe(400);
-  expect(bad.json().error).toMatch(/interdits/i);
+  expect(bad.json().error).toMatch(/interdit(?:es)?/i);
 
   const webApp = buildApp({ db, client: fakeClient([]), bus: new EventBus(), workspaceDir: '' });
   expect((await webApp.inject('/api/browser/state')).statusCode).toBe(503);
