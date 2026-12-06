@@ -76,6 +76,9 @@ export const MIGRATIONS: string[] = [
   // Deleting a persona deletes its private memories.
   `ALTER TABLE memories ADD COLUMN persona_id INTEGER REFERENCES personas(id) ON DELETE CASCADE;
   CREATE INDEX memories_persona ON memories(persona_id);`,
+  // Budget alerts already sent, keyed "YYYY-MM:model-or-*:threshold", so each one is sent once a month.
+  `CREATE TABLE budget_alerts (key TEXT PRIMARY KEY, created_at TEXT NOT NULL);
+  CREATE INDEX usage_created ON usage(created_at);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

@@ -188,7 +188,8 @@ export function ChatView({ id, title, onTitle, onBranch, reloadKey = 0 }: { id: 
         <div ref={bottom} />
       </div>
       <PlanPanel steps={latestPlan(messages)} />
-      {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else abort.current?.abort(); }} />}
+      {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send}
+        estimate={(t, signal) => api.estimateMessage(id, t, model, signal)} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else abort.current?.abort(); }} />}
     </>
   );
 }

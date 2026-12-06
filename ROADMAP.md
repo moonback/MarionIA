@@ -97,7 +97,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
-| 45 | Budgets par modèle et par mois | Plafonds mensuels, alertes à 50 / 80 / 100 % et estimation avant envoi. | P1 | S |
+| 45 | ✅ Budgets par modèle et par mois | Plafonds mensuels, alertes à 50 / 80 / 100 % et estimation avant envoi. | P1 | S |
 | 46 | Routage intelligent des modèles | Modèle économique pour les tâches simples, modèle puissant pour les tâches complexes. | P2 | M |
 | 47 | Modèles locaux | Utiliser Ollama ou LM Studio en plus d'OpenRouter, pour un mode 100 % hors ligne. | P1 | M |
 | 48 | ✅ Sauvegarde et restauration | Sauvegarde planifiée de `data/` et `workspace/`, restauration en un clic depuis les réglages. | P0 | M |

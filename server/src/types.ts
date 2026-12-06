@@ -7,6 +7,10 @@ export type Settings = {
   utilityModel: string;
   temperature: number;
   dailyCostCap: number;
+  /** Cap on this calendar month's total cost, in US dollars; 0 = none. Once reached, calls stop until next month. */
+  monthlyCostCap: number;
+  /** Monthly caps on single models: a model at its cap is refused, the others keep working. */
+  modelMonthlyCaps: ModelCap[];
   /** Tools that wait for the user's approval in a conversation (scheduled runs have no one to ask). */
   confirmTools: string[];
   /** MCP servers launched over stdio; their tools are offered in conversations only. */
@@ -41,6 +45,9 @@ export type Settings = {
   imageModel: string;
 };
 
+/** A monthly cap on one model, in US dollars. */
+export type ModelCap = { model: string; cap: number };
+
 /** Added only by pairing (a one-time code); the settings page may only remove entries or toggle notify. */
 export type TelegramChat = { chatId: number; name: string; pairedAt: string; notify: boolean };
 
@@ -56,6 +63,8 @@ export const DEFAULT_SETTINGS: Settings = {
   utilityModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   temperature: 0.7,
   dailyCostCap: 1,
+  monthlyCostCap: 0,
+  modelMonthlyCaps: [],
   confirmTools: ['file_write', 'schedule_job', 'cancel_job', 'forget'],
   mcpServers: [],
   disabledTools: [],

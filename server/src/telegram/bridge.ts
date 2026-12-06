@@ -9,6 +9,7 @@ import { getCostSince, getSettings, recordUsage } from '../db.ts';
 import { getPersona } from '../personas.ts';
 import { memoryContext } from '../tools/memory.ts';
 import { generateTitle, startOfDay, textOf, toolsFor } from '../chatTurn.ts';
+import { monthlyCapReached } from '../budget.ts';
 import { docKind, extractDocument, fileBlock } from '../extract.ts';
 import { redact, TelegramError, type TelegramApi, type TgCallback, type TgMessage, type TgUpdate } from './api.ts';
 import { escapeHtml, formatForTelegram, plainChunks, TG_MAX } from './format.ts';
@@ -108,11 +109,12 @@ export function createBridge(d: BridgeDeps): Bridge {
     return conv;
   }
 
-  /** The daily cap message, or null when there is room left. */
-  function capReached(): string | null {
+  /** The daily or monthly cap message, or null when there is room left. With a model, its own monthly cap counts too. */
+  function capReached(model = ''): string | null {
     const s = getSettings(db);
     const spent = getCostSince(db, startOfDay(d.now()));
-    return spent >= s.dailyCostCap ? `Plafond de coût du jour atteint (${money(spent)} / ${money(s.dailyCostCap)}). Tu peux le relever dans Réglages.` : null;
+    if (spent >= s.dailyCostCap) return `Plafond de coût du jour atteint (${money(spent)} / ${money(s.dailyCostCap)}). Tu peux le relever dans Réglages.`;
+    return monthlyCapReached(db, d.now(), model);
   }
 
   /** Streams one answer into a Telegram message, edited at most every editIntervalMs. */
@@ -168,6 +170,8 @@ export function createBridge(d: BridgeDeps): Bridge {
     const cap = capReached();
     if (cap) { await queue(() => api.sendMessage(chatId, cap)); return; }
     const conv = linkedConversation(chatId);
+    const modelCap = monthlyCapReached(db, d.now(), conv.model);
+    if (modelCap) { await queue(() => api.sendMessage(chatId, modelCap)); return; }
     runConversation.set(chatId, conv.id);
     addMessage(db, { conversationId: conv.id, role: 'user', content });
     d.bus.emit({ type: 'conversation_updated', conversationId: conv.id });
@@ -250,7 +254,7 @@ export function createBridge(d: BridgeDeps): Bridge {
       const model = getSettings(db).telegramTranscriptionModel;
       if (!model) return say('Les messages vocaux ne sont pas activés : choisis un modèle de transcription dans Réglages → Telegram.');
       if (voice.duration > MAX_VOICE_SECONDS) return say(`Message vocal trop long (${MAX_VOICE_SECONDS / 60} min maximum).`);
-      const cap = capReached();
+      const cap = capReached(model);
       if (cap) return say(cap);
       void api.sendChatAction(chatId, 'typing').catch(() => {});
       const audio = await download(voice.file_id, MAX_VOICE_BYTES);

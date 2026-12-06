@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { getSettings, setSettings } from '../db.ts';
-import type { McpServerConfig, Settings, TelegramChat } from '../types.ts';
+import type { McpServerConfig, ModelCap, Settings, TelegramChat } from '../types.ts';
 import { registry } from '../tools/index.ts';
 
 type ToolUse = { name: string; calls: number; lastUsedAt: string };
@@ -20,12 +20,17 @@ const mcpServers = (v: unknown) => Array.isArray(v) && new Set(v.map((s) => s?.n
 const telegramChats = (v: unknown) => Array.isArray(v) && new Set(v.map((c) => c?.chatId)).size === v.length && v.every((c: TelegramChat) =>
   typeof c === 'object' && c !== null && Object.keys(c).length === 4 && Number.isSafeInteger(c.chatId)
   && typeof c.name === 'string' && typeof c.pairedAt === 'string' && typeof c.notify === 'boolean');
+const modelCaps = (v: unknown) => Array.isArray(v) && v.length <= 100 && new Set(v.map((c) => c?.model)).size === v.length && v.every((c: ModelCap) =>
+  typeof c === 'object' && c !== null && Object.keys(c).length === 2 && nonEmpty(c.model) && c.model.length <= 200 && !/\s/.test(c.model)
+  && typeof c.cap === 'number' && c.cap > 0 && c.cap <= 1_000_000);
 const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   persona: [nonEmpty, 'persona ne doit pas être vide'],
   defaultModel: [nonEmpty, 'defaultModel ne doit pas être vide'],
   utilityModel: [nonEmpty, 'utilityModel ne doit pas être vide'],
   temperature: [num(0, 2), 'temperature doit être entre 0 et 2'],
   dailyCostCap: [num(0, Infinity), 'dailyCostCap doit être ≥ 0'],
+  monthlyCostCap: [num(0, 1_000_000), 'monthlyCostCap doit être ≥ 0 (0 = pas de plafond mensuel)'],
+  modelMonthlyCaps: [modelCaps, 'modelMonthlyCaps : un plafond > 0 par modèle, chaque modèle une seule fois'],
   confirmTools: [(v) => Array.isArray(v) && v.every((n) => registry.some((t) => t.name === n)), 'confirmTools : liste de noms d’outils connus'],
   embeddingModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'embeddingModel : identifiant de modèle (ou vide)'],
   knowledgeDir: [(v) => typeof v === 'string' && v.length <= 1000 && (v === '' || path.isAbsolute(v)), 'knowledgeDir : chemin absolu d’un dossier (ou vide)'],

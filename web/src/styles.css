@@ -835,6 +835,14 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .input-affix { position: relative; display: flex; }
 .input-affix > input { width: 100%; padding-right: 52px !important; }
 .input-affix > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 12px; font-weight: 600; pointer-events: none; }
+/* Monthly caps per model (settings): one row per model, then the add button. */
+.model-caps { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.model-caps .input-row { display: flex; gap: 8px; align-items: center; }
+.model-caps .input-row > input { flex: 2; min-width: 0; }
+.model-caps .input-row > .input-affix { flex: 0 0 104px; }
+.model-caps > button { align-self: flex-start; }
+/* Cost estimate under the message field: information, not a warning. */
+.notice.composer-estimate { color: var(--faint); }
 .settings-section > :last-child { border-bottom: 0; }
 .settings-section > .confirm-tools, .settings-section > .telegram-panel, .settings-section > .telegram-setup, .settings-section > .backups { margin: 16px 0 12px; }
 .settings-section > .confirm-tools + .confirm-tools { margin-top: 0; }

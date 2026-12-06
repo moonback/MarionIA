@@ -4,18 +4,36 @@ import { extractText, kindOf, MAX_FILE_BYTES, MAX_FILES, toAttachment, type Atta
 import type { Voice } from '../hooks/useVoice.ts';
 import type { ContentPart } from '../../../server/src/types.ts';
 import type { SavedPrompt } from '../../../server/src/routes/prompts.ts';
+import type { Estimate } from '../../../server/src/routes/usage.ts';
 import { filterPrompts, slashQuery } from '../prompts.ts';
 import { filterFiles, mentionAt } from '../mentions.ts';
 import * as api from '../api.ts';
 import { IconArrowUp, IconFile, IconMic, IconPaperclip, IconStop, IconX } from './Icons.tsx';
 
-type Props = { busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void };
+type Props = {
+  busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void;
+  /** Rough cost of the message being typed, shown under the field; none without it. */
+  estimate?(text: string, signal: AbortSignal): Promise<Estimate>;
+};
+const usd = (n: number) => `$${n.toFixed(n >= 1 ? 2 : 4)}`;
 
 const ACCEPT = 'image/*,.pdf,.docx,.txt,.md,.csv,.tsv,.json,.xml,.html,.log,.yaml,.yml,text/*';
 const list = (fs: File[]) => fs.map((f) => `« ${f.name} »`).join(', ');
 
-export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
+export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Props) {
   const [text, setText] = useState('');
+  // Estimate once typing pauses; the latest estimate function is read from a ref so parent re-renders don't restart the wait.
+  const [est, setEst] = useState<Estimate | null>(null);
+  const estimateRef = useRef(estimate);
+  estimateRef.current = estimate;
+  useEffect(() => {
+    const t = text.trim();
+    setEst(null);
+    if (!t || !estimateRef.current) return;
+    const ac = new AbortController();
+    const timer = window.setTimeout(() => { estimateRef.current?.(t, ac.signal).then(setEst, () => {}); }, 600);
+    return () => { window.clearTimeout(timer); ac.abort(); };
+  }, [text]);
   const [images, setImages] = useState<string[]>([]);
   const [files, setFiles] = useState<Attachment[]>([]);
   const [reading, setReading] = useState(0);
@@ -129,6 +147,9 @@ export function Composer({ busy, vision, voice, onSend, onStop }: Props) {
         </div>
       )}
       {(notice || blocked) && <p className="notice" role="status">{blocked ? "Ce modèle n'accepte pas les images : retirez-les ou changez de modèle." : notice}</p>}
+      {est && !(notice || blocked) && (est.blocked
+        ? <p className="notice" role="alert">{est.blocked}</p>
+        : <p className="notice composer-estimate">Estimation : ≈ {est.cost === null ? 'prix inconnu' : usd(est.cost)} · ~{est.promptTokens.toLocaleString('fr-FR')} jetons envoyés</p>)}
       <button
         type="button" className="icon" aria-label="Joindre un fichier" title="Joindre un document (PDF, DOCX, texte) ou une image — ou glissez-le ici"
         onClick={() => file.current?.click()}

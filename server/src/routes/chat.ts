@@ -7,6 +7,7 @@ import { mentionedDocs } from '../knowledgeRefs.ts';
 import { clearVariants, stashAnswer } from '../variants.ts';
 import { getPersona } from '../personas.ts';
 import { generateTitle, refreshSummary, textOf, toolsFor } from '../chatTurn.ts';
+import { monthlyCapReached } from '../budget.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
 
 const validContent = (c: unknown): c is string | ContentPart[] =>
@@ -47,6 +48,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     if (!regenerate && !validImages(content as string | ContentPart[])) return reply.code(400).send({ error: `Contenu invalide : parties text ou image_url (data:image/), au plus ${MAX_IMAGES} images` });
     if (model !== undefined && (typeof model !== 'string' || !model.trim())) return reply.code(400).send({ error: 'model invalide' });
     if (editIndex !== undefined && (conv.kind !== 'chat' || !Number.isInteger(editIndex) || (editIndex as number) < 0)) return reply.code(400).send({ error: 'editIndex invalide' });
+    const capped = monthlyCapReached(db, now(), (model as string | undefined) ?? conv.model);
+    if (capped) return reply.code(429).send({ error: capped });
     // Last check, as it mutates: editing a message drops it and everything after it, then the run starts over from there.
     if (editIndex !== undefined && !truncateAtUserMessage(db, id, editIndex as number)) return reply.code(400).send({ error: 'Message à modifier introuvable' });
     // Regenerating keeps the current answer as a variant; a new or edited message starts a new turn.

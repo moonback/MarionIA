@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { getSettings, recordUsage } from './db.ts';
+import { checkBudgetAlerts } from './budget.ts';
 import { addMessage, getMessages } from './conversations.ts';
 import type { AgentEvent, LlmClient, Settings, StoredMessage, ToolCtx, Usage, ToolDef } from './types.ts';
 
@@ -79,6 +80,7 @@ export async function runAgent(o: {
     }
     for (const c of turn.toolCalls) c.id ||= `call_${crypto.randomUUID()}`;
     recordUsage(db, { conversationId, model: o.model, ...turn.usage });
+    checkBudgetAlerts(db, o.ctx.bus, o.ctx.now());
     onEvent({ type: 'usage', model: o.model, ...turn.usage });
     addMessage(db, { conversationId, role: 'assistant', content: turn.content, ...(turn.toolCalls.length ? { toolCalls: turn.toolCalls } : {}) });
     if (!turn.toolCalls.length) return 'stop';

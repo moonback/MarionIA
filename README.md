@@ -25,7 +25,7 @@ Conversations, mémoire, tâches planifiées, documents, base de connaissances, 
 Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et tes clés restent sur ton ordinateur. Seules les requêtes nécessaires partent vers le modèle que tu choisis (OpenRouter, ou Gemini pour la voix).
 
 - **Privé par conception** : le serveur écoute uniquement sur `127.0.0.1`, sans authentification, et ne sort jamais de ton poste sans raison.
-- **Maîtrise des coûts** : plafond de dépense journalier, suivi par modèle, et vérification avant chaque appel.
+- **Maîtrise des coûts** : plafond de dépense journalier, budgets mensuels (global et par modèle) avec alertes à 50 / 80 / 100 %, estimation du coût avant envoi, suivi par modèle, et vérification avant chaque appel.
 - **Contrôle des actions** : les outils sensibles attendent ton accord (Approuver / Refuser), y compris depuis Telegram.
 - **Extensible** : serveurs MCP, outils intégrés, personas et prompts favoris.
 
@@ -47,7 +47,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 | **Telegram** | Discuter depuis ton téléphone : appairage par code, approbations par boutons, photos, documents et messages vocaux. Aucun port ouvert. |
 | **Outils** | Recherche web, lecture de pages, génération d'images, notifications, serveurs **MCP**. Page de gestion et historique des appels. |
 | **Personnalisation** | Personas (ton, consignes, modèle, outils autorisés), thème clair / sombre / automatique, lecture vocale réglable. |
-| **Coûts** | Plafond journalier, consommation par jour et par modèle, sauvegardes planifiées et restauration en un clic. |
+| **Coûts** | Plafond journalier, budgets mensuels global et par modèle (alertes à 50 / 80 / 100 %), estimation avant envoi, consommation par jour et par modèle, sauvegardes planifiées et restauration en un clic. |
 | **Plateformes** | Navigateur, application installable (PWA), application de bureau Electron, démarrage automatique sous Windows. |
 
 ## Architecture
@@ -242,7 +242,7 @@ Protections en place :
 - **Confinement** : les outils fichiers n'accèdent qu'à `workspace/` ; les chemins qui sortent du dossier sont refusés.
 - **Approbations** : `file_write`, `document_create`, `schedule_job`, `cancel_job` et `forget` demandent ton accord (Approuver / Refuser) ; la liste se règle dans **Réglages**. Fermer l'onglet ou cliquer sur Stop vaut refus.
 - **Autonome** : les tâches planifiées n'ont ni écriture de fichiers, ni création de document, ni planification ; elles ne reçoivent que les outils marqués sûrs pour un usage sans surveillance.
-- **Plafond de coût** : 1 $ par jour par défaut, vérifié avant chaque appel, Telegram compris.
+- **Plafond de coût** : 1 $ par jour par défaut, vérifié avant chaque appel, Telegram compris. **Budgets mensuels** (facultatifs, 0 = aucun) : un plafond sur le total du mois et un par modèle ; à 100 %, les requêtes concernées sont refusées jusqu’au mois suivant.
 - **Limites de boucle** : 12 appels au modèle au maximum par exécution ; les 40 derniers messages seulement sont envoyés.
 - **Serveurs MCP** : ce sont des programmes tiers lancés sur ta machine. N'ajoute que des serveurs de confiance. Ils demandent ton accord avant chaque appel, ne sont jamais proposés aux tâches planifiées et ne reçoivent pas la clé OpenRouter.
 

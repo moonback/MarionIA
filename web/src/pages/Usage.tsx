@@ -25,6 +25,25 @@ export function UsagePage() {
         <article className="usage-stat"><span className="usage-stat-label">Total sur 30 jours</span><strong>{usd(u.total)}</strong><small>Coût cumulé</small></article>
         <article className="usage-stat"><span className="usage-stat-label">Modèles utilisés</span><strong>{u.byModel.length}</strong><small>{u.byModel.reduce((n, m) => n + m.calls, 0).toLocaleString('fr-FR')} appels enregistrés</small></article>
       </section>
+      <section aria-labelledby="usage-budgets">
+        <h3 id="usage-budgets">Budgets du mois</h3>
+        {u.budgets.length === 0 ? <p className="empty">Aucun plafond mensuel. Tu peux en définir dans Réglages → Modèles et coûts.</p> : (
+          <div className="usage-overview">
+            {u.budgets.map((b) => {
+              const share = (b.spent / b.cap) * 100;
+              const label = b.model ?? 'Tous les modèles';
+              return (
+                <article key={b.model ?? '*'} className="usage-stat">
+                  <span className="usage-stat-label">{label}</span><strong>{Math.round(share)} %</strong>
+                  <small>{share >= 100 ? 'Plafond atteint : bloqué jusqu’au mois prochain' : share >= 80 ? 'Plus de 80 % du budget' : 'Dépense du mois'}</small>
+                  <div className={'gauge' + (share >= 100 ? ' over' : '')} role="meter" aria-valuemin={0} aria-valuemax={b.cap} aria-valuenow={Math.min(b.spent, b.cap)} aria-label={`${label} : ${usd(b.spent)} sur un plafond mensuel de ${usd(b.cap)}`}><div className="gauge-fill" style={{ width: `${Math.min(100, share)}%` }} /></div>
+                  <span className="usage-limit">{usd(b.spent)} / {usd(b.cap)} <small>plafond mensuel</small></span>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
       <section>
         <h3>Coût par jour (30 jours)</h3>
         <svg className="bars" viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={`Coût par jour sur 30 jours, maximum ${usd(max)}. Détail dans le tableau ci-dessous.`}>

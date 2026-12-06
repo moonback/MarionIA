@@ -4,6 +4,7 @@ import type { Job, LlmClient } from './types.ts';
 import { runAgent } from './agent.ts';
 import { addMessage, createConversation, getMessages } from './conversations.ts';
 import { getCostSince, getSettings } from './db.ts';
+import { monthlyCapReached } from './budget.ts';
 import { memoryContext } from './tools/memory.ts';
 import { buildToolset } from './tools/index.ts';
 import { notify } from './tools/notify.ts';
@@ -22,9 +23,10 @@ export async function runJob(deps: SchedulerDeps, job: Job): Promise<'ok' | 'err
   try {
     const midnight = new Date(now());
     midnight.setHours(0, 0, 0, 0);
-    if (getCostSince(db, midnight.toISOString()) >= getSettings(db).dailyCostCap) {
+    const monthly = monthlyCapReached(db, now(), getSettings(db).defaultModel);
+    if (getCostSince(db, midnight.toISOString()) >= getSettings(db).dailyCostCap || monthly) {
       status = 'skipped';
-      notify(db, bus, { title: 'Plafond de coût atteint', body: `Le job « ${job.name} » n'a pas été exécuté.` });
+      notify(db, bus, { title: 'Plafond de coût atteint', body: `Le job « ${job.name} » n'a pas été exécuté.${monthly ? ` ${monthly}` : ''}` });
       const tomorrow = new Date(now());
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(0, 5, 0, 0);

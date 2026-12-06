@@ -222,7 +222,7 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
             <TelegramSettings version={version} />
           </Section>
 
-          <Section id="settings-advanced" title="Modèles et coûts" intro="Recherche dans la mémoire, créativité des réponses et budget quotidien.">
+          <Section id="settings-advanced" title="Modèles et coûts" intro="Recherche dans la mémoire, créativité des réponses, budget quotidien et budgets mensuels.">
             <Row title="Modèle d'embeddings" help="Recherche par le sens dans la mémoire. Vide = recherche par mots-clés seulement. Les souvenirs sont envoyés à ce modèle pour être indexés.">
               <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
                 placeholder="vide = mots-clés seulement" aria-invalid={!!errors.embeddingModel} />
@@ -246,6 +246,33 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
                 <span aria-hidden="true">USD</span>
               </span>
               {err('dailyCostCap')}
+            </Row>
+            <Row title="Plafond de coût mensuel" help="En dollars US, pour le mois en cours. Alertes à 50, 80 et 100 % ; une fois atteint, plus aucune requête jusqu’au mois suivant. 0 = pas de plafond.">
+              <span className="input-affix">
+                <input type="number" min={0} step={1} value={s.monthlyCostCap} onChange={(e) => set('monthlyCostCap', Math.max(0, Number(e.target.value) || 0))} aria-invalid={!!errors.monthlyCostCap} />
+                <span aria-hidden="true">USD</span>
+              </span>
+              {err('monthlyCostCap')}
+            </Row>
+            <Row label={false} title="Plafonds mensuels par modèle" help="Un modèle qui atteint son plafond est refusé ; les autres restent utilisables. Mêmes alertes à 50, 80 et 100 %.">
+              <span className="model-caps">
+                {s.modelMonthlyCaps.map((c, i) => (
+                  <span key={i} className="input-row">
+                    <input value={c.model} placeholder="ex. openai/gpt-5-mini" aria-label={`Modèle du plafond ${i + 1}`}
+                      onChange={(e) => set('modelMonthlyCaps', s.modelMonthlyCaps.map((x, j) => (j === i ? { ...x, model: e.target.value.trim() } : x)))} />
+                    <span className="input-affix">
+                      <input type="number" min={0.01} step={0.5} value={c.cap} aria-label={`Plafond mensuel de ${c.model || `ce modèle (${i + 1})`}`}
+                        onChange={(e) => set('modelMonthlyCaps', s.modelMonthlyCaps.map((x, j) => (j === i ? { ...x, cap: Number(e.target.value) } : x)))} />
+                      <span aria-hidden="true">USD</span>
+                    </span>
+                    <button type="button" className="icon-btn" aria-label={`Retirer le plafond de ${c.model || 'ce modèle'}`}
+                      onClick={() => set('modelMonthlyCaps', s.modelMonthlyCaps.filter((_, j) => j !== i))}>×</button>
+                  </span>
+                ))}
+                <button type="button" className="secondary"
+                  onClick={() => set('modelMonthlyCaps', [...s.modelMonthlyCaps, { model: s.modelMonthlyCaps.some((c) => c.model === s.defaultModel) ? '' : s.defaultModel, cap: 5 }])}>＋ Ajouter un plafond</button>
+              </span>
+              {err('modelMonthlyCaps')}
             </Row>
           </Section>
 

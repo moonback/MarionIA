@@ -1,5 +1,7 @@
 import type { ContentPart, Conversation, Job, Label, ModelInfo, Schedule, Settings, StoredMessage } from '../../server/src/types.ts';
 import type { Memory } from '../../server/src/tools/memory.ts';
+import type { Budget } from '../../server/src/budget.ts';
+import type { Estimate } from '../../server/src/routes/usage.ts';
 import type { Task } from '../../server/src/tools/tasks.ts';
 import type { AppNotification } from '../../server/src/events.ts';
 import type { SearchHit } from '../../server/src/conversations.ts';
@@ -75,7 +77,12 @@ export const runJob = (id: number) => fetch(`/api/jobs/${id}/run`, send('POST'))
 export type UsageSummary = {
   today: number; total: number; cap: number;
   byDay: { day: string; cost: number }[]; byModel: { model: string; cost: number; calls: number }[];
+  /** This month's caps that are set: the total one first (model null), then one per model. */
+  budgets: Budget[];
 };
+/** Rough cost of a message before it is sent, and why a monthly cap would refuse it. */
+export const estimateMessage = (conversationId: string, content: string, model: string, signal?: AbortSignal) =>
+  fetch(`/api/conversations/${conversationId}/estimate`, { ...send('POST', { content, model }), signal }).then((r) => json<Estimate>(r));
 export const getUsage = (days = 30) => fetch(`/api/usage?days=${days}`).then((r) => json<UsageSummary>(r));
 export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
 export const decideTool = (conversationId: string, callId: string, approved: boolean) =>
