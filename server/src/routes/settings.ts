@@ -32,6 +32,7 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
   monthlyCostCap: [num(0, 1_000_000), 'monthlyCostCap doit être ≥ 0 (0 = pas de plafond mensuel)'],
   modelMonthlyCaps: [modelCaps, 'modelMonthlyCaps : un plafond > 0 par modèle, chaque modèle une seule fois'],
   confirmTools: [(v) => Array.isArray(v) && v.every((n) => registry.some((t) => t.name === n)), 'confirmTools : liste de noms d’outils connus'],
+  toolApprovalModes: [(v) => typeof v === 'object' && v !== null && !Array.isArray(v) && Object.keys(v).length <= 500 && Object.entries(v).every(([n, mode]) => (/^(mcp__[a-zA-Z0-9_-]{1,32}__[a-zA-Z0-9_-]{1,64}|[a-z][a-z0-9_]*)$/.test(n)) && ['ask', 'auto', 'deny'].includes(String(mode))), 'toolApprovalModes : chaque outil doit être en ask, auto ou deny'],
   embeddingModel: [(v) => typeof v === 'string' && v.length <= 200 && !/\s/.test(v), 'embeddingModel : identifiant de modèle (ou vide)'],
   knowledgeDir: [(v) => typeof v === 'string' && v.length <= 1000 && (v === '' || path.isAbsolute(v)), 'knowledgeDir : chemin absolu d’un dossier (ou vide)'],
   liveVoiceModel: [(v) => v === 'gemini-3.8-live' || v === 'gemini-4-live', 'liveVoiceModel : gemini-3.8-live ou gemini-4-live attendu'],
@@ -51,7 +52,7 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
 
 export function register(app: FastifyInstance, { db, mcp, telegram }: AppDeps): void {
   app.get('/api/settings', async () => getSettings(db));
-  app.get('/api/tools', async () => registry.map((t) => ({ name: t.name, description: t.description })));
+  app.get('/api/tools', async () => [...registry, ...(mcp?.tools() ?? [])].map((t) => ({ name: t.name, description: t.description, confirm: !!t.confirm, autonomous: !!t.autonomousSafe })));
   app.get('/api/tools/overview', async () => {
     const used = new Map((db.prepare(`SELECT json_extract(j.value, '$.function.name') AS name, count(*) AS calls, max(m.created_at) AS lastUsedAt
       FROM messages m, json_each(m.tool_calls_json) j WHERE m.tool_calls_json IS NOT NULL GROUP BY name`).all() as ToolUse[]).map((u) => [u.name, u]));
