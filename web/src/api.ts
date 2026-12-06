@@ -163,7 +163,7 @@ export const setSkillEnabled = (name: string, enabled: boolean) => fetch(`/api/s
 
 export const createSkill = (input: { name: string; description: string; instructions: string }) => fetch('/api/skills', send('POST', input)).then((r) => json<{ skill: SkillInfo }>(r));
 export const updateSkill = (name: string, input: { description: string; instructions: string }) => fetch(`/api/skills/${encodeURIComponent(name)}`, send('PUT', input)).then((r) => json<{ skill: SkillInfo }>(r));
-export const listSkillFiles = (name: string) => fetch(`/api/skills/${encodeURIComponent(name)}/files`).then((r) => json<SkillFileEntry[]>(r));
+export const listSkillFiles = (name: string, directory = '') => fetch(`/api/skills/${encodeURIComponent(name)}/files?${new URLSearchParams({ directory })}`).then((r) => json<SkillFileEntry[]>(r));
 export const getSkillFile = (name: string, file: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file?${new URLSearchParams({ path: file })}`).then((r) => json<{ path: string; content: string }>(r));
 export const saveSkillFile = (name: string, file: string, content: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file`, send('PUT', { path: file, content })).then((r) => json<{ saved: boolean }>(r));
 export const deleteSkillFile = (name: string, file: string) => fetch(`/api/skills/${encodeURIComponent(name)}/file?${new URLSearchParams({ path: file })}`, send('DELETE')).then((r) => json<void>(r));
