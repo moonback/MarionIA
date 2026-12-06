@@ -420,6 +420,7 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .live-voice-btn.active:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); border-color: transparent; }
 .live-voice-btn.active .live-wave svg { animation: wave .9s var(--ease-in-out) infinite; transform-origin: center; }
 .live-voice-btn.speaking .live-wave svg { animation-duration: .5s; }
+.generated-image { display: block; max-width: min(100%, 512px); border-radius: var(--radius); margin: 8px 0; border: 1px solid var(--line); }
 .live-voice-error { color: var(--danger); font-size: 12.5px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; animation: rise-sm var(--t) var(--ease-out); }
 
 /* Model picker */

@@ -37,6 +37,8 @@ export type Settings = {
   telegramModel: string;
   /** OpenRouter model that transcribes Telegram voice messages (must accept audio); empty = voice messages off. */
   telegramTranscriptionModel: string;
+  /** OpenRouter model that generates images for the generate_image tool (must output images); empty = off. */
+  imageModel: string;
 };
 
 /** Added only by pairing (a one-time code); the settings page may only remove entries or toggle notify. */
@@ -79,13 +81,14 @@ export const DEFAULT_SETTINGS: Settings = {
   telegramChats: [],
   telegramModel: '',
   telegramTranscriptionModel: '',
+  imageModel: '',
 };
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
 
 export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 
-export type ChatRequest = { model: string; messages: unknown[]; tools?: unknown[]; temperature?: number; plugins?: unknown[] };
+export type ChatRequest = { model: string; messages: unknown[]; tools?: unknown[]; temperature?: number; plugins?: unknown[]; modalities?: string[] };
 export type Usage = { promptTokens: number; completionTokens: number; cost: number };
 export type TurnResult = { content: string; toolCalls: ToolCall[]; finishReason: string | null; usage: Usage };
 // Prices are per million tokens.
@@ -96,6 +99,8 @@ export interface LlmClient {
   listModels(): Promise<ModelInfo[]>;
   /** One vector per input, in order. */
   embed?(model: string, input: string[], signal?: AbortSignal): Promise<number[][]>;
+  /** One image as a base64 data: URL. */
+  generateImage?(model: string, prompt: string, signal?: AbortSignal): Promise<{ dataUrl: string; usage: Usage }>;
 }
 
 export type ToolCtx = {
