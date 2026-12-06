@@ -12,6 +12,45 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
       return { ...skill.info, instructions: skill.body };
     } catch (e) { return reply.code(404).send({ error: e instanceof Error ? e.message : String(e) }); }
   });
+
+  app.post('/api/skills', async (req, reply) => {
+    const body = req.body as { name?: unknown; description?: unknown; instructions?: unknown } | null;
+    const name = typeof body?.name === 'string' ? body.name.trim() : '';
+    const description = typeof body?.description === 'string' ? body.description.trim() : '';
+    const instructions = typeof body?.instructions === 'string' ? body.instructions.trim() : '';
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(name) || name.length > 64)
+      return reply.code(400).send({ error: 'Le nom doit contenir uniquement des minuscules, chiffres et tirets simples (64 caractères maximum).' });
+    if (!description || description.length > 1024)
+      return reply.code(400).send({ error: 'La description est obligatoire (1024 caractères maximum).' });
+    if (!instructions || Buffer.byteLength(instructions, 'utf8') > 180 * 1024)
+      return reply.code(400).send({ error: 'Les instructions sont obligatoires et limitées à 180 Ko.' });
+    const root = await skillsRoot(workspaceDir);
+    const destination = path.join(root, name);
+    if (await fs.lstat(destination).catch(() => null))
+      return reply.code(409).send({ error: `Le Skill « ${name} » existe déjà.` });
+    const quote = (value: string) => JSON.stringify(value);
+    const manifest = `---\nname: ${quote(name)}\ndescription: ${quote(description)}\nuser-invocable: true\ndisable-model-invocation: false\n---\n\n${instructions}\n`;
+    const parsed = parseSkillFrontmatter(manifest);
+    const errors = validateSkill(parsed.metadata, name);
+    if (errors.length) return reply.code(400).send({ error: errors.join(' ') });
+    const staging = path.join(root, `.create-${crypto.randomUUID()}`);
+    try {
+      await fs.mkdir(staging, { recursive: false });
+      await fs.writeFile(path.join(staging, 'SKILL.md'), manifest, { flag: 'wx', mode: 0o600 });
+      try { await fs.rename(staging, destination); }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST' || (error as NodeJS.ErrnoException).code === 'ENOTEMPTY')
+          return reply.code(409).send({ error: `Le Skill « ${name} » existe déjà.` });
+        throw error;
+      }
+      const installed = await getSkill(workspaceDir, name);
+      return reply.code(201).send({ skill: installed.info });
+    } catch (error) {
+      await fs.rm(staging, { recursive: true, force: true });
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
   app.post('/api/skills/:name/enable', async (req, reply) => {
     try { await setSkillEnabled(workspaceDir, (req.params as { name: string }).name, true); return { enabled: true }; }
     catch (e) { return reply.code(400).send({ error: e instanceof Error ? e.message : String(e) }); }
