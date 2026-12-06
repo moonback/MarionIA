@@ -56,22 +56,55 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
   app.put('/api/skills/:name', async (req, reply) => {
     try {
       const name = (req.params as { name: string }).name;
-      const body = req.body as { description?: unknown; instructions?: unknown } | null;
+      const body = req.body as {
+        description?: unknown; instructions?: unknown;
+        metadata?: { license?: unknown; compatibility?: unknown; allowedTools?: unknown; argumentHint?: unknown; userInvocable?: unknown; disableModelInvocation?: unknown; paths?: unknown };
+      } | null;
       const description = typeof body?.description === 'string' ? body.description.trim() : '';
       const instructions = typeof body?.instructions === 'string' ? body.instructions.trim() : '';
       if (!description || description.length > 1024 || !instructions || Buffer.byteLength(instructions, 'utf8') > 180 * 1024)
         return reply.code(400).send({ error: 'Description et instructions obligatoires ; instructions limitées à 180 Ko.' });
       const skill = await getSkill(workspaceDir, name);
       const current = await fs.readFile(path.join(skill.root, 'SKILL.md'), 'utf8');
-      const updated = current.replace(/^(description:\s*)(?:"(?:\\.|[^"])*"|'[^']*'|[^\n]*)(\r?\n)/m, (_m, prefix, newline) => prefix + JSON.stringify(description) + newline);
-      if (updated === current && skill.info.description !== description)
-        return reply.code(400).send({ error: 'Impossible de mettre à jour le champ description du frontmatter.' });
-      const frontmatter = updated.match(/^---\r?\n[\s\S]*?\r?\n---\s*(?:\r?\n|$)/)?.[0];
-      if (!frontmatter) return reply.code(400).send({ error: 'Frontmatter SKILL.md invalide.' });
-      const parsed = parseSkillFrontmatter(updated);
+      const match = current.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/);
+      if (!match) return reply.code(400).send({ error: 'Frontmatter SKILL.md invalide.' });
+      const metadata = body?.metadata ?? {};
+      const allowedKeys = ['license', 'compatibility', 'allowedTools', 'argumentHint', 'userInvocable', 'disableModelInvocation', 'paths'] as const;
+      const yamlKey = (key: string) => key.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
+      let lines = match[0].replace(/\r\n/g, '\n').split('\n');
+      const setYaml = (key: string, value: unknown) => {
+        const index = lines.findIndex((line) => new RegExp('^' + key + ':').test(line));
+        if (index >= 0) {
+          let end = index + 1;
+          while (end < lines.length - 1 && (/^\s+/.test(lines[end]) || !lines[end].trim())) end++;
+          lines.splice(index, end - index);
+        }
+        if (value === undefined) return;
+        const output = Array.isArray(value)
+          ? [key + ':', ...value.map((item) => '  - ' + JSON.stringify(item))]
+          : value && typeof value === 'object' ? [] : [key + ': ' + JSON.stringify(value)];
+        if (!output.length) throw new Error(key + ' doit être un scalaire ou une liste.');
+        lines.splice(lines.length - 2, 0, ...output);
+      };
+      setYaml('description', description);
+      for (const key of allowedKeys) {
+        const value = metadata[key];
+        if (value === undefined) continue;
+        if (['license', 'compatibility', 'argumentHint'].includes(key) && value !== null && typeof value !== 'string')
+          return reply.code(400).send({ error: key + ' doit être une chaîne.' });
+        if (key === 'allowedTools' && value !== null && !(typeof value === 'string' || (Array.isArray(value) && value.every((item) => typeof item === 'string'))))
+          return reply.code(400).send({ error: 'allowed-tools doit être une chaîne ou une liste de chaînes.' });
+        if (['userInvocable', 'disableModelInvocation'].includes(key) && typeof value !== 'boolean')
+          return reply.code(400).send({ error: key + ' doit être booléen.' });
+        if (key === 'paths' && value !== null && !(Array.isArray(value) && value.every((item) => typeof item === 'string')))
+          return reply.code(400).send({ error: 'paths doit être une liste de chaînes.' });
+        setYaml(yamlKey(key), value === null || value === '' ? undefined : value);
+      }
+      const updatedFrontmatter = lines.join('\n');
+      const parsed = parseSkillFrontmatter(updatedFrontmatter + instructions);
       const errors = validateSkill(parsed.metadata, name);
       if (errors.length) return reply.code(400).send({ error: errors.join(' ') });
-      const next = frontmatter + instructions + '\n';
+      const next = updatedFrontmatter + instructions + '\n';
       const temp = path.join(skill.root, `.skill-${crypto.randomUUID()}.tmp`);
       try { await fs.writeFile(temp, next, { flag: 'wx', mode: 0o600 }); await fs.rename(temp, path.join(skill.root, 'SKILL.md')); }
       finally { await fs.rm(temp, { force: true }); }
