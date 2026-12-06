@@ -131,7 +131,7 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
   const [dirty, setDirty] = useState(false);
   const [version, setVersion] = useState(0);
   const [capRaw, setCapRaw] = useState('');
-  const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
+  const [tools, setTools] = useState<{ name: string; description: string; confirm?: boolean; autonomous?: boolean }[]>([]);
   const [active, setActive] = useState<string>(SECTIONS[0][0]);
   useEffect(() => { api.getSettings().then((r) => { setS(r); setCapRaw(String(r.dailyCostCap)); }).catch((e: Error) => setGeneral(e.message)); }, []);
   useEffect(() => { api.listTools().then(setTools).catch(() => {}); }, []);
