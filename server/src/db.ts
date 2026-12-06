@@ -112,6 +112,26 @@ export const MIGRATIONS: string[] = [
     kind TEXT NOT NULL, actor TEXT NOT NULL DEFAULT 'user', summary TEXT NOT NULL, entity_type TEXT, entity_id TEXT, created_at TEXT NOT NULL);
   CREATE INDEX project_events_recent ON project_events(project_id,id DESC);
   CREATE TRIGGER project_events_no_update BEFORE UPDATE ON project_events BEGIN SELECT RAISE(ABORT,'project events are immutable'); END;`,
+  `CREATE TABLE agent_teams (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL COLLATE NOCASE UNIQUE, description TEXT NOT NULL DEFAULT '',
+    members_json TEXT NOT NULL, allowed_tools_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+  CREATE TABLE agent_contracts (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, version INTEGER NOT NULL,
+    schema_json TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(name,version));
+  CREATE TABLE agent_runs (
+    id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES agent_teams(id) ON DELETE CASCADE,
+    task TEXT NOT NULL, priority INTEGER NOT NULL DEFAULT 1 CHECK(priority BETWEEN 0 AND 3),
+    status TEXT NOT NULL CHECK(status IN ('simulated','queued','running','completed','failed','cancelled')),
+    rounds INTEGER NOT NULL DEFAULT 1 CHECK(rounds BETWEEN 1 AND 3),
+    plan_json TEXT NOT NULL, approval_hash TEXT NOT NULL, result_json TEXT,
+    error TEXT, created_at TEXT NOT NULL, started_at TEXT, finished_at TEXT);
+  CREATE INDEX agent_runs_queue ON agent_runs(status, priority DESC, created_at);
+  CREATE TABLE agent_run_members (
+    id INTEGER PRIMARY KEY, run_id TEXT NOT NULL REFERENCES agent_runs(id) ON DELETE CASCADE,
+    member_id TEXT NOT NULL, member_name TEXT NOT NULL, role TEXT NOT NULL,
+    conversation_id TEXT, output TEXT, critique TEXT, contract_valid INTEGER, error TEXT);
+  CREATE INDEX agent_run_members_run ON agent_run_members(run_id,id);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
