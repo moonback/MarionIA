@@ -1,6 +1,6 @@
 {
   "name": "marion",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "description": "Marion, assistante IA locale",
   "private": true,
   "type": "module",
@@ -26,7 +26,9 @@
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
+    "docx": "^9.16.2",
     "fastify": "^5.12.8",
+    "pdf-lib": "^1.17.1",
     "mammoth": "^1.13.0",
     "pdfjs-dist": "^6.5.438"
   },
