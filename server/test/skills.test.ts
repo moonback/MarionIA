@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, setSkillEnabled } from '../src/skills.ts';
+import { parseSkillFrontmatter, validateSkill, listSkills, getSkill, readSkillResource, setSkillEnabled, skillsRoot } from '../src/skills.ts';
 import { openDb } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
 import { EventBus } from '../src/events.ts';
@@ -94,4 +94,11 @@ test('skills API lists, returns details, toggles and rejects traversal', async (
     expect((await app.inject({ method: 'POST', url: '/api/skills/review-code/disable' })).json()).toEqual({ enabled: false });
     expect((await app.inject('/api/skills/Bad_Name/validate')).statusCode).toBe(400);
   } finally { db.close(); }
+});
+
+test('rejects a skills directory symlink that escapes the workspace', async () => {
+  const outside = join(root, 'outside');
+  mkdirSync(outside);
+  symlinkSync(outside, join(workspace, 'skills'), 'dir');
+  await expect(skillsRoot(workspace)).rejects.toThrow();
 });
