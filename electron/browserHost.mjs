@@ -52,7 +52,7 @@ export class ElectronBrowserHost {
       if (isMainFrame && code !== -3) this.onTabUpdated(tabId, { url, status: 'error', error: description || `Navigation impossible (${code})` });
     });
     const allowWebNavigation = (event, target) => {
-      if (!/^https?:\\/\\//i.test(target) && target !== 'about:blank') event.preventDefault();
+      if (!/^https?:\/\//i.test(target) && target !== 'about:blank') event.preventDefault();
     };
     wc.on('will-navigate', allowWebNavigation);
     wc.on('will-redirect', (event, details) => allowWebNavigation(event, details.url));
