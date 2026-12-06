@@ -148,7 +148,8 @@ test('title generation usage is recorded', async () => {
   const app = mk(client);
   const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
   await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Hi' } });
-  expect(db.prepare('SELECT prompt_tokens, cost FROM usage WHERE conversation_id = ? AND prompt_tokens = 7').all(id)).toEqual([{ prompt_tokens: 7, cost: 0.002 }]);
+  // The summary (written after the answer) is a utility call too, so the title's row is one of possibly several.
+  expect(db.prepare('SELECT prompt_tokens, cost FROM usage WHERE conversation_id = ? AND prompt_tokens = 7').all(id)).toContainEqual({ prompt_tokens: 7, cost: 0.002 });
 });
 
 test('pin and archive: pinned first, archived hidden but listed apart and still searchable', async () => {

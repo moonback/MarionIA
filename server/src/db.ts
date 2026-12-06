@@ -69,6 +69,9 @@ export const MIGRATIONS: string[] = [
   // Organisation of the conversation list: a free folder name and one colour label (see LABEL_KEYS).
   `ALTER TABLE conversations ADD COLUMN folder TEXT;
   ALTER TABLE conversations ADD COLUMN label TEXT;`,
+  // One-sentence summary shown on hover; summary_at is the number of messages it was written for.
+  `ALTER TABLE conversations ADD COLUMN summary TEXT;
+  ALTER TABLE conversations ADD COLUMN summary_at INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

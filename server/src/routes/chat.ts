@@ -6,7 +6,7 @@ import { memoryContext } from '../tools/memory.ts';
 import { mentionedDocs } from '../knowledgeRefs.ts';
 import { clearVariants, stashAnswer } from '../variants.ts';
 import { getPersona } from '../personas.ts';
-import { generateTitle, textOf, toolsFor } from '../chatTurn.ts';
+import { generateTitle, refreshSummary, textOf, toolsFor } from '../chatTurn.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
 
 const validContent = (c: unknown): c is string | ContentPart[] =>
@@ -89,6 +89,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
         } catch { /* title failure is ignored */ }
       }
       send({ type: 'done', reason });
+      // Summary after the answer is sent: it never delays the stream. The list refreshes when it lands.
+      if (reason !== 'aborted') void refreshSummary(db, client, id).then((s) => { if (s) bus.emit({ type: 'conversation_updated', conversationId: id }); }).catch(() => {});
     } catch (e) {
       send({ type: 'error', message: e instanceof Error ? e.message : String(e) });
     }

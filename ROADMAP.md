@@ -33,7 +33,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 9 | Rendu LaTeX et Mermaid | Formules mathématiques (KaTeX) et diagrammes Mermaid dans les réponses. | P2 | M |
 | 10 | ✅ Prompts favoris | Bibliothèque de prompts réutilisables, insérables via `/` dans le composer. | P1 | M |
 | 11 | ✅ Personas | Profils (ton, consignes système, modèle, outils autorisés) choisis par conversation. | P1 | M |
-| 12 | Titre et résumé automatiques | Résumé court de chaque conversation, visible au survol dans la barre latérale. | P2 | S |
+| 12 | ✅ Titre et résumé automatiques | Résumé court de chaque conversation, visible au survol dans la barre latérale. | P2 | S |
 
 ## 2. Fichiers et documents
 
