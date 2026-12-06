@@ -3,6 +3,7 @@ import type { AppDeps } from '../app.ts';
 import { getConversation, getMessages, addMessage } from '../conversations.ts';
 import { getSettings } from '../db.ts';
 import { memoryContext } from '../tools/memory.ts';
+import { buildToolUsageInstructions } from '../toolInstructions.ts';
 import { buildToolset } from '../tools/index.ts';
 import { allowedTools, getPersona } from '../personas.ts';
 import type { ToolCall, ToolDef } from '../types.ts';
@@ -70,7 +71,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const systemInstruction = [
       persona?.instructions ?? settings.persona,
       settings.voiceInstructions,
-      'Tu peux utiliser les outils fournis. N’affirme jamais avoir exécuté une action si l’outil correspondant n’a pas confirmé son succès.',
+      buildToolUsageInstructions(safeTools, 'voice'),
       settings.knowledgeDir ? 'Pour toute question sur ses documents, notes ou fichiers, cherche d’abord avec l’outil knowledge_search. '
         + 'À l’oral, cite la source naturellement, par exemple « d’après ta note sur les skills » : ne prononce jamais de numéros entre crochets, '
         + 'de chemins ni d’extensions de fichier, et ne fais pas de liste de sources.' : '',
