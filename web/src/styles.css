@@ -229,17 +229,6 @@ fieldset { margin: 0; min-width: 0; }
   display: flex; align-items: center; gap: 6px; margin: 14px 0 4px; padding: 0 10px; color: var(--faint);
   font-size: 11.5px; font-weight: 600; letter-spacing: .02em; text-transform: none;
 }
-.sb-fold {
-  width: 100%; min-height: 26px; height: 26px; margin: 4px 0 2px; justify-content: space-between; border: 0; background: transparent; border-radius: 8px;
-}
-.sb-fold:hover:not(:disabled) { background: var(--hover); color: var(--muted); border: 0; }
-.sb-fold svg { transition: transform var(--t-slow) var(--ease-out); }
-.sb-fold[aria-expanded=false] svg { transform: rotate(-90deg); }
-.page-links { display: flex; flex-direction: column; }
-.page-links-list { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--t-slow) var(--ease-drawer), opacity var(--t) ease; }
-.page-links-list > div { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 1px; }
-.page-links.folded .page-links-list { grid-template-rows: 0fr; opacity: 0; }
-.sidebar.collapsed .page-links { border-top: 1px solid var(--line); padding-top: 8px; }
 
 .sb-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; margin: 4px -6px 0; padding: 0 6px 12px; mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%); }
 .sb-spacer { flex: 1; }

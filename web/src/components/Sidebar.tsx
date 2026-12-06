@@ -7,7 +7,7 @@ import { useTheme, type Theme } from '../hooks/useTheme.ts';
 import { Dialog } from './Dialog.tsx';
 import { Menu } from './Menu.tsx';
 import {
-  IconArchive, IconBrain, IconChart, IconCheck, IconCheckSquare, IconChevronDown, IconClock, IconEdit, IconFolder, IconList,
+  IconArchive, IconBrain, IconChart, IconCheck, IconCheckSquare, IconClock, IconEdit, IconFolder, IconList,
   IconMonitor, IconMoon, IconMore, IconNewChat, IconPin, IconSearch, IconSettings, IconSidebar, IconSpark, IconSun, IconTarget,
   IconSend, IconTool, IconTrash, IconUnarchive, IconUsers, Logo,
 } from './Icons.tsx';
@@ -36,7 +36,6 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
   const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
   const [renameText, setRenameText] = useState('');
   const [collapsed, setCollapsed] = useState(false);
-  const [workspaceOpen, setWorkspaceOpen] = useState(true);
   const [theme, setTheme] = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -137,35 +136,16 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
         <button className="sb-item" onClick={openSearch} aria-haspopup="dialog" title={collapsed ? 'Rechercher' : undefined}>
           <span className="sb-icon"><IconSearch /></span>{!collapsed && <><span>Rechercher</span><kbd className="sb-kbd">{isMac ? '⌘' : 'Ctrl'} K</kbd></>}
         </button>
-        <button className="sb-item goal-btn" onClick={() => { setGoalText(''); setGoalOpen(true); }} aria-haspopup="dialog" title={collapsed ? 'Objectif autonome' : undefined}>
-          <span className="sb-icon"><IconTarget /></span>{!collapsed && <span>Objectif autonome</span>}
-        </button>
       </div>
-
-      <nav className={'page-links' + (workspaceOpen || collapsed ? '' : ' folded')} aria-label="Pages">
-        {!collapsed && (
-          <button type="button" className="sb-label sb-fold" aria-expanded={workspaceOpen} onClick={() => setWorkspaceOpen(!workspaceOpen)}>
-            Espace de travail <IconChevronDown size={14} />
-          </button>
-        )}
-        <div className="page-links-list">
-          <div>
-            {LINKS.map(([p, label, icon]) => (
-              <button key={p} className={'sb-item' + (p === page ? ' active' : '')} aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}
-                title={collapsed ? label : undefined} tabIndex={!workspaceOpen && !collapsed ? -1 : undefined}>
-                <span className="sb-icon nav-glyph" aria-hidden="true">{icon}</span>{!collapsed && <span>{label}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
-      </nav>
 
       {!collapsed && (
         <div className="sb-scroll">
           <nav className="conv-list" id="conversation-list" aria-label={archives ? 'Conversations archivées' : 'Conversations'} aria-busy={archivesLoading}>
             {archivesLoading && <p className="search-empty" role="status"><span className="spinner" aria-hidden /> Chargement des archives…</p>}
             {archivesError && <p className="search-empty" role="alert">Impossible de charger les archives. Réessayez.</p>}
+            {archives && <button className="sb-item" onClick={() => setArchives(null)}><span className="sb-icon"><IconList /></span><span>Retour aux conversations</span></button>}
             {archives && !archivesLoading && !archivesError && <p className="sb-label">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
+            {!archives && convs.length === 0 && <p className="search-empty">Aucune conversation pour l’instant.</p>}
             {pinned.length > 0 && <><p className="sb-label"><IconPin size={12} /> Épinglées</p>{pinned.map(convRow)}</>}
             {!archives && recent.length > 0 && <p className="sb-label">Récentes</p>}
             {recent.map((c, i) => convRow(c, i + pinned.length))}
@@ -185,11 +165,14 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
       {collapsed && <div className="sb-spacer" />}
 
       <div className="sb-foot">
-        {!collapsed && (
-          <button className="sb-item archives-toggle" aria-pressed={!!archives} aria-expanded={!!archives} aria-controls="conversation-list" onClick={() => (archives ? setArchives(null) : void loadArchives())}>
-            <span className="sb-icon">{archives ? <IconList /> : <IconArchive />}</span><span>{archives ? 'Conversations' : 'Archives'}</span>
-          </button>
-        )}
+        <Menu label="Espace de travail" placement="top-start" triggerClassName={'sb-item' + (page !== 'chat' ? ' active' : '')}
+          trigger={<><span className="sb-icon"><IconMore /></span>{!collapsed && <span>{page !== 'chat' ? LINKS.find(([p]) => p === page)?.[1] : 'Espace de travail'}</span>}</>}
+          items={[
+            ...LINKS.map(([p, label, icon]) => ({ label, icon: p === page ? <IconCheck size={16} /> : icon, onSelect: () => onPage(p) })),
+            'separator',
+            { label: 'Objectif autonome', icon: <IconTarget size={16} />, onSelect: () => { setGoalText(''); setGoalOpen(true); } },
+            { label: archives ? 'Conversations' : 'Archives', icon: archives ? <IconList size={16} /> : <IconArchive size={16} />, onSelect: () => (archives ? setArchives(null) : void loadArchives()) },
+          ]} />
         <Menu label={`Thème : ${THEME_LABEL[theme]}. Changer le thème`} placement="top-start" className="theme-menu"
           triggerClassName={'sb-item theme-btn'}
           trigger={<><span className="sb-icon">{theme === 'light' ? <IconSun /> : theme === 'dark' ? <IconMoon /> : <IconMonitor />}</span>{!collapsed && <span>Thème : {THEME_LABEL[theme]}</span>}</>}
