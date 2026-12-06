@@ -45,7 +45,8 @@ test('parses standard metadata, Claude extensions, nested maps, lists and body',
     'disable-model-invocation': false, 'user-invocable': true,
   });
   expect(parsed.body).toContain('# Revue de code');
-  expect(parseSkillFrontmatter('---\\nname: test\\ndescription: "Une \\\\"citation\\\\" et\\\\nune ligne"\\n---\\nCorps').metadata.description).toBe('Une "citation" et\\nune ligne');
+  const quoted = 'Une "citation" et\\nune ligne';
+  expect(parseSkillFrontmatter(`---\nname: test\ndescription: ${JSON.stringify(quoted)}\n---\nCorps`).metadata.description).toBe(quoted);
 });
 
 test('validates names, directory match and description', () => {
