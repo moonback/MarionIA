@@ -1,4 +1,4 @@
-# 20 exemples de tâches à demander à Marion
+# 23 exemples de tâches à demander à Marion
 
 Copie une phrase dans la conversation, puis adapte-la. Chaque exemple indique ce que Marion fait et les outils qu'elle utilise. Les actions marquées 🔒 attendent ton accord (boutons **Approuver / Refuser**).
 
@@ -73,6 +73,17 @@ Copie une phrase dans la conversation, puis adapte-la. Chaque exemple indique ce
 
 20. **« Quand tu as fini la comparaison, envoie-moi le résumé sur Telegram. »**
     Elle t'envoie le message (`telegram_send`), ou une notification dans l'application (`notify`) si Telegram n'est pas configuré.
+
+## Navigateur intégré
+
+21. **« Fais une recherche approfondie sur les dernières évolutions de TypeScript : compare plusieurs sources et résume les changements importants. »**
+    Elle lance plusieurs recherches complémentaires (outil `web_research`), déduplique les résultats, consulte les pages retenues (`fetch_url`) et prépare une synthèse avec les sources et leurs dates de consultation.
+
+22. **« Ouvre https://example.com dans ton navigateur et examine la page. »**
+    Elle ouvre un onglet dans le navigateur intégré (`browser_open`), puis peut lire son contenu (`browser_get_page`) et ses liens. Le résultat affiche le bouton **Ouvrir dans le navigateur** pour reprendre cet onglet depuis la conversation.
+
+23. **« Ouvre cette page dans le navigateur pour que je puisse la consulter pendant que nous continuons à discuter. »**
+    Le bouton **Ouvrir dans le navigateur** affiche l’onglet dans un panneau latéral à droite du chat. La conversation reste ouverte et utilisable ; le panneau peut être fermé avec le bouton ×. Les interactions qui modifient une page (clic ou saisie) restent soumises aux confirmations prévues.
 
 ---
 
