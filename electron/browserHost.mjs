@@ -8,6 +8,7 @@ export class ElectronBrowserHost {
     this.mounted = new Set();
     this.configuredSessions = new WeakSet();
     this.activeTabId = null;
+    this.onTabUpdated = () => {};
     this.bounds = null;
     this.disposed = false;
   }
@@ -38,6 +39,18 @@ export class ElectronBrowserHost {
     });
     const wc = view.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+    wc.on('did-start-navigation', (_event, url, _isInPlace, isMainFrame) => {
+      if (isMainFrame) this.onTabUpdated(tabId, { url, status: 'loading' });
+    });
+    wc.on('did-navigate', (_event, url) => this.onTabUpdated(tabId, { url, status: 'ready', title: wc.getTitle() }));
+    wc.on('did-navigate-in-page', (_event, url, isMainFrame) => {
+      if (isMainFrame) this.onTabUpdated(tabId, { url });
+    });
+    wc.on('page-title-updated', (_event, title) => this.onTabUpdated(tabId, { title }));
+    wc.on('did-finish-load', () => this.onTabUpdated(tabId, { url: wc.getURL(), title: wc.getTitle(), status: 'ready' }));
+    wc.on('did-fail-load', (_event, code, description, url, isMainFrame) => {
+      if (isMainFrame && code !== -3) this.onTabUpdated(tabId, { url, status: 'error', error: description || `Navigation impossible (${code})` });
+    });
     const allowWebNavigation = (event, target) => {
       if (!/^https?:\\/\\//i.test(target) && target !== 'about:blank') event.preventDefault();
     };
@@ -50,6 +63,8 @@ export class ElectronBrowserHost {
     this.views.set(tabId, view);
     this.activate(tabId);
   }
+
+  setOnTabUpdated(listener) { this.onTabUpdated = listener; }
 
   getView(tabId) {
     const view = this.views.get(tabId);
