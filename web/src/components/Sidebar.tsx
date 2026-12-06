@@ -18,7 +18,8 @@ const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark:
 export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings' | 'projects';
 
 const LINKS: [Page, string, ReactNode][] = [
-  ['home', 'Accueil', <IconHome />],\n  ['projects', 'Projets', <IconFolder />],
+  ['home', 'Accueil', <IconHome />],
+  ['projects', 'Projets', <IconFolder />],
   ['browser', 'Navigateur', <IconMonitor />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['personas', 'Personas', <IconUsers />],
   ['files', 'Fichiers', <IconFolder />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],
