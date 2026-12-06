@@ -174,7 +174,8 @@ export async function readSkillResource(workspaceDir: string, name: string, rela
   catch { throw new Error('La ressource ne contient pas un texte UTF-8 valide.'); }
 }
 export async function listSkillFiles(workspaceDir: string, name: string, relative = ''): Promise<SkillFileEntry[]> {
-  const { root } = await getSkill(workspaceDir, name);
+  const { root, info } = await getSkill(workspaceDir, name);
+  if (!info.enabled) throw new Error('Ce skill est désactivé.');
   const real = await resolveNoSymlinks(root, resourceSegments(relative, true));
   const stat = await fs.stat(real);
   if (!stat.isDirectory()) throw new Error('Le chemin demandé n’est pas un dossier.');
