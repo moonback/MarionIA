@@ -39,9 +39,9 @@ Playwright pourra rester utilisé pour les tests E2E et les tests d'acceptation 
 
 ## Prototype runtime à exécuter avant de déclarer Phase 0 terminée
 
-Ce document est un audit documentaire du dépôt et des API publiques. Aucun binaire Electron n'a été exécuté dans cet environnement. Les points suivants restent donc **non validés** et bloquent la clôture de Phase 0 :
+Ce document est un audit documentaire du dépôt et des API publiques. Le harness de test a été ajouté au dépôt, mais aucun binaire Electron n'a été exécuté dans cet environnement. Les points suivants restent donc **non validés** et bloquent la clôture de Phase 0 :
 
-- [ ] Créer une `WebContentsView` dans une fenêtre Marion de test.
+- [x] Ajouter un harness isolé créant deux `WebContentsView` dans une fenêtre Electron de test (`electron/spikes/browser-cdp/`).\n- [ ] Exécuter le harness et valider le comportement runtime (voir [runbook](./2026-12-06-browser-electron-spike-runbook.md)).
 - [ ] Charger une page HTTPS de test dans cette vue.
 - [ ] Attacher `view.webContents.debugger` (version CDP compatible) et envoyer `Runtime.evaluate`.
 - [ ] Lire un titre/URL/texte DOM et vérifier qu'ils correspondent à la page réellement visible.
