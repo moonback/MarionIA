@@ -90,7 +90,7 @@ export function openedBrowserTab(run: ToolRun): { id: string; url: string; title
   } catch { return null; }
 }
 
-export function ToolCard({ run, onDecide, onOpenBrowser }: { run: ToolRun; onDecide?(approved: boolean): Promise<unknown>; onOpenBrowser?(tabId: string): void }) {
+export function ToolCard({ run, onDecide, onOpenBrowser }: { run: ToolRun; onDecide?(approved: boolean): Promise<unknown>; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState('');
   const waiting = run.awaiting && run.status === 'running';
