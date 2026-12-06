@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
+import { readSkillZip } from '../skill-archive.ts';
+
 import { deleteSkillResource, getSkill, listSkillFiles, listSkills, parseSkillFrontmatter, readSkillResource, setSkillEnabled, skillsRoot, validateSkill, writeSkillResource } from '../skills.ts';
 
 export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void {
@@ -215,6 +217,41 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
       }
       const installed = await getSkill(workspaceDir, metadata.name);
       return reply.code(201).send({ skill: installed.info, files: downloaded.length, source: `https://github.com/${owner}/${repository}/tree/${ref}/${folder}` });
+    } catch (error) {
+      return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  app.post('/api/skills/import-zip', async (req, reply) => {
+    if (!Buffer.isBuffer(req.body)) return reply.code(400).send({ error: 'Envoie un fichier ZIP avec le type application/zip.' });
+    try {
+      const files = readSkillZip(req.body);
+      const manifest = files.find((file) => file.path === 'SKILL.md')!;
+      const metadata = parseSkillFrontmatter(manifest.content.toString('utf8')).metadata;
+      if (typeof metadata.name !== 'string') throw new Error('Le champ name du SKILL.md est obligatoire.');
+      const errors = validateSkill(metadata, metadata.name);
+      if (errors.length) throw new Error(errors.join(' '));
+      const root = await skillsRoot(workspaceDir);
+      const destination = path.join(root, metadata.name);
+      if (await fs.lstat(destination).catch(() => null))
+        return reply.code(409).send({ error: `Le Skill « ${metadata.name} » existe déjà.` });
+      const staging = path.join(root, `.zip-import-${crypto.randomUUID()}`);
+      try {
+        await fs.mkdir(staging, { recursive: false });
+        for (const file of files) {
+          const target = path.resolve(staging, file.path);
+          const relative = path.relative(staging, target);
+          if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Chemin de fichier ZIP invalide.');
+          await fs.mkdir(path.dirname(target), { recursive: true });
+          await fs.writeFile(target, file.content, { flag: 'wx', mode: 0o600 });
+        }
+        await fs.rename(staging, destination);
+      } catch (error) {
+        await fs.rm(staging, { recursive: true, force: true });
+        throw error;
+      }
+      const installed = await getSkill(workspaceDir, metadata.name);
+      return reply.code(201).send({ skill: installed.info, files: files.length, source: 'zip' });
     } catch (error) {
       return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
     }
