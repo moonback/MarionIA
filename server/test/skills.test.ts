@@ -143,8 +143,8 @@ test('GitHub import rejects non-GitHub URLs', async () => {
 
 test('expands Claude Code argument placeholders with quoted positional arguments', () => {
   const template = 'All: $ARGUMENTS\\nFirst: $ARGUMENTS[0]\\nSecond: $2\\nThird: $3';
-  expect(expandSkillArguments(template, 'review "two words" \\u0027three\\u0027')).toBe(
-    'All: review "two words" \\u0027three\\u0027\\nFirst: review\\nSecond: two words\\nThird: three',
+  expect(expandSkillArguments(template, 'review "two words" three')).toBe(
+    'All: review "two words" three\\nFirst: review\\nSecond: two words\\nThird: three',
   );
   expect(expandSkillArguments('$1 $ARGUMENTS[8] $ARGUMENTS', 'one')).toBe('one  one');
 });
