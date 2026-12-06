@@ -3,7 +3,7 @@
 - **Projet :** MarionIA
 - **Branche :** `feature/browser-web-intelligence`
 - **Base :** `main` au commit `daed7897ff915746223d6fb5835debf9f54debd3`
-- **Statut :** Phase 1 en cours ; Browser core initial ajouté sur la branche de travail
+- **Statut :** Phase 1 validée (49 fichiers, 290 tests backend réussis sur Windows) ; Phase 2 en cours
 - **Objectif :** fournir à Marion un navigateur intégré au desktop, contrôlable par l'agent, et un workflow de recherche Web sourcé.
 
 ## 1. Résumé exécutif
@@ -297,10 +297,10 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 - [x] Ajouter tests unitaires des transitions d'état (`server/test/browser.test.ts`).
 - [x] Ajouter le hook d'arrêt Fastify pour BrowserManager lorsqu'il est injecté.
 - [ ] Relier l'implémentation BrowserHost au WebContents Electron (intégration Phase 2).
-- [ ] Exécuter les tests backend et corriger les éventuels écarts.
+- [x] Exécuter les tests backend et corriger les éventuels écarts (49 fichiers, 290 tests réussis ; tests navigateur 13/13).
 **Acceptation :** tests démontrent sessions isolées, onglets indépendants, navigation annulable et nettoyage des ressources.
 
-**Note d'avancement :** le cœur métier et ses tests sont écrits, mais les tests n'ont pas encore été exécutés dans cet environnement. Le BrowserHost concret sera fourni lors de l'intégration Electron. La validation URL est une prévalidation applicative ; les contrôles de navigation/redirection au niveau Electron restent obligatoires pour prévenir DNS rebinding et SSRF.
+**Note d'avancement :** phase 1 validée par l'utilisateur sur Windows le 6 décembre 2026 : `vitest run test/browser.test.ts` (13/13) puis suite backend complète (49 fichiers, 290/290). Le BrowserHost concret sera fourni lors de l'intégration Electron. La validation URL du backend est une prévalidation applicative ; les contrôles de navigation/redirection au niveau Electron restent obligatoires pour prévenir DNS rebinding et SSRF.
 
 ### Phase 2 — Intégration Electron/UI (2 à 3 jours)
 - [ ] Ajouter la vue navigateur native.
