@@ -32,8 +32,8 @@ test('links tasks and documents, then preserves tasks and conversations when a p
  expect((await app.inject({method:'POST',url:`/api/projects/${p.id}/documents`,payload:{path:'spec.md'}})).statusCode).toBe(200);
  const c=(await app.inject({method:'POST',url:'/api/conversations',payload:{projectId:p.id}})).json();
  expect((await app.inject({method:'DELETE',url:`/api/projects/${p.id}`})).statusCode).toBe(200);
- expect((await app.inject(`/api/conversations/${c.id}`)).json().conversation.projectId).toBeNull();
- expect((await app.inject('/api/tasks?includeDone=1')).json()[0].projectId).toBeNull();
+ expect((db.prepare('SELECT project_id FROM conversations WHERE id=?').get(c.id) as {project_id:string|null}).project_id).toBeNull();
+ expect((db.prepare('SELECT project_id FROM tasks WHERE id=?').get(task.id) as {project_id:string|null}).project_id).toBeNull();
  expect((await app.inject(`/api/projects/${p.id}`)).statusCode).toBe(404);
 });
 test('rejects unindexed documents and does not expose global task rows to project task listing',async()=>{
@@ -44,5 +44,6 @@ test('rejects unindexed documents and does not expose global task rows to projec
  const b=db.prepare('INSERT INTO tasks(title,created_at,project_id) VALUES(?,?,?)').run('local',new Date().toISOString(),p.id);
  const {listTasks}=await import('../src/tools/tasks.ts');
  expect(listTasks(db,{includeDone:true,projectId:p.id}).map(t=>t.title)).toEqual(['local']);
+ expect(listTasks(db,{includeDone:true,projectId:null}).map(t=>t.title)).toEqual(['global']);
  expect(c.projectId).toBe(p.id);expect(Number(a.lastInsertRowid)).not.toBe(Number(b.lastInsertRowid));
 });
