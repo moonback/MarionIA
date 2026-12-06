@@ -13,6 +13,14 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
 
   app.get('/api/jobs', async () => listJobs(db));
 
+  // Clear completed run conversations without touching scheduled jobs or active executions.
+  app.delete('/api/jobs/runs', async () => {
+    const result = db.prepare(`DELETE FROM conversations
+      WHERE kind = 'job' AND job_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM jobs WHERE jobs.id = conversations.job_id AND jobs.running = 1)`).run();
+    return { deleted: Number(result.changes) };
+  });
+
   app.post('/api/jobs', async (req, reply) => {
     const { name, prompt, schedule, enabled } = (req.body ?? {}) as Record<string, unknown>;
     const s = parseSchedule(schedule);

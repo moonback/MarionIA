@@ -209,7 +209,7 @@ export function App() {
           : page === 'files' ? <FilesPage />
           : page === 'tools' ? <ToolsPage onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'tasks' ? <TasksPage />
-          : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
+          : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onHistoryCleared={refreshJobs} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'activity' ? <ActivityLog onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'usage' ? <UsagePage />
           : page === 'settings' ? <SettingsPage onConversationsCleared={() => { setConvs([]); setActiveId(null);

@@ -774,6 +774,7 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 13.5px;
 }
 .task-toolbar strong { color: var(--text); font-size: 20px; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .memory-search { max-width: 420px; padding-left: 38px !important; background-color: var(--panel) !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); background-repeat: no-repeat !important; background-position: 12px center !important; }
 .task-show-done { display: inline-flex; align-items: center; gap: 8px; width: fit-content; cursor: pointer; }
 .routines { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
