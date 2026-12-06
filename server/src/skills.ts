@@ -85,7 +85,9 @@ export async function getSkill(workspaceDir: string, name: string): Promise<{ in
   const realDir = await fs.realpath(dir);
   if (!inside(root, realDir) || !(await fs.stat(realDir)).isDirectory()) throw new Error('Skill introuvable.');
   const file = path.join(realDir, 'SKILL.md');
-  const stat = await fs.stat(file);
+  const realFile = await fs.realpath(file);
+  if (!inside(root, realFile)) throw new Error('SKILL.md sort du dossier du skill.');
+  const stat = await fs.stat(realFile);
   if (!stat.isFile() || stat.size > MAX_SKILL_FILE) throw new Error('SKILL.md absent ou supérieur à 200 Ko.');
   const parsed = parseSkillFrontmatter(await fs.readFile(realFile, 'utf8'));
   const errors = validateSkill(parsed.metadata, name);
@@ -114,5 +116,5 @@ export async function readSkillResource(workspaceDir: string, name: string, rela
 }
 export async function setSkillEnabled(workspaceDir: string, name: string, enabled: boolean): Promise<void> {
   const { root } = await getSkill(workspaceDir, name), marker = path.join(root, '.disabled');
-  if (enabled) await fs.rm(marker, { force: true }); else await fs.writeFile(marker, 'disabled\n', { flag: 'w' });
-}
+  if (enabled) await fs.rm(marker, { force: true });
+  else { try { await fs.writeFile(marker, 'disabled\\n', { flag: 'wx' }); } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; } }
