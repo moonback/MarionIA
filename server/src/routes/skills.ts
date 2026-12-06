@@ -26,7 +26,7 @@ export function register(app: FastifyInstance, { workspaceDir }: AppDeps): void 
       const root = await skillsRoot(workspaceDir), file = path.join(root, name, 'SKILL.md');
       const stat = await fs.stat(file);
       if (!stat.isFile() || stat.size > 200 * 1024) throw new Error('SKILL.md absent ou supérieur à 200 Ko.');
-      const parsed = parseSkillFrontmatter(await fs.readFile(file, 'utf8'));
+      const parsed = parseSkillFrontmatter(await fs.readFile(realFile, 'utf8'));
       const errors = validateSkill(parsed.metadata, name);
       return { valid: errors.length === 0, errors, metadata: parsed.metadata };
     } catch (e) { return reply.code(400).send({ valid: false, errors: [e instanceof Error ? e.message : String(e)] }); }
