@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { BrowserHost, BrowserManagerOptions, BrowserSession, BrowserState, BrowserTab, BrowserNavigationResult, BrowserHostTabUpdate } from './types.ts';
+import type { BrowserHost, BrowserManagerOptions, BrowserSession, BrowserState, BrowserTab, BrowserNavigationResult, BrowserHostTabUpdate, BrowserSnapshot, BrowserAction, BrowserActionResult } from './types.ts';
 import { validateBrowserUrl } from './browserPolicy.ts';
 
 const DEFAULT_MAX_TABS = 8;
@@ -89,6 +89,35 @@ export class BrowserManager {
       tab.updatedAt = this.now().toISOString();
       return;
     }
+  }
+
+  ensureSession(): BrowserSession {
+    this.assertRunning();
+    if (this.activeSessionId && this.sessions.has(this.activeSessionId)) return this.sessions.get(this.activeSessionId)!;
+    return this.createSession();
+  }
+
+  findTab(tabId: string): BrowserTab | null {
+    for (const session of this.sessions.values()) {
+      const tab = session.tabs.find((item) => item.id === tabId);
+      if (tab) return { ...tab };
+    }
+    return null;
+  }
+
+  async snapshot(tabId: string): Promise<BrowserSnapshot> {
+    this.assertRunning();
+    if (!this.findTab(tabId)) throw new Error('Onglet navigateur inconnu.');
+    if (!this.host.snapshot) throw new Error('Les snapshots ne sont pas pris en charge par cet hôte navigateur.');
+    const data = await this.host.snapshot(tabId);
+    return { ...data, tabId, capturedAt: this.now().toISOString() };
+  }
+
+  async action(tabId: string, action: BrowserAction): Promise<BrowserActionResult> {
+    this.assertRunning();
+    if (!this.findTab(tabId)) throw new Error('Onglet navigateur inconnu.');
+    if (!this.host.action) throw new Error('Les actions DOM ne sont pas prises en charge par cet hôte navigateur.');
+    return this.host.action(tabId, action);
   }
 
   createSession(): BrowserSession {
