@@ -141,11 +141,11 @@ export class ElectronBrowserHost {
     this.documentVersions.set(tabId, version);
     const expression = "(() => {"
       + "const limit = (s,n=240) => String(s||'').replace(/\\s+/g,' ').trim().slice(0,n);"
-      + "const idFor = el => { const id='m'+" + version + "+'-'+Math.random().toString(36).slice(2,9); el.setAttribute('data-marion-agent-id',id); return id; }; "
+      + "const idFor = el => { const prior=el.getAttribute('data-marion-agent-id'); if(prior) return prior; const id='m'+" + version + "+'-'+Math.random().toString(36).slice(2,9); el.setAttribute('data-marion-agent-id',id); return id; }; "
       + "const sensitive = el => /password|one-time-code|cc-|card|cvv|cvc|token|secret|auth/i.test([el.type,el.name,el.autocomplete,el.getAttribute('aria-label'),el.placeholder].filter(Boolean).join(' '));"
       + "const text=limit(document.body?.innerText||'',12000);"
       + "const headings=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0,40).map(el=>({level:Number(el.tagName.slice(1)),text:limit(el.innerText)})).filter(x=>x.text);"
-      + "const links=[...document.querySelectorAll('a[href]')].slice(0,60).map(el=>({elementId:idFor(el),text:limit(el.innerText||el.getAttribute('aria-label')||el.title),url:el.href})).filter(x=>x.text&&/^https?:/i.test(x.url));"
+      + "const links=[...document.querySelectorAll('a[href]')].slice(0,60).map(el=>({elementId:idFor(el),text:limit(el.innerText||el.getAttribute('aria-label')||el.title),url:el.href})).filter(x=>x.text&&x.url.length<=2048&&/^https?:/i.test(x.url));"
       + "const controls=[...document.querySelectorAll('button,input,textarea,select,[role=button],[role=link],[role=checkbox],[role=radio],[contenteditable=true]')].filter(el=>!sensitive(el)).slice(0,80).map(el=>{const type=el.getAttribute('type')||undefined;const name=limit(el.innerText||el.getAttribute('aria-label')||el.labels?.[0]?.innerText||el.placeholder||el.title);return {elementId:idFor(el),role:el.getAttribute('role')||el.tagName.toLowerCase(),name,...(type?{type}:{}),enabled:!el.disabled&&el.getAttribute('aria-disabled')!=='true'};}).filter(x=>x.name||x.role==='input'||x.role==='textarea');"
       + "return {url:location.href,title:document.title,text,headings,links,interactiveElements:controls};"
       + "})()";
