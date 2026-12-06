@@ -44,6 +44,12 @@ export class BrowserManager {
     return tab;
   }
 
+  private activateTab(tab: BrowserTab): void {
+    this.activeSessionId = tab.sessionId;
+    this.activeTabId = tab.id;
+    this.host.switchTab?.(tab.id);
+  }
+
   private async runNavigation(tab: BrowserTab, action: (signal: AbortSignal) => Promise<BrowserNavigationResult>): Promise<BrowserTab> {
     this.controllers.get(tab.id)?.abort(new Error('Navigation remplacée.'));
     const controller = new AbortController();
@@ -115,7 +121,9 @@ export class BrowserManager {
 
   async action(tabId: string, action: BrowserAction): Promise<BrowserActionResult> {
     this.assertRunning();
-    if (!this.findTab(tabId)) throw new Error('Onglet navigateur inconnu.');
+    const tab = this.findTab(tabId);
+    if (!tab) throw new Error('Onglet navigateur inconnu.');
+    this.activateTab(tab);
     if (!this.host.action) throw new Error('Les actions DOM ne sont pas prises en charge par cet hôte navigateur.');
     return this.host.action(tabId, action);
   }
@@ -166,27 +174,28 @@ export class BrowserManager {
   async back(sessionId: string, tabId: string): Promise<BrowserTab> {
     this.assertRunning();
     const tab = this.tab(sessionId, tabId);
+    this.activateTab(tab);
     return this.runNavigation(tab, (signal) => this.host.back(tabId, signal));
   }
 
   async forward(sessionId: string, tabId: string): Promise<BrowserTab> {
     this.assertRunning();
     const tab = this.tab(sessionId, tabId);
+    this.activateTab(tab);
     return this.runNavigation(tab, (signal) => this.host.forward(tabId, signal));
   }
 
   async reload(sessionId: string, tabId: string): Promise<BrowserTab> {
     this.assertRunning();
     const tab = this.tab(sessionId, tabId);
+    this.activateTab(tab);
     return this.runNavigation(tab, (signal) => this.host.reload(tabId, signal));
   }
 
   switchTab(sessionId: string, tabId: string): BrowserTab {
     this.assertRunning();
     const tab = this.tab(sessionId, tabId);
-    this.activeSessionId = sessionId;
-    this.activeTabId = tabId;
-    this.host.switchTab?.(tabId);
+    this.activateTab(tab);
     return { ...tab };
   }
 
