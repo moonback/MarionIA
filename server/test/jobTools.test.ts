@@ -38,7 +38,7 @@ test('saved settings that confirm schedule_job get update_job too (migration)', 
   const raw = new DatabaseSync(':memory:');
   raw.exec("CREATE TABLE settings (key TEXT PRIMARY KEY, value_json TEXT)");
   raw.prepare('INSERT INTO settings VALUES (?, ?)').run('confirmTools', JSON.stringify(['file_write', 'schedule_job']));
-  const migration = MIGRATIONS.at(-1)!;
+  const migration = MIGRATIONS.find((m) => m.includes("'update_job'"))!; // the settings migration, no longer the last one
   raw.exec(migration);
   raw.exec(migration); // running twice adds nothing
   expect(JSON.parse((raw.prepare("SELECT value_json FROM settings WHERE key = 'confirmTools'").get() as { value_json: string }).value_json))

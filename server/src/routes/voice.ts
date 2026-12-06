@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { getConversation, getMessages, addMessage } from '../conversations.ts';
 import { getSettings } from '../db.ts';
+import { logActivity } from '../activity.ts';
 import { memoryContext } from '../tools/memory.ts';
 import { buildToolUsageInstructions } from '../toolInstructions.ts';
 import { buildToolset } from '../tools/index.ts';
@@ -214,6 +215,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     addMessage(db, { conversationId: conversation.id, role: 'assistant', content: '', toolCalls: [call] });
     let result: string;
     let isError = false;
+    const started = Date.now();
     try {
       const value = await tool.run(args, {
         db, client, mode: 'interactive', conversationId: conversation.id, bus, workspaceDir, now, ...(browser ? { browser } : {}),
@@ -225,6 +227,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     }
     result = result.slice(0, 20_000);
     addMessage(db, { conversationId: conversation.id, role: 'tool', content: result, toolCallId: call.id });
+    logActivity(db, { conversationId: conversation.id, kind: 'tool', name: tool.name, status: isError ? 'error' : 'ok', durationMs: Date.now() - started,
+      input: args, output: result, source: 'voix' });
     return { result, isError };
   });
 }

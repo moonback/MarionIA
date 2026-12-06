@@ -15,14 +15,14 @@ import {
 
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
 
-export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'usage' | 'settings';
+export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings';
 
 const LINKS: [Page, string, ReactNode][] = [
   ['home', 'Accueil', <IconHome />],
   ['browser', 'Navigateur', <IconMonitor />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['personas', 'Personas', <IconUsers />],
   ['files', 'Fichiers', <IconFolder />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],
-  ['jobs', 'Planifiées', <IconClock />], ['usage', 'Consommation', <IconChart />], ['settings', 'Réglages', <IconSettings />],
+  ['jobs', 'Planifiées', <IconClock />], ['activity', 'Activité', <IconList />], ['usage', 'Consommation', <IconChart />], ['settings', 'Réglages', <IconSettings />],
 ];
 
 type Props = {

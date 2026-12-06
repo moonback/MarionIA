@@ -13,6 +13,7 @@ import { ToolsPage } from './pages/Tools.tsx';
 import { TasksPage } from './pages/Tasks.tsx';
 import { JobsPage } from './pages/Jobs.tsx';
 import { UsagePage } from './pages/Usage.tsx';
+import { ActivityLog } from './components/ActivityLog.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
 import { HomePage } from './pages/Home.tsx';
@@ -196,6 +197,7 @@ export function App() {
           : page === 'tools' ? <ToolsPage onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'tasks' ? <TasksPage />
           : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
+          : page === 'activity' ? <ActivityLog onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'usage' ? <UsagePage />
           : page === 'settings' ? <SettingsPage onConversationsCleared={() => { setConvs([]); setActiveId(null);
               api.createConversation().then((c) => { setConvs([c]); setActiveId(c.id); }).catch((e: Error) => setError(e.message)); }} />
@@ -208,5 +210,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  home: 'Accueil', chat: 'Conversation', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
 };

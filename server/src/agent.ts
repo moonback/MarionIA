@@ -4,6 +4,7 @@ import { checkBudgetAlerts } from './budget.ts';
 import { addMessage, getMessages } from './conversations.ts';
 import type { AgentEvent, LlmClient, Settings, StoredMessage, ToolCtx, Usage, ToolDef } from './types.ts';
 import { buildToolUsageInstructions } from './toolInstructions.ts';
+import { logActivity } from './activity.ts';
 
 export const MAX_STEPS = 12;
 const HISTORY_LIMIT = 40;
@@ -100,6 +101,7 @@ export async function runAgent(o: {
         onEvent({ type: 'approval', id: call.id, name });
         refused = !(await o.approve({ id: call.id, name, args }));
       }
+      const started = Date.now();
       if (args === undefined) result = 'Erreur : arguments JSON invalides';
       else if (!tool) result = `Erreur : outil inconnu ${name}`;
       else if (refused) result = "Refusé par l'utilisatrice : l'action n'a pas été exécutée. Ne la relance pas sans son accord.";
@@ -112,6 +114,8 @@ export async function runAgent(o: {
       }
       result = result.slice(0, RESULT_LIMIT);
       addMessage(db, { conversationId, role: 'tool', content: result, toolCallId: call.id });
+      logActivity(db, { conversationId, kind: 'tool', name, status: refused ? 'refused' : isError ? 'error' : 'ok', durationMs: Date.now() - started,
+        input: args ?? call.function.arguments, output: result });
       onEvent({ type: 'tool_result', id: call.id, name, result, isError });
     }
   }

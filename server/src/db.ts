@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_SETTINGS, type Settings } from './types.ts';
+import { logActivity } from './activity.ts';
 
 // Append-only: later tasks add entries, never edit existing ones.
 export const MIGRATIONS: string[] = [
@@ -84,6 +85,10 @@ export const MIGRATIONS: string[] = [
     WHERE key = 'confirmTools'
       AND EXISTS (SELECT 1 FROM json_each(settings.value_json) WHERE value = 'schedule_job')
       AND NOT EXISTS (SELECT 1 FROM json_each(settings.value_json) WHERE value = 'update_job');`,
+  `CREATE TABLE activity (
+    id INTEGER PRIMARY KEY, created_at TEXT NOT NULL, source TEXT NOT NULL, kind TEXT NOT NULL,
+    conversation_id TEXT, name TEXT, status TEXT NOT NULL, duration_ms INTEGER, input_json TEXT, output_json TEXT);
+  CREATE INDEX activity_created ON activity(id);`,
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
@@ -132,6 +137,8 @@ export function recordUsage(
 ): void {
   db.prepare('INSERT INTO usage (conversation_id, model, prompt_tokens, completion_tokens, cost, created_at) VALUES (?,?,?,?,?,?)')
     .run(u.conversationId, u.model, u.promptTokens, u.completionTokens, u.cost, new Date().toISOString());
+  // Every model call, including background ones (memory, embeddings, web), appears in the activity journal.
+  logActivity(db, { conversationId: u.conversationId, kind: 'model', name: u.model, status: 'ok', output: { promptTokens: u.promptTokens, completionTokens: u.completionTokens, cost: u.cost } });
 }
 
 export function getCostSince(db: DatabaseSync, sinceIso: string): number {

@@ -15,6 +15,7 @@ import { register as settings } from './routes/settings.ts';
 import { register as tasks } from './routes/tasks.ts';
 import { register as jobs } from './routes/jobs.ts';
 import { register as usage } from './routes/usage.ts';
+import { register as activity } from './routes/activity.ts';
 import { register as dashboard } from './routes/dashboard.ts';
 import { register as backups } from './routes/backups.ts';
 import { register as prompts } from './routes/prompts.ts';
@@ -41,7 +42,7 @@ export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger
     if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
       return reply.code(403).send({ error: 'Forbidden' });
   });
-  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser]) register(app, deps);
+  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?');

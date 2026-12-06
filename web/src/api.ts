@@ -16,6 +16,7 @@ import type { ToolHistoryEntry, ToolOverview } from '../../server/src/routes/set
 import type { TelegramStatus } from '../../server/src/telegram/index.ts';
 import type { TelegramChat } from '../../server/src/types.ts';
 import type { Dashboard } from '../../server/src/routes/dashboard.ts';
+import type { ActivityRow } from '../../server/src/activity.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -84,6 +85,16 @@ export type UsageSummary = {
 export const estimateMessage = (conversationId: string, content: string, model: string, signal?: AbortSignal) =>
   fetch(`/api/conversations/${conversationId}/estimate`, { ...send('POST', { content, model }), signal }).then((r) => json<Estimate>(r));
 export const getUsage = (days = 30) => fetch(`/api/usage?days=${days}`).then((r) => json<UsageSummary>(r));
+
+/** Journal des actions de Marion, du plus récent au plus ancien. before = id de la plus ancienne entrée déjà lue. */
+export const listActivity = (o: { limit?: number; before?: number; source?: string; kind?: string } = {}) => {
+  const p = new URLSearchParams();
+  if (o.limit !== undefined) p.set('limit', String(o.limit));
+  if (o.before !== undefined) p.set('before', String(o.before));
+  if (o.source) p.set('source', o.source);
+  if (o.kind) p.set('kind', o.kind);
+  return fetch(`/api/activity?${p}`).then((r) => json<ActivityRow[]>(r));
+};
 export const listJobRuns = (id: number) => fetch(`/api/jobs/${id}/runs`).then((r) => json<Conversation[]>(r));
 export const decideTool = (conversationId: string, callId: string, approved: boolean) =>
   fetch(`/api/conversations/${conversationId}/approvals/${encodeURIComponent(callId)}`, send('POST', { approved })).then((r) => json<{ approved: boolean }>(r));
