@@ -4,7 +4,11 @@ MarionIA détecte les dossiers Agent Skills dans `workspace/skills/`.
 
 ## Installer un skill
 
-Copie le dossier complet du skill dans ce répertoire, en conservant sa structure :
+Trois méthodes sont disponibles :
+
+1. **Création manuelle dans MarionIA** : ouvre la page **Skills**, choisis **Créer un Skill manuellement**, puis renseigne le nom technique, la description et les instructions. MarionIA génère le `SKILL.md` et installe le dossier dans `workspace/skills/`.
+2. **Import GitHub** : colle l’URL d’un dossier `https://github.com/owner/repo/tree/branche/chemin/du-skill` dans le champ d’import. L’import vérifie le `SKILL.md`, limite la taille et le nombre de fichiers, et refuse les liens symboliques.
+3. **Installation locale** : copie le dossier complet du skill dans ce répertoire, en conservant sa structure :
 
 ```text
 workspace/
@@ -32,7 +36,7 @@ description: Analyse un dépôt et propose des améliorations de code.
 Lis les fichiers pertinents, identifie les problèmes et propose un plan de correction.
 ```
 
-Ouvre ensuite la page **Skills** de MarionIA pour actualiser le catalogue, consulter les instructions et activer/désactiver un skill. Tu peux aussi importer directement un dossier depuis GitHub en collant son URL `https://github.com/owner/repo/tree/branche/chemin/du-skill` dans le champ d'import. L'import vérifie le `SKILL.md`, limite la taille et le nombre de fichiers, et refuse les liens symboliques.
+Ouvre ensuite la page **Skills** de MarionIA pour actualiser le catalogue, consulter les instructions et activer/désactiver un skill.
 
 ## Fonctionnement
 
