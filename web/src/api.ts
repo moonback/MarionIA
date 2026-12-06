@@ -13,6 +13,7 @@ import type { FileProposal, WorkspaceEntry } from '../../server/src/routes/files
 import type { ToolHistoryEntry, ToolOverview } from '../../server/src/routes/settings.ts';
 import type { TelegramStatus } from '../../server/src/telegram/index.ts';
 import type { TelegramChat } from '../../server/src/types.ts';
+import type { Dashboard } from '../../server/src/routes/dashboard.ts';
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -82,6 +83,7 @@ export const listTools = () => fetch('/api/tools').then((r) => json<{ name: stri
 export const search = (q: string, signal?: AbortSignal) => fetch('/api/search?q=' + encodeURIComponent(q), { signal }).then((r) => json<SearchHit[]>(r));
 export const getKnowledge = () => fetch('/api/knowledge').then((r) => json<KnowledgeStatus>(r));
 export const listKnowledgeFiles = () => fetch('/api/knowledge/files').then((r) => json<string[]>(r));
+export const getDashboard = () => fetch('/api/dashboard').then((r) => json<Dashboard>(r));
 export const reindexKnowledge = () => fetch('/api/knowledge/reindex', send('POST')).then((r) => json<IndexResult & { status: KnowledgeStatus }>(r));
 export const addKnowledgeFile = (path: string, data: string) =>
   fetch('/api/knowledge/files', send('POST', { path, data })).then((r) => json<{ path: string; dir: string }>(r));

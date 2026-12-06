@@ -7,16 +7,17 @@ import { useTheme, type Theme } from '../hooks/useTheme.ts';
 import { Dialog } from './Dialog.tsx';
 import { Menu } from './Menu.tsx';
 import {
-  IconArchive, IconBrain, IconChart, IconCheck, IconCheckSquare, IconClock, IconEdit, IconFolder, IconList,
+  IconArchive, IconBrain, IconChart, IconCheck, IconHome, IconCheckSquare, IconClock, IconEdit, IconFolder, IconList,
   IconMonitor, IconMoon, IconMore, IconNewChat, IconPin, IconSearch, IconSettings, IconSidebar, IconSpark, IconSun, IconTarget,
   IconSend, IconTool, IconTrash, IconUnarchive, IconUsers, Logo,
 } from './Icons.tsx';
 
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
 
-export type Page = 'chat' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'usage' | 'settings';
+export type Page = 'home' | 'chat' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'usage' | 'settings';
 
 const LINKS: [Page, string, ReactNode][] = [
+  ['home', 'Accueil', <IconHome />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['personas', 'Personas', <IconUsers />],
   ['files', 'Fichiers', <IconFolder />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],
   ['jobs', 'Planifiées', <IconClock />], ['usage', 'Consommation', <IconChart />], ['settings', 'Réglages', <IconSettings />],

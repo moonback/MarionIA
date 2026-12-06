@@ -15,9 +15,10 @@ import { JobsPage } from './pages/Jobs.tsx';
 import { UsagePage } from './pages/Usage.tsx';
 import { SettingsPage } from './pages/Settings.tsx';
 import { IconBell, IconCheck, IconMenu, IconX } from './components/Icons.tsx';
+import { HomePage } from './pages/Home.tsx';
 
 export function App() {
-  const [page, setPage] = useState<Page>('chat');
+  const [page, setPage] = useState<Page>('home');
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [jobConvs, setJobConvs] = useState<Conversation[]>([]);
   const [jobsTick, setJobsTick] = useState(0);
@@ -173,7 +174,8 @@ export function App() {
             <h1>{PAGE_LABELS[page]}</h1>
           </div>
         )}
-        {page === 'chat'
+        {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} />
+          : page === 'chat'
           ? activeId && <ChatView key={activeId} id={activeId} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
               onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} />
           : page === 'memory' ? <MemoryPage />
@@ -195,5 +197,5 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', usage: 'Consommation', settings: 'Réglages',
 };

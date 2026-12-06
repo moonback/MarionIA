@@ -89,7 +89,7 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 | 39 | Palette de commandes | `Ctrl+K` pour tout faire au clavier : naviguer, créer, chercher, changer de modèle. | P1 | M |
 | 40 | Raccourcis clavier | Nouvelle conversation, conversation suivante / précédente, arrêter la génération… | P1 | S |
 | 41 | Couleur d'accent personnalisable | Choisir sa couleur d'accent et la densité de l'interface. | P2 | S |
-| 42 | Tableau de bord d'accueil | Page d'accueil : tâches du jour, prochaines exécutions, dépense du jour, suggestions. | P1 | M |
+| 42 | ✅ Tableau de bord d'accueil | Page d'accueil : tâches du jour, prochaines exécutions, dépense du jour, suggestions. | P1 | M |
 | 43 | Internationalisation | Interface en français et en anglais, langue détectée automatiquement. | P2 | M |
 | 44 | Accessibilité renforcée | Audit WCAG 2.2, navigation clavier complète, annonces lecteur d'écran du streaming. | P1 | M |
 
