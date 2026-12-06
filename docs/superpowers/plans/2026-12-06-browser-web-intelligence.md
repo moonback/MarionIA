@@ -303,15 +303,17 @@ Ne pas ajouter de worker ou de cache complexe avant d'avoir des mesures de réf�
 **Note d'avancement :** phase 1 validée par l'utilisateur sur Windows le 6 décembre 2026 : `vitest run test/browser.test.ts` (13/13) puis suite backend complète (49 fichiers, 290/290). Le BrowserHost concret sera fourni lors de l'intégration Electron. La validation URL du backend est une prévalidation applicative ; les contrôles de navigation/redirection au niveau Electron restent obligatoires pour prévenir DNS rebinding et SSRF.
 
 ### Phase 2 — Intégration Electron/UI (2 à 3 jours)
-- [ ] Ajouter la vue navigateur native.
-- [ ] Implémenter IPC allowlisté et validation de l'émetteur.
-- [ ] Ajouter Browser API Fastify.
-- [ ] Ajouter la page React, barre d'adresse et onglets.
-- [ ] Synchroniser sélection d'onglet, URL, titre et chargement.
-- [ ] Adapter le comportement des liens externes.
-- [ ] Ajouter le mode dégradé web/PWA.
+- [x] Ajouter la vue navigateur native (WebContentsView) et son BrowserHost Electron.
+- [x] Implémenter IPC allowlisté et validation de l'émetteur (main frame et origine locale).
+- [x] Ajouter Browser API Fastify (état, création, navigation, historique, sélection et fermeture d'onglets).
+- [x] Ajouter la page React, barre d'adresse et onglets.
+- [x] Synchroniser sélection d'onglet, URL, titre et chargement depuis les événements Electron.
+- [x] Adapter le comportement des liens externes et refuser les popups du contenu Web.
+- [ ] Ajouter le mode dégradé web/PWA complet (l'écran indique actuellement la limitation Desktop).
 - [ ] Vérifier l'interface avec les tailles de fenêtre et le clavier.
 **Acceptation :** l'utilisateur navigue dans Marion desktop, ouvre plusieurs onglets et retrouve l'état cohérent entre UI et Electron.
+
+**Note d'avancement :** le code d'intégration et les tests API avec BrowserHost simulé sont ajoutés sur la branche. Ils ne sont pas encore exécutés. La validation Phase 2 reste conditionnée au build TypeScript/React, à la suite backend, puis à un essai réel Windows : démarrage, affichage de la vue native dans la zone prévue, navigation, onglets, redirections bloquées, permissions refusées et fermeture propre. Le contrôle réseau Electron revalide chaque requête HTTP(S), mais le risque DNS rebinding doit encore être évalué en test runtime avant de considérer la protection SSRF comme complète.
 
 ### Phase 3 — Snapshots et outils agent (2 à 3 jours)
 - [ ] Construire extraction texte, titres, liens et contrôles accessibles.
