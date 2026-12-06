@@ -73,6 +73,23 @@ describe('BrowserManager', () => {
     await expect(manager.createSession()).toThrow('arrêté');
   });
 
+  it('aborts a navigation that exceeds its timeout', async () => {
+    class SlowHost extends FakeBrowserHost {
+      async navigate(_id: string, url: string, signal: AbortSignal): Promise<BrowserNavigationResult> {
+        return new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      }
+    }
+    const host = new SlowHost();
+    const manager = new BrowserManager(host, { navigationTimeoutMs: 100, createId: vi.fn().mockReturnValueOnce('session').mockReturnValueOnce('tab') });
+    const session = manager.createSession();
+    const tab = await manager.createTab(session.id);
+    await expect(manager.navigate(session.id, tab.id, 'https://8.8.8.8/slow')).rejects.toThrow('Délai de navigation dépassé');
+    expect(manager.getState().sessions[0].tabs[0].status).toBe('error');
+    await manager.shutdown();
+  });
+
   it('enforces the tab limit before allocating a native view', async () => {
     const host = new FakeBrowserHost();
     const manager = new BrowserManager(host, { maxTabsPerSession: 1, createId: vi.fn().mockReturnValueOnce('session').mockReturnValueOnce('tab-a').mockReturnValueOnce('tab-b') });
