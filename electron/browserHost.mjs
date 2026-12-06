@@ -141,7 +141,7 @@ export class ElectronBrowserHost {
     this.documentVersions.set(tabId, version);
     const expression = "(() => {"
       + "const limit = (s,n=240) => String(s||'').replace(/\\s+/g,' ').trim().slice(0,n);"
-      + "const idFor = el => { const prior=el.getAttribute('data-marion-agent-id'); if(prior) return prior; const id='m'+" + version + "+'-'+Math.random().toString(36).slice(2,9); el.setAttribute('data-marion-agent-id',id); return id; }; "
+      + "const idFor = el => { const prior=el.getAttribute('data-marion-agent-id'); const prefix='m'+" + version + "+'-'; if(prior&&prior.startsWith(prefix)) return prior; const id='m'+" + version + "+'-'+Math.random().toString(36).slice(2,9); el.setAttribute('data-marion-agent-id',id); return id; }; "
       + "const sensitive = el => /password|one-time-code|cc-|card|cvv|cvc|token|secret|auth/i.test([el.type,el.name,el.autocomplete,el.getAttribute('aria-label'),el.placeholder].filter(Boolean).join(' '));"
       + "const text=limit(document.body?.innerText||'',12000);"
       + "const headings=[...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].slice(0,40).map(el=>({level:Number(el.tagName.slice(1)),text:limit(el.innerText)})).filter(x=>x.text);"
@@ -162,7 +162,8 @@ export class ElectronBrowserHost {
       const amount = Math.max(100, Math.min(1200, Math.round(action.amount)));
       const top = action.direction === 'down' ? amount : -amount;
       await this.evaluate(tabId, 'window.scrollBy({top:' + top + ',behavior:"instant"})');
-      return { ok: true, message: 'Défilement effectué.' };
+      this.documentVersions.set(tabId, current + 1);
+      return { ok: true, message: 'Défilement effectué ; relance un snapshot avant une autre action.' };
     }
     const elementId = String(action.elementId || '');
     if (!/^m[0-9]+-[a-z0-9]+$/.test(elementId)) throw new Error('Identifiant DOM invalide.');
