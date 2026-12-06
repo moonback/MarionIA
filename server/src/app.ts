@@ -23,6 +23,7 @@ import { register as files } from './routes/files.ts';
 import { register as voice } from './routes/voice.ts';
 import { register as telegram } from './routes/telegram.ts';
 import { register as knowledge } from './routes/knowledge.ts';
+import { register as browser } from './routes/browser.ts';
 
 export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager };
 
@@ -40,7 +41,7 @@ export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger
     if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
       return reply.code(403).send({ error: 'Forbidden' });
   });
-  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge]) register(app, deps);
+  for (const register of [conversations, chat, models, settings, memories, tasks, jobs, usage, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?');
