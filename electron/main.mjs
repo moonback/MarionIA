@@ -33,7 +33,7 @@ app.whenReady().then(async () => {
     `Started: ${new Date().toISOString()}`,
     'Privacy: no audio, transcripts, prompts, credentials, tool arguments or tool results are recorded.',
     '',
-  ].join('\\n'), 'utf8');
+  ].join('\n'), 'utf8');
   console.log(`[MarionIA] Gemini Live diagnostic log: ${diagnosticLogPath}`);
 
   const { loadConfig } = await import('../server/src/config.ts');
@@ -81,7 +81,7 @@ app.whenReady().then(async () => {
         event: entry.event.slice(0, 120),
         details: entry.details && typeof entry.details === 'object' ? entry.details : {},
       };
-      appendFileSync(diagnosticLogPath, JSON.stringify(safeEntry) + '\\n', 'utf8');
+      appendFileSync(diagnosticLogPath, JSON.stringify(safeEntry) + '\n', 'utf8');
     } catch (error) {
       console.error('[MarionIA] unable to append Gemini Live diagnostic', error);
     }
