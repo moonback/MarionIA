@@ -819,6 +819,13 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .skill-file-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .skill-file-list li > button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
 .skill-file-list small { color: var(--muted); font-size: 11px; }
+.skill-advanced-metadata { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.skill-advanced-metadata summary { cursor: pointer; font-weight: 600; }
+.skill-advanced-metadata label { display: flex; flex-direction: column; gap: 5px; }
+.skill-advanced-metadata .skill-toggle { flex-direction: row; align-items: center; }
+.skill-validation-ok, .skill-validation-error { padding: 9px 11px; border-radius: 8px; font-size: 13px; }
+.skill-validation-ok { background: var(--surface); border: 1px solid var(--line); }
+.skill-validation-error { background: var(--surface); border: 1px solid var(--danger, var(--line)); color: var(--danger, inherit); }
 .skill-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .skill-create-form, .skill-detail { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .skill-create-form label { display: flex; flex-direction: column; gap: 7px; color: var(--soft-text); font-size: 13px; font-weight: 500; }
