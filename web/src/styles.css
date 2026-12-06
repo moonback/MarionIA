@@ -813,6 +813,13 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .task-list input[type=checkbox]:checked { animation: badge-pop .3s var(--ease-out); }
 .task-create-fields { display: grid; grid-template-columns: 1fr 180px; gap: 12px; }
 
+.skill-resources { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.skill-resources h3 { margin: 0; font-size: 14px; }
+.skill-file-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.skill-file-list li { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.skill-file-list li > button:first-child { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.skill-file-list small { color: var(--muted); font-size: 11px; }
+.skill-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .skill-create-form, .skill-detail { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .skill-create-form label { display: flex; flex-direction: column; gap: 7px; color: var(--soft-text); font-size: 13px; font-weight: 500; }
 .skill-create-form input, .skill-create-form textarea { width: 100%; }
