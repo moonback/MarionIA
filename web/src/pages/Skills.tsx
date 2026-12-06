@@ -12,14 +12,29 @@ export function SkillsPage() {
   const load = useCallback(() => api.listSkills().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { void load(); }, [load]);
   const open = (name: string) => api.getSkill(name).then(setSelected).catch((e: Error) => setError(e.message));
-  const importFromGitHub = async (event: FormEvent) => {\n    event.preventDefault(); setImporting(true); setError(null);\n    try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }\n    catch (e) { setError((e as Error).message); } finally { setImporting(false); }\n  };\n  const remove = async (skill: SkillInfo) => {\n    if (!window.confirm(`Supprimer définitivement le Skill « ${skill.name} » ?`)) return;\n    setBusy(skill.name); setError(null);\n    try { await api.removeSkill(skill.name); if (selected?.name === skill.name) setSelected(null); await load(); }\n    catch (e) { setError((e as Error).message); } finally { setBusy(null); }\n  };\n  const toggle = async (skill: SkillInfo) => {
+  const importFromGitHub = async (event: FormEvent) => {
+    event.preventDefault(); setImporting(true); setError(null);
+    try { const result = await api.importSkill(githubUrl.trim()); setGithubUrl(''); await load(); await open(result.skill.name); }
+    catch (e) { setError((e as Error).message); } finally { setImporting(false); }
+  };
+  const remove = async (skill: SkillInfo) => {
+    if (!window.confirm(`Supprimer définitivement le Skill « ${skill.name} » ?`)) return;
+    setBusy(skill.name); setError(null);
+    try { await api.removeSkill(skill.name); if (selected?.name === skill.name) setSelected(null); await load(); }
+    catch (e) { setError((e as Error).message); } finally { setBusy(null); }
+  };
+  const toggle = async (skill: SkillInfo) => {
     setBusy(skill.name); setError(null);
     try { await api.setSkillEnabled(skill.name, !skill.enabled); await load(); if (selected?.name === skill.name) await open(skill.name); }
     catch (e) { setError((e as Error).message); } finally { setBusy(null); }
   };
   return <div className="memory-page">
     <p className="hint">Skills compatibles avec le format Agent Skills et Claude Code. Place chaque dossier contenant un <code>SKILL.md</code> dans <code>workspace/skills/</code>. Les instructions sont chargées à la demande. Importe un dossier GitHub ou appelle un Skill dans le chat avec /nom-du-skill. Les scripts ne sont jamais exécutés.</p>
-    {error && <div className="banner" role="alert">{error}</div>}\n    <form className="prompt-toolbar" onSubmit={importFromGitHub}>\n      <input aria-label="URL GitHub du dossier Skill" placeholder="https://github.com/owner/repo/tree/main/skills/mon-skill" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} required />\n      <button type="submit" disabled={importing || !githubUrl.trim()}>{importing ? 'Import…' : 'Importer depuis GitHub'}</button>\n    </form>
+    {error && <div className="banner" role="alert">{error}</div>}
+    <form className="prompt-toolbar" onSubmit={importFromGitHub}>
+      <input aria-label="URL GitHub du dossier Skill" placeholder="https://github.com/owner/repo/tree/main/skills/mon-skill" value={githubUrl} onChange={(e) => setGithubUrl(e.target.value)} required />
+      <button type="submit" disabled={importing || !githubUrl.trim()}>{importing ? 'Import…' : 'Importer depuis GitHub'}</button>
+    </form>
     <div className="prompt-toolbar"><span>{items.length} skill{items.length > 1 ? 's' : ''} détecté{items.length > 1 ? 's' : ''}</span><button type="button" className="secondary" onClick={() => { void load(); setSelected(null); }}>Actualiser</button></div>
     {!items.length && <p className="empty">Aucun skill valide détecté. Ajoute un dossier <code>workspace/skills/nom-du-skill/SKILL.md</code>.</p>}
     <ul className="memory-list">
