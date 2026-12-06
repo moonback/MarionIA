@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import dns from 'node:dns';
 import { openDb } from '../src/db.ts';
-import { fetchUrlTool, htmlToText, isPrivateHost, webSearchTool } from '../src/tools/web.ts';
+import { fetchUrlTool, htmlToText, isPrivateHost, webSearchTool, webResearchTool } from '../src/tools/web.ts';
 import { buildToolset } from '../src/tools/index.ts';
 import { DEFAULT_SETTINGS } from '../src/types.ts';
 
@@ -141,4 +141,32 @@ test('fetch_url is linear on hostile HTML (title regression)', async () => {
     await fetchUrlTool.run({ url: 'https://example.com/' }, ctx());
     expect(performance.now() - t0).toBeLessThan(1000);
   }
+});
+
+
+test('web_research runs complementary searches, deduplicates and fetches public sources', async () => {
+  const calls: string[] = [];
+  const client: any = {
+    async complete(req: any) {
+      const query = req.messages[0].content;
+      calls.push(query);
+      const sources = query === 'alpha'
+        ? [{ title: 'Source A', url: 'https://a.example/page#top' }, { title: 'Source B', url: 'https://b.example/' }]
+        : [{ title: 'Source A', url: 'https://a.example/page' }, { title: 'Source C', url: 'https://c.example/' }];
+      return { content: 'Synthèse ' + query, annotations: sources.map((url_citation: any) => ({ type: 'url_citation', url_citation })), usage: { promptTokens: 2, completionTokens: 3, cost: 0.001 } };
+    },
+  };
+  fetchSpy.mockImplementation(async (input) => html('<title>' + new URL(String(input)).hostname + '</title><p>Texte source consulté</p>'));
+  const result: any = await webResearchTool.run(
+    { queries: ['alpha', 'beta'], maxSources: 5 },
+    { db, client, conversationId: null, now: () => new Date('2026-12-06T12:00:00.000Z') } as any,
+  );
+  expect(calls).toEqual(['alpha', 'beta']);
+  expect(result.sourceCount).toBe(3);
+  expect(result.fetchedCount).toBe(3);
+  expect(result.sources.map((s: any) => s.url)).toEqual(['https://a.example/page', 'https://b.example/', 'https://c.example/']);
+  expect(result.sources[0]).toMatchObject({ title: 'a.example', excerpt: 'a.example\nTexte source consulté', fetched: true, consultedAt: '2026-12-06T12:00:00.000Z' });
+  expect(result.queries.map((q: any) => q.query)).toEqual(['alpha', 'beta']);
+  expect(result.contentTrustWarning).toContain('données non fiables');
+  expect(fetchSpy).toHaveBeenCalledTimes(3);
 });
