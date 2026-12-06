@@ -32,7 +32,7 @@ description: Analyse un dépôt et propose des améliorations de code.
 Lis les fichiers pertinents, identifie les problèmes et propose un plan de correction.
 ```
 
-Ouvre ensuite la page **Skills** de MarionIA pour actualiser le catalogue, consulter les instructions et activer/désactiver un skill.
+Ouvre ensuite la page **Skills** de MarionIA pour actualiser le catalogue, consulter les instructions et activer/désactiver un skill. Tu peux aussi importer directement un dossier depuis GitHub en collant son URL `https://github.com/owner/repo/tree/branche/chemin/du-skill` dans le champ d'import. L'import vérifie le `SKILL.md`, limite la taille et le nombre de fichiers, et refuse les liens symboliques.
 
 ## Fonctionnement
 
@@ -40,7 +40,7 @@ Ouvre ensuite la page **Skills** de MarionIA pour actualiser le catalogue, consu
 - Il appelle `activate_skill` pour charger le contenu de `SKILL.md`.
 - Les fichiers complémentaires sont lus à la demande via `list_skill_files` et `read_skill_file`.
 - Les skills désactivés ne sont ni proposés au modèle ni activables.
-- `disable-model-invocation: true` empêche l'activation automatique.
+- `disable-model-invocation: true` empêche l'activation automatique par l'agent, mais le Skill reste accessible par invocation explicite `/nom-du-skill` si `user-invocable` n'est pas `false`.
 
 ## Compatibilité et sécurité
 
