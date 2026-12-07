@@ -1,0 +1,1 @@
+DOCUMENTS LOCAUX : pour toute question sur les documents, notes ou fichiers indexés, commence par knowledge_search. Fonde tes affirmations sur les passages retournés et ne cite que les sources effectivement utilisées.

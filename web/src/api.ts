@@ -59,6 +59,7 @@ export async function sendMessage(id: string, content: string | ContentPart[] | 
 export const stopAnswer = (id: string) => fetch(`/api/conversations/${id}/stop`, send('POST')).then((r) => json<{ stopped: boolean }>(r));
 export const listModels = () => fetch('/api/models').then((r) => json<ModelInfo[]>(r));
 export const getSettings = () => fetch('/api/settings').then((r) => json<Settings>(r));
+export const getPromptDefaults = () => fetch('/api/settings/defaults').then((r) => json<{ persona: string; voiceInstructions: string }>(r));
 export const putSettings = (patch: Partial<Settings>) => fetch('/api/settings', send('PUT', patch)).then((r) => json<Settings>(r));
 /** persona: "all", "shared" (no persona) or a persona id. */
 export const listMemories = (q = '', persona = 'all') => fetch(`/api/memories?q=${encodeURIComponent(q)}&persona=${encodeURIComponent(persona)}`).then((r) => json<Memory[]>(r));

@@ -8,6 +8,7 @@ import { addMessage, createConversation, listConversations } from '../src/conver
 import { addMemory, searchMemories } from '../src/tools/memory.ts';
 import { factoryReset, listBackups, restoreBackup, type BackupOpts } from '../src/backup.ts';
 import { DEFAULT_SETTINGS } from '../src/types.ts';
+import { DEFAULT_PERSONA, DEFAULT_VOICE_INSTRUCTIONS } from '../src/prompts.ts';
 
 let root: string, db: DatabaseSync, o: BackupOpts, clock: number;
 beforeEach(() => {
@@ -30,7 +31,7 @@ test('factory reset empties the data and settings, keeps a safety backup that re
 
   expect(listConversations(db, 'chat')).toEqual([]);
   expect(searchMemories(db, 'jazz')).toEqual([]);
-  expect(getSettings(db)).toEqual(DEFAULT_SETTINGS);
+  expect(getSettings(db)).toEqual({ ...DEFAULT_SETTINGS, persona: DEFAULT_PERSONA, voiceInstructions: DEFAULT_VOICE_INSTRUCTIONS.join('\n') });
   expect(existsSync(join(o.workspaceDir, 'note.txt'))).toBe(false);
   expect(listBackups(o.dir)).toEqual([safety]);
 

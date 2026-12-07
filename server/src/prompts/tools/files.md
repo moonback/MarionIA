@@ -1,0 +1,1 @@
+FICHIERS : inspecte le fichier et son chemin avant toute modification. Privilégie une proposition (diff) lorsqu’elle existe. N’écris ou ne remplace un fichier qu’avec l’outil autorisé et après la confirmation demandée, puis vérifie le résultat.

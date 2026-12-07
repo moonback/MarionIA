@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
+import type { Settings } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import { cleanMcp, parseCap } from '../settingsForm.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
@@ -194,7 +194,7 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
             <label className="setting-block">
               <span className="setting-block-head">
                 <span className="setting-title">Personnalité</span>
-                <button type="button" className="secondary" onClick={(e) => { e.preventDefault(); set('persona', DEFAULT_SETTINGS.persona); }}>Réinitialiser</button>
+                <button type="button" className="secondary" onClick={(e) => { e.preventDefault(); api.getPromptDefaults().then((d) => set('persona', d.persona)).catch((err: Error) => setGeneral(err.message)); }}>Réinitialiser</button>
               </span>
               <textarea rows={6} value={s.persona} onChange={(e) => set('persona', e.target.value)} aria-invalid={!!errors.persona} />
               {err('persona')}
@@ -224,7 +224,7 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
             <label className="setting-block">
               <span className="setting-block-head">
                 <span className="setting-title">Instructions système du mode vocal</span>
-                <button type="button" className="secondary" onClick={(e) => { e.preventDefault(); set('voiceInstructions', DEFAULT_SETTINGS.voiceInstructions); }}>Réinitialiser</button>
+                <button type="button" className="secondary" onClick={(e) => { e.preventDefault(); api.getPromptDefaults().then((d) => set('voiceInstructions', d.voiceInstructions)).catch((err: Error) => setGeneral(err.message)); }}>Réinitialiser</button>
               </span>
               <textarea rows={10} value={s.voiceInstructions} onChange={(e) => set('voiceInstructions', e.target.value)} aria-invalid={!!errors.voiceInstructions} />
               {err('voiceInstructions')}

@@ -1,7 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { EventBus } from './events.ts';
 import type { BrowserManager } from './browser/browserManager.ts';
-import { DEFAULT_PERSONA, DEFAULT_VOICE_INSTRUCTIONS } from './prompts.ts';
 
 export type Settings = {
   persona: string;
@@ -58,8 +57,10 @@ export type TelegramChat = { chatId: number; name: string; pairedAt: string; not
 /** env lines are NAME=value. confirm: every tool of this server waits for the user's approval. */
 export type McpServerConfig = { name: string; command: string; args: string[]; env: string[]; enabled: boolean; confirm: boolean };
 
+// Ce fichier est aussi bundlé dans le web : il ne doit rien lire sur le disque. persona et voiceInstructions
+// ont leurs textes par défaut dans prompts/*.md, fournis côté serveur par getSettings (db.ts).
 export const DEFAULT_SETTINGS: Settings = {
-  persona: DEFAULT_PERSONA,
+  persona: '',
   defaultModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   utilityModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
   temperature: 0.7,
@@ -72,7 +73,7 @@ export const DEFAULT_SETTINGS: Settings = {
   disabledTools: [],
   liveVoiceModel: 'gemini-3.8-live',
   liveVoiceName: 'Kore',
-  voiceInstructions: DEFAULT_VOICE_INSTRUCTIONS.join('\n'),
+  voiceInstructions: '',
   voiceSilenceDurationMs: 600,
   voiceStartSensitivity: 'LOW',
   voiceEndSensitivity: 'LOW',

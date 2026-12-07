@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDb, getCostSince } from '../src/db.ts';
 import { createConversation, addMessage, getMessages } from '../src/conversations.ts';
 import { runAgent, buildHistory, MAX_STEPS } from '../src/agent.ts';
-import { buildSystemPrompt } from '../src/prompts.ts';
+import { DEFAULT_PERSONA, buildSystemPrompt } from '../src/prompts.ts';
 import { buildToolset, registry } from '../src/tools/index.ts';
 import { DEFAULT_SETTINGS, type AgentEvent, type StoredMessage, type ToolCall, type ToolDef } from '../src/types.ts';
 import { EventBus } from '../src/events.ts';
@@ -100,7 +100,7 @@ test('buildHistory drops orphan tool messages and never starts with a tool messa
   expect((buildHistory(long)[0] as any).role).toBe('user'); // 41 kept -> slice cuts the assistant, orphaned tool removed
 });
 test('buildSystemPrompt and buildToolset', () => {
-  const p = buildSystemPrompt({ settings: DEFAULT_SETTINGS, now: new Date('2026-12-04T10:00:00'), extra: ['', 'bloc'] });
+  const p = buildSystemPrompt({ settings: { ...DEFAULT_SETTINGS, persona: DEFAULT_PERSONA }, now: new Date('2026-12-04T10:00:00'), extra: ['', 'bloc'] });
   expect(p).toContain('Marion');
   expect(p).toContain('décembre');
   expect(p).toContain('bloc');

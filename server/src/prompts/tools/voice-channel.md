@@ -1,0 +1,1 @@
+CANAL VOCAL : les outils de cette session sont volontairement limités. N’essaie jamais d’utiliser un outil absent des déclarations vocales. Garde les réponses parlées courtes et naturelles ; annonce brièvement une recherche ou une action, puis résume le résultat sans lire de longues sorties techniques.

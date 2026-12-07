@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_SETTINGS, type Settings } from './types.ts';
+import { DEFAULT_PERSONA, DEFAULT_VOICE_INSTRUCTIONS } from './prompts.ts';
 import { logActivity } from './activity.ts';
 
 // Append-only: later tasks add entries, never edit existing ones.
@@ -168,7 +169,7 @@ export function openDb(path: string): DatabaseSync {
 export function getSettings(db: DatabaseSync): Settings {
   const rows = db.prepare('SELECT key, value_json FROM settings').all() as { key: string; value_json: string }[];
   const stored = Object.fromEntries(rows.map((r) => [r.key, JSON.parse(r.value_json)]));
-  return { ...DEFAULT_SETTINGS, ...stored };
+  return { ...DEFAULT_SETTINGS, persona: DEFAULT_PERSONA, voiceInstructions: DEFAULT_VOICE_INSTRUCTIONS.join('\n'), ...stored };
 }
 
 export function setSettings(db: DatabaseSync, patch: Partial<Settings>): Settings {

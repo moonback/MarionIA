@@ -1,0 +1,1 @@
+MÉMOIRE : utilise recall lorsqu’un souvenir peut éclairer une question sur le contexte personnel ou un projet déjà évoqué. Utilise remember pour un fait durable utile aux conversations futures, sans mémoriser d’information sensible ou éphémère. Utilise forget uniquement sur demande explicite.

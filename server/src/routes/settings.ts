@@ -4,6 +4,7 @@ import type { AppDeps } from '../app.ts';
 import { getSettings, setSettings } from '../db.ts';
 import type { McpServerConfig, ModelCap, Settings, TelegramChat } from '../types.ts';
 import { registry } from '../tools/index.ts';
+import { DEFAULT_PERSONA, DEFAULT_VOICE_INSTRUCTIONS } from '../prompts.ts';
 
 type ToolUse = { name: string; calls: number; lastUsedAt: string };
 export type ToolOverview = { name: string; description: string; mcp: boolean; autonomous: boolean; enabled: boolean; calls: number; lastUsedAt: string | null };
@@ -52,6 +53,8 @@ const RULES: Record<keyof Settings, [(v: unknown) => boolean, string]> = {
 
 export function register(app: FastifyInstance, { db, mcp, telegram }: AppDeps): void {
   app.get('/api/settings', async () => getSettings(db));
+  // Textes par défaut des prompts (fichiers prompts/*.md), pour le bouton « Réinitialiser » des réglages.
+  app.get('/api/settings/defaults', async () => ({ persona: DEFAULT_PERSONA, voiceInstructions: DEFAULT_VOICE_INSTRUCTIONS.join('\n') }));
   app.get('/api/tools', async () => [...registry, ...(mcp?.tools() ?? [])].map((t) => ({ name: t.name, description: t.description, confirm: !!t.confirm, autonomous: !!t.autonomousSafe })));
   app.get('/api/tools/overview', async () => {
     const used = new Map((db.prepare(`SELECT json_extract(j.value, '$.function.name') AS name, count(*) AS calls, max(m.created_at) AS lastUsedAt

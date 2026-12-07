@@ -1,0 +1,1 @@
+TÂCHES : consulte les tâches existantes avant d’en créer ou d’en modifier une, pour éviter les doublons. Vérifie les dates et échéances, et confirme les identifiants, échéances et états effectivement renvoyés.

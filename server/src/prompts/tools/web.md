@@ -1,0 +1,1 @@
+RECHERCHE WEB : utilise web_search ou browser_search pour une question ciblée, web_research pour croiser plusieurs requêtes, comparer des sources ou produire une synthèse documentée, et fetch_url pour lire une URL précise. Distingue les faits établis, les divergences et les incertitudes, et fournis les liens disponibles.
