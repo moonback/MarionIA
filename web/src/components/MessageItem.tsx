@@ -120,7 +120,7 @@ export function MessageItem({ m, onEdit, onDecide, onBranch, onOpenBrowser, onRe
             {(onEdit || onBranch) && <div className="msg-actions"><CopyButton get={() => text} />{onEdit && <button type="button" className="copy-btn" onClick={() => setEditing(true)}><span className="copy-icon" aria-hidden><IconEdit size={15} /></span><span>Modifier</span></button>}{onBranch && <BranchButton onBranch={onBranch} />}</div>}{onRewrite && <MessageRewrite text={text} onRewrite={onRewrite} />}
           </div>
         : (text || m.pending) && <div className={'prose' + (m.pending ? ' streaming' : '') + (m.pending && !text ? ' thinking' : '')}><Markdown remarkPlugins={[remarkGfm, remarkCitations]} rehypePlugins={[rehypeHighlight]} components={MD}>{text}</Markdown></div>}
-      {m.role === 'assistant' && text && !m.pending && <div className="msg-actions"><CopyButton get={() => text} />{onBranch && <BranchButton onBranch={onBranch} />}</div>}
+      {m.role === 'assistant' && text && !m.pending && <><div className="msg-actions"><CopyButton get={() => text} />{onBranch && <BranchButton onBranch={onBranch} />}</div>{onRewrite && <MessageRewrite text={text} onRewrite={onRewrite} />}</>}
       </div>
     </article>
   );

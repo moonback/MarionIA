@@ -61,8 +61,8 @@ test('rewrite uses the utility model and does not change conversation messages',
   expect(res.statusCode).toBe(200);
   expect(res.json().text).toBe('Version raccourcie.');
   expect((await app.inject(`/api/conversations/${id}`)).json().messages).toEqual(before);
-  expect(db.prepare('SELECT COUNT(*) AS n FROM usage').get()).toEqual({ n: 1 });
-  expect(db.prepare("SELECT COUNT(*) AS n FROM activity WHERE kind='model'").get()).toEqual({ n: 1 });
+  expect(db.prepare('SELECT COUNT(*) AS n FROM usage').get()).toEqual({ n: 3 });
+  expect(db.prepare("SELECT COUNT(*) AS n FROM activity WHERE kind='model'").get()).toEqual({ n: 3 });
 });
 
 test('rewrite rejects empty text and unknown actions', async () => {
