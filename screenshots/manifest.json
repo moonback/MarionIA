@@ -1,7 +1,71 @@
 {
-  "generatedAt": "2026-12-07T11:10:37.413Z",
-  "url": "http://127.0.0.1:5173",
-  "pages": [],
-  "components": [],
+  "generatedAt": "2026-12-07T11:31:47.624Z",
+  "url": "http://localhost:5173",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "pages": [
+    {
+      "name": "Conversation",
+      "file": "conversation-desktop.png"
+    },
+    {
+      "name": "Accueil",
+      "file": "accueil-desktop.png"
+    },
+    {
+      "name": "Projets",
+      "file": "projets-desktop.png"
+    },
+    {
+      "name": "Équipes d’agents",
+      "file": "equipes-d-agents-desktop.png"
+    },
+    {
+      "name": "Navigateur",
+      "file": "navigateur-desktop.png"
+    },
+    {
+      "name": "Mémoire",
+      "file": "memoire-desktop.png"
+    },
+    {
+      "name": "Prompts",
+      "file": "prompts-desktop.png"
+    },
+    {
+      "name": "Personas",
+      "file": "personas-desktop.png"
+    },
+    {
+      "name": "Fichiers",
+      "file": "fichiers-desktop.png"
+    },
+    {
+      "name": "Outils",
+      "file": "outils-desktop.png"
+    },
+    {
+      "name": "Tâches",
+      "file": "taches-desktop.png"
+    },
+    {
+      "name": "Tâches planifiées",
+      "file": "taches-planifiees-desktop.png"
+    },
+    {
+      "name": "Activité",
+      "file": "activite-desktop.png"
+    },
+    {
+      "name": "Consommation",
+      "file": "consommation-desktop.png"
+    },
+    {
+      "name": "Réglages",
+      "file": "reglages-desktop.png"
+    }
+  ],
   "errors": []
 }
