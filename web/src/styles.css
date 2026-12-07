@@ -1026,6 +1026,14 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .home-list small { color: var(--muted); font-size: 12px; }
 .home-list small.overdue { color: var(--danger); font-weight: 600; }
 .home-figure { font-size: 26px; }
+/* Résumé en tête d'accueil : quatre indicateurs d'un coup d'œil. */
+.home-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.home-kpi { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.home-kpi > span { color: var(--muted); font-size: 12.5px; }
+.home-kpi > strong { font-size: 22px; font-weight: 600; }
+.home-kpi > strong.home-kpi-text { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-kpi > small { color: var(--muted); font-size: 12px; }
+.home-kpi > small.overdue { color: var(--danger); font-weight: 600; }
 .home-suggestions { border: 1px solid var(--warning); background: var(--warning-soft); border-radius: 12px; padding: 10px 14px; }
 .home-suggestions ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
 
