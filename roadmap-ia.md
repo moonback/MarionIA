@@ -37,6 +37,7 @@ Règles communes à toutes les entrées :
 - **Pourquoi** : rédiger un message prêt à envoyer sans relancer une demande complète.
 - **Où ça se branche** : `MessageItem.tsx`, `variants.ts` (affichage de variante), modèle utilitaire.
 - **Effort** : S.
+- **Statut** : livré — actions « plus court », « plus formel », « traduire en anglais » et « plus clair » disponibles sous les réponses ; la variante reste hors de l'historique d'origine.
 
 ### 5. Mode « brainstorm en panel de personas »
 - **Ce que ça fait** : pour une question, plusieurs personas (ex. juridique, marketing, technique) répondent chacun, puis une synthèse est produite.
