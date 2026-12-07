@@ -17,13 +17,15 @@ type Props = {
   busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void;
   /** Rough cost of the message being typed, shown under the field; none without it. */
   estimate?(text: string, signal: AbortSignal): Promise<Estimate>;
+  /** Three prompt ideas for an image description; the image dialog offers the button only when it is given. */
+  suggestImage?(description: string): Promise<string[]>;
 };
 const usd = (n: number) => `$${n.toFixed(n >= 1 ? 2 : 4)}`;
 
 const ACCEPT = 'image/*,.pdf,.docx,.txt,.md,.csv,.tsv,.json,.xml,.html,.log,.yaml,.yml,text/*';
 const list = (fs: File[]) => fs.map((f) => `« ${f.name} »`).join(', ');
 
-export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Props) {
+export function Composer({ busy, vision, voice, onSend, onStop, estimate, suggestImage }: Props) {
   const [text, setText] = useState('');
   // Estimate once typing pauses; the latest estimate function is read from a ref so parent re-renders don't restart the wait.
   const [est, setEst] = useState<Estimate | null>(null);
@@ -163,9 +165,20 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
   const [imageDialog, setImageDialog] = useState(false);
   const [details, setDetails] = useState<ImageDetails>(emptyDetails);
   const setDetail = (k: keyof ImageDetails) => (e: { target: { value: string } }) => setDetails((d) => ({ ...d, [k]: e.target.value }));
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestError, setSuggestError] = useState('');
+  const openImageDialog = () => { setSuggestions([]); setSuggestError(''); setImageDialog(true); };
+  const askSuggestions = async () => {
+    if (!suggestImage || !details.description.trim() || suggesting) return;
+    setSuggesting(true); setSuggestError(''); setSuggestions([]);
+    try { setSuggestions(await suggestImage(details.description.trim())); }
+    catch (e) { setSuggestError((e as Error).message); }
+    finally { setSuggesting(false); }
+  };
   const generateImage = () => {
     if (!details.description.trim() || busy) return;
-    setImageDialog(false); setDetails(emptyDetails);
+    setImageDialog(false); setDetails(emptyDetails); setSuggestions([]);
     void onSend(`image=${buildImagePrompt(details)}`);
   };
 
@@ -206,7 +219,7 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
         type="button" className="icon" aria-label="Joindre un fichier" title="Joindre un document (PDF, DOCX, texte) ou une image — ou glissez-le ici"
         onClick={() => file.current?.click()}
       ><IconPaperclip size={19} /></button>
-      <button type="button" className="icon image-gen" aria-label="Générer une image" title="Générer une image à partir d'une description" onClick={() => setImageDialog(true)}
+      <button type="button" className="icon image-gen" aria-label="Générer une image" title="Générer une image à partir d'une description" onClick={openImageDialog}
       ><IconSpark size={19} /></button>
       <button type="button" className="icon camera" aria-label="Prendre une photo avec la webcam" title="Prendre une photo avec la webcam" onClick={() => void takePhoto()}
       ><IconCamera size={19} /></button>
@@ -295,6 +308,17 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
       >
         <label className="field"><span>Description</span>
           <textarea rows={3} value={details.description} onChange={setDetail('description')} placeholder="Un chat astronaute sur la lune" autoFocus /></label>
+        {suggestImage && (
+          <div className="image-suggest">
+            <button type="button" className="secondary" disabled={!details.description.trim() || suggesting} onClick={() => void askSuggestions()}>
+              {suggesting ? 'Recherche d’idées…' : 'Suggérer 3 idées'}
+            </button>
+            {suggestError && <p className="field-error" role="alert">{suggestError}</p>}
+            {suggestions.map((s, i) => (
+              <button key={i} type="button" className="image-suggestion" onClick={() => { setDetails((d) => ({ ...d, description: s })); setSuggestions([]); }}>{s}</button>
+            ))}
+          </div>
+        )}
         <label className="field"><span>Style (optionnel)</span>
           <input value={details.style} onChange={setDetail('style')} placeholder="aquarelle, photo, dessin au trait…" /></label>
         <label className="field"><span>Couleurs (optionnel)</span>

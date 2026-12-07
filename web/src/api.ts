@@ -41,6 +41,9 @@ export const getConversation = (id: string) =>
   fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[]; variants: Variants }>(r));
 export const rewriteMessage = (id: string, text: string, action: RewriteAction) =>
   fetch(`/api/conversations/${id}/rewrite`, send('POST', { text, action })).then((r) => json<{ text: string; model: string }>(r)).then((r) => r.text);
+/** Trois idées de prompt pour générer une image, à partir d'une description (route image-suggestions). */
+export const suggestImagePrompts = (id: string, description: string) =>
+  fetch(`/api/conversations/${id}/image-suggestions`, send('POST', { description })).then((r) => json<{ suggestions: string[] }>(r)).then((r) => r.suggestions);
 export const showVariant = (id: string, n: number) =>
   fetch(`/api/conversations/${id}/variants/${n}`, send('POST')).then((r) => json<{ messages: StoredMessage[]; variants: Variants }>(r));
 export const branchConversation = (id: string, turn: number) =>

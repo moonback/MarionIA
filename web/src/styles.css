@@ -707,6 +707,8 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .composer > .icon:first-of-type { grid-area: attach; }
 .composer .icon.camera { grid-area: camera; }
 .composer .icon.image-gen { grid-area: image; }
+.image-suggest { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.image-suggestion { text-align: left; width: 100%; white-space: normal; font-size: 13.5px; }
 .live-camera-preview { position: fixed; right: 20px; bottom: 110px; width: 200px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; background: #000; box-shadow: 0 10px 30px -12px #000000aa; z-index: 40; transform: scaleX(-1); }
 .live-camera-btn.active { color: var(--accent); }
 

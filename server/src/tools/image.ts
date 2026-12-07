@@ -13,6 +13,17 @@ export function imagePromptOf(text: string): string | null {
   return prompt ? prompt : null;
 }
 
+/** Up to three prompt ideas from the model's reply (a JSON array of strings, possibly inside prose); [] when none is readable. */
+export function parseImageSuggestions(reply: string): string[] {
+  const m = /\[[\s\S]*\]/.exec(reply);
+  if (!m) return [];
+  try {
+    const list: unknown = JSON.parse(m[0]);
+    if (!Array.isArray(list)) return [];
+    return [...new Set(list.filter((s): s is string => typeof s === 'string').map((s) => s.trim()).filter(Boolean))].slice(0, 3);
+  } catch { return []; }
+}
+
 export const imageTools: ToolDef[] = [
   {
     name: 'generate_image', autonomousSafe: false,

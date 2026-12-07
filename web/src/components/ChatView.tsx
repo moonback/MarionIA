@@ -215,7 +215,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
       {voiceHere && live.cameraStream && <LiveCameraPreview stream={live.cameraStream} />}
       <PlanPanel steps={latestPlan(messages)} />
       {readOnly && <ContinueObjective id={id} onContinued={() => { setReadOnly(false); refresh(); }} />}
-      {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send}
+      {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send} suggestImage={(d) => api.suggestImagePrompts(id, d)}
         estimate={(t, signal) => api.estimateMessage(id, t, model, signal)} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else void api.stopAnswer(id).catch(() => {}); }} />}
     </>
   );

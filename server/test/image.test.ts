@@ -5,7 +5,7 @@ import path from 'node:path';
 import { openDb, setSettings } from '../src/db.ts';
 import { createConversation } from '../src/conversations.ts';
 import { EventBus } from '../src/events.ts';
-import { imagePromptOf, imageTools } from '../src/tools/image.ts';
+import { imagePromptOf, imageTools, parseImageSuggestions } from '../src/tools/image.ts';
 import { createOpenRouterClient } from '../src/openrouter.ts';
 import { buildApp } from '../src/app.ts';
 import type { LlmClient, ToolCtx } from '../src/types.ts';
@@ -53,6 +53,14 @@ test('imagePromptOf reads the prompt of an image= message and nothing else', () 
   expect(imagePromptOf('une image=x')).toBeNull();
   expect(imagePromptOf('Peux-tu faire image=x ?')).toBeNull();
   expect(imagePromptOf('bonjour')).toBeNull();
+});
+
+test('parseImageSuggestions keeps up to three distinct, non-empty ideas from the reply', () => {
+  expect(parseImageSuggestions('["un chat", " un chat ", "un renard", "", "un hibou", "une baleine"]')).toEqual(['un chat', 'un renard', 'un hibou']);
+  expect(parseImageSuggestions('Voici : ["a", "b"] !')).toEqual(['a', 'b']);
+  expect(parseImageSuggestions('pas de liste')).toEqual([]);
+  expect(parseImageSuggestions('["ok", 3, null]')).toEqual(['ok']);
+  expect(parseImageSuggestions('[pas du json]')).toEqual([]);
 });
 
 test('an image= message generates the picture in the conversation, without a model turn', async () => {
