@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as api from '../api.ts';
 import type { AgentTeam, AgentContract, AgentRun } from '../../../server/src/agentOrchestration.ts';
+import type { Persona } from '../../../server/src/personas.ts';
 
 type MemberDraft = { name: string; role: string; instructions: string; model: string; tools: string[]; inputContractId: string; outputContractId: string };
 const emptyMember = (): MemberDraft => ({ name: '', role: '', instructions: '', model: '', tools: [], inputContractId: '', outputContractId: '' });
@@ -11,7 +12,7 @@ export function AgentsPage() {
   const [contracts, setContracts] = useState<AgentContract[]>([]);
   const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
   const [runs, setRuns] = useState<AgentRun[]>([]);
-  const [personas, setPersonas] = useState<api.Persona[]>([]);
+  const [personas, setPersonas] = useState<Persona[]>([]);
   const [panelPersonaIds, setPanelPersonaIds] = useState<number[]>([]);
   const [panelTask, setPanelTask] = useState('');
   const [panelResult, setPanelResult] = useState<api.PersonaBrainstormResult | null>(null);
