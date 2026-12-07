@@ -13,7 +13,7 @@ Conversations, mémoire, tâches planifiées, documents, base de connaissances, 
 [![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)](https://fastify.dev)
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 
-[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md) · [Roadmap avancée](roadmap-2.md) · [Roadmap IA](roadmap-ia.md)
+[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Captures](#captures-décran) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md) · [Roadmap avancée](roadmap-2.md) · [Roadmap IA](roadmap-ia.md)
 
 </div>
 
@@ -50,6 +50,38 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 | **Personnalisation** | Personas (ton, consignes, modèle, outils autorisés, mémoire propre), thème clair / sombre / automatique, lecture vocale réglable. |
 | **Coûts** | Plafond journalier, budgets mensuels global et par modèle (alertes à 50 / 80 / 100 %), estimation avant envoi, consommation par jour et par modèle, sauvegardes planifiées et restauration en un clic. |
 | **Plateformes** | Navigateur, application installable (PWA), application de bureau Electron, démarrage automatique sous Windows. |
+
+## Captures d'écran
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/conversation-desktop.png" alt="Conversation" width="100%"/><br/><sub><b>Conversation</b></sub></td>
+    <td align="center"><img src="screenshots/accueil-desktop.png" alt="Accueil" width="100%"/><br/><sub><b>Accueil</b></sub></td>
+    <td align="center"><img src="screenshots/projets-desktop.png" alt="Projets" width="100%"/><br/><sub><b>Projets</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/equipes-d-agents-desktop.png" alt="Équipes d’agents" width="100%"/><br/><sub><b>Équipes d’agents</b></sub></td>
+    <td align="center"><img src="screenshots/navigateur-desktop.png" alt="Navigateur" width="100%"/><br/><sub><b>Navigateur</b></sub></td>
+    <td align="center"><img src="screenshots/memoire-desktop.png" alt="Mémoire" width="100%"/><br/><sub><b>Mémoire</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/prompts-desktop.png" alt="Prompts" width="100%"/><br/><sub><b>Prompts</b></sub></td>
+    <td align="center"><img src="screenshots/personas-desktop.png" alt="Personas" width="100%"/><br/><sub><b>Personas</b></sub></td>
+    <td align="center"><img src="screenshots/fichiers-desktop.png" alt="Fichiers" width="100%"/><br/><sub><b>Fichiers</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/outils-desktop.png" alt="Outils" width="100%"/><br/><sub><b>Outils</b></sub></td>
+    <td align="center"><img src="screenshots/taches-desktop.png" alt="Tâches" width="100%"/><br/><sub><b>Tâches</b></sub></td>
+    <td align="center"><img src="screenshots/taches-planifiees-desktop.png" alt="Tâches planifiées" width="100%"/><br/><sub><b>Tâches planifiées</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/activite-desktop.png" alt="Activité" width="100%"/><br/><sub><b>Activité</b></sub></td>
+    <td align="center"><img src="screenshots/consommation-desktop.png" alt="Consommation" width="100%"/><br/><sub><b>Consommation</b></sub></td>
+    <td align="center"><img src="screenshots/reglages-desktop.png" alt="Réglages" width="100%"/><br/><sub><b>Réglages</b></sub></td>
+  </tr>
+</table>
+
+<sub>Captures générées avec `npm run screenshots` (viewport 1440 × 1000).</sub>
 
 ## Architecture
 
