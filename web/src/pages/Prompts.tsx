@@ -11,18 +11,38 @@ export function PromptsPage() {
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<SavedPrompt | null>(null);
+  const [generationRequest, setGenerationRequest] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [generationError, setGenerationError] = useState<string | null>(null);
 
   const load = useCallback(() => api.listPrompts().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => { load(); }, [load]);
 
-  const reset = () => { setName(''); setContent(''); setEditing(null); setModalOpen(false); };
+  const reset = () => {
+    setName(''); setContent(''); setEditing(null); setGenerationRequest('');
+    setGenerating(false); setGenerationError(null); setModalOpen(false);
+  };
   const save = () => {
     if (!name.trim() || !content.trim()) return;
     setError(null);
     (editing === null ? api.createPrompt(name, content) : api.updatePrompt(editing, name, content))
       .then(() => { reset(); return load(); }).catch((e: Error) => setError(e.message));
   };
-  const edit = (p: SavedPrompt) => { setEditing(p.id); setName(p.name); setContent(p.content); setError(null); setModalOpen(true); };
+  const edit = (p: SavedPrompt) => { setEditing(p.id); setName(p.name); setContent(p.content); setError(null); setGenerationError(null); setModalOpen(true); };
+  const generate = async () => {
+    if (generationRequest.trim().length < 10 || generating) return;
+    setGenerating(true);
+    setGenerationError(null);
+    try {
+      const proposal = await api.generatePrompt(generationRequest.trim());
+      setName(proposal.name);
+      setContent(proposal.content);
+    } catch (e) {
+      setGenerationError(e instanceof Error ? e.message : 'La génération du prompt a échoué.');
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   return (
     <div className="memory-page prompts-page saved-prompts-page">
@@ -41,8 +61,18 @@ export function PromptsPage() {
           </li>
         ))}
       </ul>
-      <Dialog open={modalOpen} title={editing === null ? 'Créer un prompt' : 'Modifier le prompt'} description="Les prompts peuvent être insérés depuis le chat avec la commande /." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!name.trim() || !content.trim()} onClick={save}>{editing === null ? 'Créer le prompt' : 'Enregistrer'}</button></>}>
+      <Dialog open={modalOpen} title={editing === null ? 'Créer un prompt' : 'Modifier le prompt'} description="Les prompts peuvent être insérés depuis le chat avec la commande /." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!name.trim() || !content.trim() || generating} onClick={save}>{editing === null ? 'Créer le prompt' : 'Enregistrer'}</button></>}>
         <form className="prompt-modal-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+          {editing === null && <section className="prompt-ai-creator" aria-label="Créer un prompt avec l'intelligence artificielle">
+            <label>Créer avec l’IA
+              <textarea rows={3} value={generationRequest} onChange={(e) => setGenerationRequest(e.target.value)} placeholder="Décris le prompt dont tu as besoin. Ex. : un prompt pour analyser un fichier CSV et produire une synthèse avec les anomalies…" maxLength={5000} />
+            </label>
+            <div className="prompt-ai-actions">
+              <button type="button" className="secondary" onClick={generate} disabled={generating || generationRequest.trim().length < 10}>{generating ? 'Génération…' : 'Générer le prompt'}</button>
+              <small>Décris ton besoin en 10 à 5 000 caractères. Tu pourras modifier la proposition avant de l’enregistrer.</small>
+            </div>
+            {generationError && <div className="banner" role="alert">{generationError}</div>}
+          </section>}
           <label>Nom du prompt<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex. Résumé de réunion" maxLength={60} /></label>
           <label>Instructions<textarea rows={7} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Écris les instructions à réutiliser…" /></label>
         </form>
