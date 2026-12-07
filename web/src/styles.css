@@ -34,7 +34,7 @@
   --ease-drawer: cubic-bezier(.32, .72, 0, 1);
   --t-fast: 120ms; --t: 180ms; --t-slow: 260ms;
   /* Layout */
-  --sidebar-w: 268px; --sidebar-w-collapsed: 64px; --chat-w: 780px; --page-w: 980px;
+  --sidebar-w: 268px; --sidebar-w-collapsed: 64px; --chat-w: 780px; --page-w: 1280px;
   color-scheme: dark;
 }
 :root[data-theme=light] {
@@ -762,7 +762,7 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .page-heading { width: 100%; max-width: var(--page-w); margin: 0 auto; padding: 8px 40px 22px; }
 .page-eyebrow { display: block; margin-bottom: 6px; color: var(--faint); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .page-heading h1 { margin: 0; font-size: 30px; font-weight: 650; letter-spacing: -.03em; }
-.view-page > :not(.page-heading) { width: 100%; max-width: var(--page-w); margin-left: auto; margin-right: auto; padding-left: 40px; padding-right: 40px; }
+.view-page > :not(.page-heading) { width: 100%; max-width: var(--page-w); margin-left: auto; margin-right: auto; padding-left: 10px; padding-right: 10px; }
 .view-page > .banner { padding: 10px 8px 10px 14px; width: calc(100% - 80px); }
 
 .memory-page, .tasks-page, .usage-page, .files-page { display: flex; flex-direction: column; gap: 14px; }

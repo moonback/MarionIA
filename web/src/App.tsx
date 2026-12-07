@@ -185,12 +185,12 @@ export function App() {
         </header>
         {error && <div className="banner" role="alert"><span>{error}</span><button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}><IconX size={16} /></button></div>}
         <div className={'view' + (page === 'chat' ? ' view-chat' : ' view-page')} key={page === 'chat' ? 'chat' : page}>
-        {page !== 'chat' && (
+        {/* {page !== 'chat' && (
           <div className="page-heading">
             <span className="page-eyebrow">Espace de travail</span>
             <h1>{PAGE_LABELS[page]}</h1>
           </div>
-        )}
+        )} */}
         {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} />
           : page === 'chat'
           ? activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
