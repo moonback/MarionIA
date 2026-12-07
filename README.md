@@ -36,7 +36,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 | **Organisation** | Ranger par **dossier** et par **étiquette colorée** ; titre et **résumé automatiques** affichés au survol dans la barre latérale. |
 | **Équipes d’agents** | Créer manuellement des équipes de 1 à 8 agents ou décrire un objectif en langage naturel pour obtenir une proposition d’équipe générée par l’IA, modifiable avant enregistrement ; définir rôles, consignes, modèles, outils et contrats JSON versionnés ; simuler puis confirmer les missions ; confronter des personas et suivre les exécutions dans une file persistante priorisée. |
 | **Espaces de projet** | Créer un projet manuellement ou décrire son objectif en langage naturel pour obtenir une configuration initiale générée par l’IA (nom, description, consignes, modèle et outils autorisés), modifiable avant enregistrement ; renommer, archiver et supprimer des projets ; regrouper conversations, tâches et documents ; suivre décisions, exigences et historique. Les espaces disposent d'un contexte isolé et d'une navigation par onglets. Dans le champ de message, `#Nom du projet` ajoute le contexte du projet à la discussion. |
-| **Saisie** | Glisser-déposer de PDF, DOCX, TXT et CSV ; prompts favoris avec `/` ; documents de la base de connaissances avec `@`. |
+| **Saisie** | Glisser-déposer de PDF, DOCX, TXT et CSV ; prompts favoris avec `/` ; documents de la base de connaissances avec `@` ; génération d'image avec le bouton ✨ (description, style, couleurs, ambiance et format facultatifs) ou en tapant `image=<description>`. |
 | **Documents** | Marion crée des fichiers **Markdown, DOCX ou PDF** (PDF mis en page : titre, filets, pieds de page). Ouverture et téléchargement directement dans le fil. |
 | **Fichiers** | Explorateur du `workspace/` : parcourir, prévisualiser, renommer, supprimer. **Éditeur intégré** avec diff : Marion propose des modifications, tu les compares et les appliques ou les refuses. |
 | **Mémoire** | Souvenirs recherchés par mots-clés **et par le sens** (embeddings) ; Marion propose de mémoriser les faits importants, tu valides. Chaque souvenir est **partagé** ou **propre à une persona** : une persona ne voit que les souvenirs partagés et les siens. |
@@ -279,7 +279,7 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 | Planification | `schedule_job`, `list_jobs`, `update_job` (renommer, changer la consigne ou l'horaire, mettre en pause / reprendre), `cancel_job` — chaque planification, modification ou annulation apparaît en clair dans la conversation, avec la prochaine exécution |
 | Notifications | `notify`, `telegram_send` |
 | Plan | `update_plan` |
-| Images | `generate_image` (modèle choisi dans **Réglages → Génération d'images**) |
+| Images | `generate_image` (modèle choisi dans **Réglages → Génération d'images**) ; depuis le composer, `image=<description>` génère l'image directement, sans passer par le modèle de chat, et l'affiche dans la conversation |
 
 La page **Outils** permet d'activer ou de désactiver chaque outil et d'en voir l'historique d'appels. Le comportement d'autorisation se règle dans **Réglages → Outils et intégrations**. Pour des idées de demandes, vois les [23 exemples de tâches](docs/exemples-de-taches.md).
 
