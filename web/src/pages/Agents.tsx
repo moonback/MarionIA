@@ -235,7 +235,7 @@ export function AgentsPage() {
           <label className="agent-field">Demande complète
             <textarea rows={14} value={generatedObjective.content} onChange={(e) => setGeneratedObjective((current) => current ? { ...current, content: e.target.value } : current)} maxLength={12000} />
           </label>
-          <div className="agent-actions"><button className="secondary" type="button" onClick={() => setGeneratedObjective(null)}>Écarter</button><button className="primary" type="button" disabled={!generatedObjective.content.trim()} onClick={() => { setTask(generatedObjective.content); setGeneratedObjective(null); }}>Utiliser cette demande</button></div>
+          <div className="agent-actions"><button className="secondary" type="button" onClick={() => setGeneratedObjective(null)}>Écarter</button><button className="primary" type="button" disabled={!generatedObjective.content.trim()} onClick={() => { setTask('# ' + generatedObjective.title + '\n\n' + generatedObjective.content); setGeneratedObjective(null); }}>Utiliser cette demande</button></div>
         </div>}
       </section>
       <label className="agent-field">Mission à simuler<textarea rows={6} value={task} onChange={(e) => setTask(e.target.value)} placeholder="La demande structurée apparaîtra ici. Tu peux aussi rédiger ou modifier la mission directement…" /></label>
