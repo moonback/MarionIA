@@ -4,7 +4,7 @@ import { getConversation, getMessages, addMessage } from '../conversations.ts';
 import { getSettings } from '../db.ts';
 import { logActivity } from '../activity.ts';
 import { memoryContext } from '../tools/memory.ts';
-import { buildToolUsageInstructions } from '../toolInstructions.ts';
+import { buildToolUsageInstructions } from '../prompts.ts';
 import { buildToolset } from '../tools/index.ts';
 import { allowedTools, getPersona } from '../personas.ts';
 import type { ToolCall, ToolDef } from '../types.ts';

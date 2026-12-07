@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { buildToolUsageInstructions } from '../src/toolInstructions.ts';
+import { buildToolUsageInstructions } from '../src/prompts.ts';
 import type { ToolDef } from '../src/types.ts';
 
 const tool = (name: string, description = 'Description de test') => ({ name, description }) as ToolDef;

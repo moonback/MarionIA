@@ -6,6 +6,7 @@ import { getCostSince, getSettings, recordUsage } from './db.ts';
 import { monthlyCapReached } from './budget.ts';
 import { addMessage, createConversation, getMessages } from './conversations.ts';
 import { runAgent } from './agent.ts';
+import { COORDINATOR_PROMPT } from './prompts.ts';
 import { buildToolset } from './tools/index.ts';
 
 export type AgentMember = {
@@ -300,7 +301,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   const model = (run.plan as any)?.coordinatorModel ?? getSettings(db).defaultModel;
   assertAgentBudget(db, model);
   const synthesis = await client.complete({ model, messages: [
-    { role: 'system', content: 'Tu es le coordinateur d’une équipe d’agents. Produis une synthèse en français, structurée en conclusion, points d’accord, désaccords non résolus, preuves disponibles, hypothèses et limites. Ne présente jamais un consensus comme une preuve.' },
+    { role: 'system', content: COORDINATOR_PROMPT },
     { role: 'user', content: `Mission : ${run.task}\n\nContributions :\n${outputs.map((o) => `### ${o.member.name} — ${o.member.role}\n${o.output}`).join('\n\n')}` },
   ] });
   recordUsage(db, { conversationId: null, model, ...synthesis.usage });

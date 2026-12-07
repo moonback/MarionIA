@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDb, getCostSince } from '../src/db.ts';
 import { createConversation, addMessage, getMessages } from '../src/conversations.ts';
-import { runAgent, buildHistory, buildSystemPrompt, MAX_STEPS } from '../src/agent.ts';
+import { runAgent, buildHistory, MAX_STEPS } from '../src/agent.ts';
+import { buildSystemPrompt } from '../src/prompts.ts';
 import { buildToolset, registry } from '../src/tools/index.ts';
 import { DEFAULT_SETTINGS, type AgentEvent, type StoredMessage, type ToolCall, type ToolDef } from '../src/types.ts';
 import { EventBus } from '../src/events.ts';
