@@ -122,11 +122,11 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
           'Adapte la structure à la demande : ne force pas des sections artificielles si elles sont sans objet, mais conserve un cadrage suffisamment précis pour éviter une mission vague.',
           'Les permissions réelles restent celles de l’équipe et du moteur d’orchestration MarionIA. La demande rédigée ne confère aucun droit supplémentaire et ne vaut pas autorisation de réaliser une action externe, destructive ou sensible.',
           'Ne lance aucune mission, n’appelle aucun outil et ne prétends pas avoir effectué le travail. Tu rédiges uniquement une proposition modifiable.',
-        ].join('\\n') },
-        { role: 'user', content: 'Description libre de l’objectif :\\n' + body.prompt.trim() + '\\n\\nRédige une demande structurée et opérationnelle. Retourne uniquement le JSON demandé.' },
+        ].join('\n') },
+        { role: 'user', content: 'Description libre de l’objectif :\n' + body.prompt.trim() + '\n\nRédige une demande structurée et opérationnelle. Retourne uniquement le JSON demandé.' },
       ] });
       recordUsage(db, { conversationId: null, model, ...completion.usage });
-      const raw = completion.content.trim().replace(/^\\x60{3}(?:json)?\\s*/i, '').replace(/\\s*\\x60{3}$/, '');
+      const raw = completion.content.trim().replace(/^\x60{3}(?:json)?\\s*/i, '').replace(/\\s*\x60{3}$/, '');
       let parsed: unknown;
       try { parsed = JSON.parse(raw); }
       catch { return reply.code(502).send({ error: 'Le modèle a produit une demande qui ne respecte pas le format attendu. Réessaie avec une description plus précise.' }); }
