@@ -9,7 +9,8 @@ import { filterPrompts, slashQuery } from '../prompts.ts';
 import { filterFiles, filterProjects, mentionAt, projectMentionAt } from '../mentions.ts';
 import type { ProjectSummary } from '../api.ts';
 import * as api from '../api.ts';
-import { IconArrowUp, IconCamera, IconFile, IconMic, IconPaperclip, IconStop, IconX } from './Icons.tsx';
+import { IconArrowUp, IconCamera, IconFile, IconMic, IconPaperclip, IconSpark, IconStop, IconX } from './Icons.tsx';
+import { Dialog } from './Dialog.tsx';
 
 type Props = {
   busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void;
@@ -156,6 +157,16 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
     setNotice(msgs.flat().filter(Boolean).join(' '));
   };
 
+  // Le bouton image envoie « image=<prompt> » comme un message, sans toucher au brouillon en cours.
+  const [imageDialog, setImageDialog] = useState(false);
+  const [imagePrompt, setImagePrompt] = useState('');
+  const generateImage = () => {
+    const p = imagePrompt.trim();
+    if (!p || busy) return;
+    setImageDialog(false); setImagePrompt('');
+    void onSend(`image=${p}`);
+  };
+
   const dictate = () => {
     if (voice.listening) return voice.stop();
     const base = text ? text.trimEnd() + ' ' : '';
@@ -193,6 +204,8 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
         type="button" className="icon" aria-label="Joindre un fichier" title="Joindre un document (PDF, DOCX, texte) ou une image — ou glissez-le ici"
         onClick={() => file.current?.click()}
       ><IconPaperclip size={19} /></button>
+      <button type="button" className="icon image-gen" aria-label="Générer une image" title="Générer une image à partir d'une description" onClick={() => setImageDialog(true)}
+      ><IconSpark size={19} /></button>
       <button type="button" className="icon camera" aria-label="Prendre une photo avec la webcam" title="Prendre une photo avec la webcam" onClick={() => void takePhoto()}
       ><IconCamera size={19} /></button>
       <input ref={file} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
@@ -274,6 +287,12 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
       {busy
         ? <button type="button" className="stop send-btn" onClick={onStop} aria-label="Arrêter la génération" title="Arrêter"><IconStop size={16} /></button>
         : <button type="submit" className="send-btn" disabled={!canSend} aria-label="Envoyer" title="Envoyer (Entrée)"><IconArrowUp size={18} /></button>}
+      <Dialog open={imageDialog} title="Générer une image" description="Décris l'image à créer : elle s'affichera dans la conversation." size="sm" onClose={() => setImageDialog(false)}
+        actions={<><button type="button" className="secondary" onClick={() => setImageDialog(false)}>Annuler</button>
+          <button type="button" className="primary" disabled={!imagePrompt.trim() || busy} onClick={generateImage}>Générer</button></>}
+      >
+        <textarea rows={4} value={imagePrompt} onChange={(e) => setImagePrompt(e.target.value)} aria-label="Description de l'image" placeholder="Un chat astronaute sur la lune, style aquarelle" autoFocus />
+      </Dialog>
       {dragging && <div className="drop-hint" aria-hidden><IconPaperclip size={20} /> Dépose tes fichiers ici</div>}
     </form>
   );
