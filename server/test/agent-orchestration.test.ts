@@ -3,7 +3,7 @@ import { openDb } from '../src/db.ts';
 import { EventBus } from '../src/events.ts';
 import {
   approveRun, createContract, getRun, saveTeam, simulateRun, startAgentQueue,
-  validateAgainstSchema, validateSchemaDefinition,
+  validateAgainstSchema, validateSchemaDefinition, validateTeamInput,
 } from '../src/agentOrchestration.ts';
 import type { LlmClient } from '../src/types.ts';
 
@@ -13,6 +13,33 @@ const member = { id: 'planner', name: 'Planificateur', role: 'Planification', in
 function team(db: ReturnType<typeof openDb>) {
   return saveTeam(db, { id: '', name: 'Équipe test', description: 'Équipe de test', allowedTools: [], members: [member] });
 }
+
+test('AI team proposals are normalized and constrained to valid team definitions', () => {
+  const proposal = validateTeamInput({
+    name: 'Équipe produit', description: 'Conçoit et livre une application.',
+    allowedTools: [],
+    members: [
+      { name: 'Coordinateur', role: 'Pilotage', instructions: 'Répartit le travail et consolide les livrables.', tools: [], model: null, inputContractId: null, outputContractId: null },
+      { name: 'Développeur', role: 'Développement', instructions: 'Conçoit et implémente les composants demandés.', tools: [], model: null, inputContractId: null, outputContractId: null },
+    ],
+  });
+  expect(typeof proposal).not.toBe('string');
+  if (typeof proposal === 'string') throw new Error(proposal);
+  expect(proposal.members).toHaveLength(2);
+  expect(proposal.members.every((member) => Boolean(member.id))).toBe(true);
+  expect(proposal.allowedTools).toEqual([]);
+});
+
+test('AI team proposals cannot contain fewer than two agents or unknown tools', () => {
+  const base = { name: 'Équipe invalide', description: '', allowedTools: [], members: [
+    { name: 'Agent', role: 'Rôle', instructions: 'Consignes', tools: [], model: null },
+  ] };
+  expect(validateTeamInput(base)).toContain('members');
+  expect(validateTeamInput({ ...base, members: [
+    ...base.members,
+    { name: 'Second', role: 'Rôle', instructions: 'Consignes', tools: ['outil-inexistant'], model: null },
+  ], allowedTools: ['outil-inexistant'] })).toContain('allowedTools');
+});
 
 test('JSON contracts validate schema definitions and values', () => {
   const schema = { type: 'object', properties: { task: { type: 'string', minLength: 1 }, count: { type: 'integer', minimum: 1 } },

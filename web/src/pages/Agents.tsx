@@ -19,6 +19,9 @@ export function AgentsPage() {
   const [selectedTeam, setSelectedTeam] = useState('');
   const [teamName, setTeamName] = useState('');
   const [teamDescription, setTeamDescription] = useState('');
+  const [teamPrompt, setTeamPrompt] = useState('');
+  const [generatedTeam, setGeneratedTeam] = useState<api.AgentTeamInput | null>(null);
+  const [draftApplied, setDraftApplied] = useState(false);
   const [allowedTools, setAllowedTools] = useState<string[]>([]);
   const [members, setMembers] = useState<MemberDraft[]>([emptyMember()]);
   const [task, setTask] = useState('');
@@ -63,7 +66,25 @@ export function AgentsPage() {
     const created = await api.createAgentTeam({ name: teamName, description: teamDescription, allowedTools,
       members: members.map((m) => ({ ...m, model: m.model.trim() || null, inputContractId: m.inputContractId || null, outputContractId: m.outputContractId || null })) });
     setSelectedTeam(created.id); setTeamName(''); setTeamDescription(''); setAllowedTools([]); setMembers([emptyMember()]);
+    setDraftApplied(false); setGeneratedTeam(null); setTeamPrompt('');
   });
+  const generateTeam = () => withBusy(async () => {
+    const proposal = await api.generateAgentTeam(teamPrompt);
+    setGeneratedTeam(proposal);
+    setDraftApplied(false);
+  });
+  const applyGeneratedTeam = () => {
+    if (!generatedTeam) return;
+    setTeamName(generatedTeam.name);
+    setTeamDescription(generatedTeam.description);
+    setAllowedTools(generatedTeam.allowedTools);
+    setMembers(generatedTeam.members.map((member) => ({
+      name: member.name, role: member.role, instructions: member.instructions, model: member.model ?? '',
+      tools: member.tools, inputContractId: member.inputContractId ?? '', outputContractId: member.outputContractId ?? '',
+    })));
+    setGeneratedTeam(null);
+    setDraftApplied(true);
+  };
   const createContract = () => withBusy(async () => {
     const schema = JSON.parse(contractSchema);
     await api.createAgentContract(contractName, schema);
@@ -138,8 +159,23 @@ export function AgentsPage() {
         <div className="agent-team-card-foot"><small>{t.members.length} agents</small><small>{t.allowedTools.length} outils autorisés</small></div>
       </div>)}
       {teams.length===0&&<div className="agent-empty-teams"><span>✳</span><strong>Aucune équipe configurée</strong><p>Créez votre première équipe pour répartir les missions entre plusieurs agents spécialisés.</p></div>}</div>
-      <details className="agent-details">
-        <summary>Créer une équipe</summary>
+      <section className="agent-team-builder">
+        <div className="agent-section-head"><div><span className="page-eyebrow">ASSISTANT DE CONCEPTION</span><h3>Créer une équipe avec l’IA</h3><p className="agent-muted">Décris le résultat que tu veux obtenir. MarionIA proposera les agents, leurs responsabilités, leurs consignes et les outils nécessaires.</p></div></div>
+        <label className="agent-field">Quel travail cette équipe doit-elle accomplir ?
+          <textarea rows={4} value={teamPrompt} onChange={(e) => setTeamPrompt(e.target.value)} maxLength={5000} placeholder="Ex. : Je veux une équipe capable de concevoir une application web complète : analyser le besoin, définir l’architecture, développer le frontend et le backend, écrire les tests, auditer la sécurité et préparer le déploiement." />
+        </label>
+        <div className="agent-actions"><button className="primary" type="button" disabled={busy || teamPrompt.trim().length < 10} onClick={() => void generateTeam()}>{busy ? 'Génération en cours…' : 'Générer une équipe IA'}</button><span className="agent-muted">La proposition est prévisualisée avant tout enregistrement.</span></div>
+        {generatedTeam && <div className="agent-team-proposal">
+          <div className="agent-section-head"><div><span className="page-eyebrow">PROPOSITION À VALIDER</span><h3>{generatedTeam.name}</h3><p className="agent-muted">{generatedTeam.description}</p></div><span className="agent-count">{generatedTeam.members.length} agents</span></div>
+          <div className="agent-proposal-members">{generatedTeam.members.map((member, index) => <article key={index}>
+            <strong>{index + 1}. {member.name}</strong><span>{member.role}</span><p>{member.instructions}</p>
+            <small>{member.tools.length ? member.tools.join(' · ') : 'Aucun outil attribué'}</small>
+          </article>)}</div>
+          <div className="agent-actions"><button className="secondary" type="button" onClick={() => setGeneratedTeam(null)}>Écarter la proposition</button><button className="primary" type="button" onClick={applyGeneratedTeam}>Utiliser et modifier cette équipe</button></div>
+        </div>}
+      </section>
+      <details className="agent-details" open={draftApplied}>
+        <summary>{draftApplied ? 'Modifier la proposition avant enregistrement' : 'Créer une équipe manuellement'}</summary>
         <div className="agent-form-grid">
           <label className="agent-field">Nom<input value={teamName} onChange={(e) => setTeamName(e.target.value)} maxLength={60} placeholder="Équipe produit" /></label>
           <label className="agent-field">Description<input value={teamDescription} onChange={(e) => setTeamDescription(e.target.value)} maxLength={2000} placeholder="Mission de l’équipe" /></label>
@@ -157,7 +193,7 @@ export function AgentsPage() {
           </div>
           <div className="agent-tools"><strong>Outils de cet agent</strong><div>{tools.filter((t) => allowedTools.includes(t.name)).map((tool) => <label key={tool.name}><input type="checkbox" checked={m.tools.includes(tool.name)} onChange={(e) => updateMember(i, { tools: e.target.checked ? [...m.tools, tool.name] : m.tools.filter((x) => x !== tool.name) })} /><span>{tool.name}</span></label>)}</div></div>
         </div>)}
-        <div className="agent-actions"><button className="secondary" type="button" disabled={members.length >= 8} onClick={() => setMembers((v) => [...v, emptyMember()])}>＋ Ajouter un agent</button><button className="primary" type="button" disabled={busy || !teamName.trim() || members.some((m) => !m.name.trim() || !m.role.trim() || !m.instructions.trim())} onClick={() => void createTeam()}>Enregistrer l’équipe</button></div>
+        <div className="agent-actions"><button className="secondary" type="button" disabled={members.length >= 8} onClick={() => setMembers((v) => [...v, emptyMember()])}>＋ Ajouter un agent</button><button className="primary" type="button" disabled={busy || !teamName.trim() || members.some((m) => !m.name.trim() || !m.role.trim() || !m.instructions.trim())} onClick={() => void createTeam()}>Enregistrer l’équipe complète</button></div>
       </details>
     </section>
 

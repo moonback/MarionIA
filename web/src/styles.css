@@ -1752,3 +1752,15 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
  .agents-page .agent-overview-shortcuts{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.agents-page .agent-tab-content{animation:none}}
+
+/* AI-assisted agent team builder */
+.agents-page .agent-team-builder{display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--line-strong);border-radius:14px;background:var(--surface-2,var(--panel))}
+.agents-page .agent-team-builder h3,.agents-page .agent-team-proposal h3{margin:3px 0;font-size:16px}
+.agents-page .agent-team-builder .agent-field textarea{width:100%;min-height:110px;resize:vertical}
+.agents-page .agent-team-proposal{display:flex;flex-direction:column;gap:14px;padding:16px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:12px;background:var(--panel)}
+.agents-page .agent-proposal-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.agents-page .agent-proposal-members article{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.agents-page .agent-proposal-members article>span{font-size:12px;font-weight:600;color:var(--accent-text)}
+.agents-page .agent-proposal-members article p{margin:0;font-size:12px;line-height:1.55;white-space:pre-wrap}
+.agents-page .agent-proposal-members article small{color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:760px){.agents-page .agent-proposal-members{grid-template-columns:1fr}}

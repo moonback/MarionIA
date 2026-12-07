@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { buildToolset } from '../tools/index.ts';
+import { getSettings, recordUsage } from '../db.ts';
 import {
   approveRun, cancelRun, createContract, executePersonaPanel, getContract, getRun, getTeam, listContracts, listRuns, listTeams,
   simulateRun, validateSchemaDefinition, validateTeamInput, saveTeam,
@@ -12,6 +13,47 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
   const { db } = deps;
   app.get('/api/agent-tools', async () => buildToolset('autonomous').map(({ name, description }) => ({ name, description })));
   app.get('/api/agent-teams', async () => listTeams(db));
+
+  app.post('/api/agent-teams/generate', async (req, reply) => {
+    const body = (req.body ?? {}) as { prompt?: unknown };
+    if (typeof body.prompt !== 'string' || body.prompt.trim().length < 10 || body.prompt.trim().length > 5000)
+      return reply.code(400).send({ error: 'Décris le besoin en 10 à 5 000 caractères.' });
+
+    const catalog = buildToolset('autonomous').map((tool) => ({
+      name: tool.name, description: tool.description.slice(0, 180),
+    }));
+    const model = getSettings(db).defaultModel;
+    try {
+      const completion = await deps.client.complete({ model, messages: [
+        { role: 'system', content: [
+          'Tu es architecte d’équipes d’agents IA pour MarionIA.',
+          'À partir du besoin utilisateur, conçois une équipe concrète, cohérente et directement exploitable.',
+          'Réponds uniquement par un objet JSON valide, sans Markdown ni texte autour.',
+          'Schéma attendu : {"name":string,"description":string,"allowedTools":string[],"members":[{"name":string,"role":string,"instructions":string,"model":null,"tools":string[],"inputContractId":null,"outputContractId":null}]}',
+          'Crée entre 2 et 8 agents complémentaires. Prévois un coordinateur/chef de mission et des spécialistes adaptés au besoin.',
+          'Chaque agent doit avoir un périmètre distinct, des consignes opérationnelles détaillées, ses livrables, ses limites et ses critères de qualité.',
+          'allowedTools ne peut contenir que des noms exacts du catalogue fourni. N’invente aucun outil. Chaque liste tools doit être un sous-ensemble de allowedTools.',
+          'N’attribue aucun modèle spécifique : utilise null pour le modèle par défaut. Les contrats doivent être null.',
+          'N’exécute aucune action et ne prétends pas avoir créé ou testé quoi que ce soit. Tu proposes uniquement une configuration.',
+        ].join('\n') },
+        { role: 'user', content: `Besoin à transformer en équipe :\n${body.prompt.trim()}\n\nCatalogue des outils réellement disponibles en mode autonome :\n${JSON.stringify(catalog)}\n\nRetourne uniquement le JSON de l’équipe.` },
+      ] });
+      recordUsage(db, { conversationId: null, model, ...completion.usage });
+      const raw = completion.content.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
+      let parsed: unknown;
+      try { parsed = JSON.parse(raw); }
+      catch { return reply.code(502).send({ error: 'Le modèle a produit une proposition qui ne respecte pas le format JSON. Réessaie avec une demande plus précise.' }); }
+      const validated = validateTeamInput(parsed);
+      if (typeof validated === 'string') return reply.code(502).send({ error: `Proposition IA invalide : ${validated}` });
+      return reply.send({
+        name: validated.name, description: validated.description, allowedTools: validated.allowedTools,
+        members: validated.members.map(({ id: _id, ...member }) => member),
+      });
+    } catch (error) {
+      req.log.error({ err: error }, 'AI team generation failed');
+      return reply.code(502).send({ error: error instanceof Error ? error.message : 'La génération de l’équipe a échoué.' });
+    }
+  });
 
   app.post('/api/agent-teams', async (req, reply) => {
     const team = validateTeamInput(req.body);
