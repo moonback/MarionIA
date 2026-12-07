@@ -192,6 +192,7 @@ export const runPersonaBrainstorm = (task: string, personaIds: number[]) =>
 export const listAgentTeams = () => fetch('/api/agent-teams').then((r) => json<AgentTeam[]>(r));
 export const createAgentTeam = (team: AgentTeamInput) => fetch('/api/agent-teams', send('POST', team)).then((r) => json<AgentTeam>(r));
 export const generateAgentTeam = (prompt: string) => fetch('/api/agent-teams/generate', send('POST', { prompt })).then((r) => json<AgentTeamInput>(r));
+export const generateAgentObjective = (prompt: string) => fetch('/api/agent-runs/generate-objective', send('POST', { prompt })).then((r) => json<{ title: string; content: string }>(r));
 export const updateAgentTeam = (id: string, team: AgentTeamInput) => fetch(`/api/agent-teams/${id}`, send('PUT', team)).then((r) => json<AgentTeam>(r));
 export const deleteAgentTeam = (id: string) => fetch(`/api/agent-teams/${id}`, send('DELETE')).then((r) => json<void>(r));
 export const listAgentTools = () => fetch('/api/agent-tools').then((r) => json<{ name: string; description: string }[]>(r));
