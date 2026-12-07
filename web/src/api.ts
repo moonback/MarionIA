@@ -125,6 +125,7 @@ export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURICo
 export const deleteBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}`, send('DELETE')).then((r) => json<void>(r));
 export const getMcpStatus = () => fetch('/api/mcp').then((r) => json<McpStatus[]>(r));
 export const listPrompts = () => fetch('/api/prompts').then((r) => json<SavedPrompt[]>(r));
+export const generatePrompt = (prompt: string) => fetch('/api/prompts/generate', send('POST', { prompt })).then((r) => json<{ name: string; content: string }>(r));
 export const createPrompt = (name: string, content: string) => fetch('/api/prompts', send('POST', { name, content })).then((r) => json<SavedPrompt>(r));
 export const updatePrompt = (id: number, name: string, content: string) => fetch(`/api/prompts/${id}`, send('PUT', { name, content })).then((r) => json<SavedPrompt>(r));
 export const deletePrompt = (id: number) => fetch(`/api/prompts/${id}`, send('DELETE')).then((r) => json<void>(r));
