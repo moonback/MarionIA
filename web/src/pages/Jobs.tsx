@@ -3,6 +3,7 @@ import type { Conversation, Job, Schedule } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import { DAYS, scheduleLabel } from '../scheduleLabel.ts';
 import { Dialog } from '../components/Dialog.tsx';
+import { RunningObjectives } from '../components/RunningObjectives.tsx';
 
 function relative(iso: string | null): string {
   if (!iso) return '—';
@@ -61,6 +62,7 @@ export function JobsPage({ refreshKey, onOpenRun, onHistoryCleared }: { refreshK
   return (
     <div className="tasks-page jobs-page">
       {error && <div className="banner" role="alert">{error}<button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}>×</button></div>}
+      <RunningObjectives refreshKey={refreshKey} onOpenRun={onOpenRun} />
       <div className="routines" role="group" aria-label="Routines prêtes à l'emploi">
         <span className="hint">Routines :</span>
         {ROUTINES.map((r) => <button key={r.name} type="button" className="copy-btn" onClick={() => pickRoutine(r)} title={`${r.name} : ${scheduleLabel(r.schedule).toLowerCase()}`}>{r.name}</button>)}

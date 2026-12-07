@@ -2,14 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Dashboard } from '../../../server/src/routes/dashboard.ts';
 import * as api from '../api.ts';
 import type { Page } from '../components/Sidebar.tsx';
+import { RunningObjectives } from '../components/RunningObjectives.tsx';
 
 const usd = (n: number) => `$${n.toFixed(n >= 1 ? 2 : 4)}`;
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 
-type Props = { refreshKey: number; onOpenPage(p: Page): void };
+type Props = { refreshKey: number; onOpenPage(p: Page): void; onOpenRun(id: string): void };
 
-/** Start page: what is due today, the next scheduled runs, today's spending and a few hints. */
-export function HomePage({ refreshKey, onOpenPage }: Props) {
+/** Start page: what is due today, the objectives running now, the next scheduled runs, today's spending and a few hints. */
+export function HomePage({ refreshKey, onOpenPage, onOpenRun }: Props) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => api.getDashboard().then((d) => { setData(d); setError(null); }).catch((e: Error) => setError(e.message)), []);
@@ -31,6 +32,10 @@ export function HomePage({ refreshKey, onOpenPage }: Props) {
         </section>
       )}
       <div className="home-grid">
+        <div className="home-card">
+          <RunningObjectives refreshKey={refreshKey} onOpenRun={onOpenRun} />
+        </div>
+
         <section className="home-card" aria-labelledby="home-tasks">
           <header><h2 id="home-tasks">Tâches du jour</h2><button type="button" className="secondary" onClick={() => onOpenPage('tasks')}>Toutes les tâches</button></header>
           {data.tasks.items.length === 0

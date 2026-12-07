@@ -52,10 +52,20 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, runningIds, 
   const [archivesError, setArchivesError] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [goalText, setGoalText] = useState('');
+  const [goalIdea, setGoalIdea] = useState('');
+  const [goalBusy, setGoalBusy] = useState(false);
+  const [goalError, setGoalError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const [organizeTarget, setOrganizeTarget] = useState<Conversation | null>(null);
   const [folderText, setFolderText] = useState('');
   const [labelChoice, setLabelChoice] = useState<Label | null>(null);
+  const generateGoal = async () => {
+    setGoalBusy(true);
+    setGoalError('');
+    try { setGoalText((await api.generateJobPrompt(goalIdea.trim())).prompt); }
+    catch (e) { setGoalError(e instanceof Error ? e.message : 'Génération impossible.'); }
+    finally { setGoalBusy(false); }
+  };
   const loadArchives = async () => {
     setArchivesLoading(true);
     setArchivesError(false);
@@ -183,16 +193,19 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
               </Fragment>
             ))}
           </nav>
-          {/* {jobConvs.length > 0 && (
-            <nav className="conv-list" aria-label="Exécutions autonomes">
-              <p className="sb-label">Exécutions autonomes</p>
+          {jobConvs.length > 0 && (
+            <nav className="conv-list conv-list-jobs" aria-label="Objectifs autonomes">
+              <p className="sb-label"><IconTarget size={12} /> Objectifs autonomes</p>
               {jobConvs.map((c) => (
                 <div key={c.id} className={'conv job' + (c.id === activeId && page === 'chat' ? ' active' : '')}>
-                  <button className="conv-title" onClick={() => onSelect(c.id)}><IconTarget size={14} /> {c.title ?? 'Exécution'}</button>
+                  <button className="conv-title" onClick={() => onSelect(c.id)} title={c.title ?? 'Objectif'} aria-current={c.id === activeId && page === 'chat' ? 'page' : undefined}>
+                    {runningIds.includes(c.id) ? <span className="spinner conv-running" role="img" aria-label="Objectif en cours" title="Objectif en cours" /> : <IconTarget size={13} />}
+                    {' '}{c.title ?? 'Objectif'}
+                  </button>
                 </div>
               ))}
             </nav>
-          )} */}
+          )}
         </div>
       )}
       {collapsed && <div className="sb-spacer" />}
@@ -203,7 +216,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
           items={[
             ...LINKS.map(([p, label, icon]) => ({ label, icon: p === page ? <IconCheck size={16} /> : icon, onSelect: () => onPage(p) })),
             'separator',
-            { label: 'Objectif autonome', icon: <IconTarget size={16} />, onSelect: () => { setGoalText(''); setGoalOpen(true); } },
+            { label: 'Objectif autonome', icon: <IconTarget size={16} />, onSelect: () => { setGoalText(''); setGoalIdea(''); setGoalError(''); setGoalOpen(true); } },
             { label: archives ? 'Conversations' : 'Archives', icon: archives ? <IconList size={16} /> : <IconArchive size={16} />, onSelect: () => (archives ? setArchives(null) : void loadArchives()) },
           ]} />
         <Menu label={`Thème : ${THEME_LABEL[theme]}. Changer le thème`} placement="top-start" className="theme-menu"
@@ -267,6 +280,11 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
         </div>
       </Dialog>
       <Dialog open={goalOpen} title="Lancer un objectif autonome" description="Décris le résultat attendu. Marion exécutera cette tâche et te notifiera à la fin." onClose={() => setGoalOpen(false)} actions={<><button type="button" className="secondary" onClick={() => setGoalOpen(false)}>Annuler</button><button type="button" className="primary" disabled={!goalText.trim()} onClick={() => { const value = goalText.trim(); setGoalOpen(false); onGoal(value); }}>Lancer l’objectif</button></>}>
+        <label className="dialog-field">Une phrase suffit (optionnel)
+          <input value={goalIdea} maxLength={1000} disabled={goalBusy} onChange={(e) => setGoalIdea(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void generateGoal(); } }} placeholder="Ex. Suis les nouveautés React chaque semaine" />
+        </label>
+        <button type="button" className="secondary" disabled={!goalIdea.trim() || goalBusy} onClick={() => void generateGoal()}>{goalBusy ? 'Génération…' : 'Générer avec l’IA'}</button>
+        {goalError && <p role="alert">{goalError}</p>}
         <textarea autoFocus rows={4} value={goalText} onChange={(e) => setGoalText(e.target.value)} placeholder="Ex. Fais une veille des nouveautés React de la semaine et résume-les en 5 points…" />
       </Dialog>
       <Dialog open={!!renameTarget} size="sm" title="Renommer la conversation" description="Donne un titre clair pour retrouver cette conversation plus facilement." onClose={() => setRenameTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setRenameTarget(null)}>Annuler</button><button type="button" className="primary" disabled={!renameText.trim()} onClick={() => { if (renameTarget && renameText.trim() !== renameTarget.title) void update(renameTarget.id, { title: renameText.trim() }); setRenameTarget(null); }}>Enregistrer</button></>}>

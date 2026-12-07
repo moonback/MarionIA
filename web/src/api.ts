@@ -80,6 +80,7 @@ export const listNotifications = () => fetch('/api/notifications').then((r) => j
 export const markAllNotificationsRead = () => fetch('/api/notifications/read-all', send('POST')).then((r) => json<void>(r));
 export const listJobs = () => fetch('/api/jobs').then((r) => json<Job[]>(r));
 export const createJob = (job: { name: string; prompt: string; schedule: Schedule }) => fetch('/api/jobs', send('POST', job)).then((r) => json<Job>(r));
+export const generateJobPrompt = (prompt: string) => fetch('/api/jobs/generate', send('POST', { prompt })).then((r) => json<{ prompt: string }>(r));
 export const setJobEnabled = (id: number, enabled: boolean) => fetch(`/api/jobs/${id}`, send('PATCH', { enabled })).then((r) => json<Job>(r));
 export const deleteJob = (id: number) => fetch(`/api/jobs/${id}`, send('DELETE')).then((r) => json<void>(r));
 export const runJob = (id: number) => fetch(`/api/jobs/${id}/run`, send('POST')).then((r) => json<{ started: true }>(r));

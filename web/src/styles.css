@@ -250,8 +250,9 @@ fieldset { margin: 0; min-width: 0; }
 .conv-title:hover:not(:disabled) { background: transparent; border: 0; color: var(--text); }
 .conv-title:active:not(:disabled) { transform: none; }
 .conv.active .conv-title { color: var(--text); }
-.conv.job .conv-title { display: flex; align-items: center; gap: 8px; }
-.conv.job .conv-title svg { color: var(--accent-text); flex: none; }
+/* Keep display:block so the title still ellipsizes; the icon sits inline before the text. */
+.conv.job .conv-title svg { color: var(--accent-text); flex: none; vertical-align: -2px; margin-right: 6px; }
+.conv.job .conv-title .conv-running { vertical-align: -1px; margin-right: 6px; }
 .conv .menu-root { position: absolute; right: 4px; top: 50%; translate: 0 -50%; }
 .conv-more { width: 28px; height: 28px; border-radius: 8px; opacity: 0; transition: opacity var(--t-fast) ease, background-color var(--t-fast) ease; }
 .conv:hover .conv-more, .conv:focus-within .conv-more, .conv.active .conv-more, .conv-more[aria-expanded=true] { opacity: 1; }

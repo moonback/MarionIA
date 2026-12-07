@@ -129,6 +129,16 @@ test('startScheduler clears stale running flags and stops', async () => {
 
 const mkApp = () => buildApp({ db, client, bus, workspaceDir: '.', now: () => NOW });
 
+test('jobs generate: une phrase devient un prompt, sortie invalide refusée', async () => {
+  const gen = (c: ReturnType<typeof fakeClient>, prompt: unknown) =>
+    buildApp({ db, client: c, bus, workspaceDir: '.', now: () => NOW }).inject({ method: 'POST', url: '/api/jobs/generate', payload: { prompt } });
+  expect((await gen(fakeClient([], { complete: '{"prompt":"Fais une veille React"}' }), 'veille React')).json()).toEqual({ prompt: 'Fais une veille React' });
+  expect((await gen(fakeClient([], { complete: '```json\n{"prompt":"Ok"}\n```' }), 'x')).json()).toEqual({ prompt: 'Ok' });
+  expect((await gen(fakeClient([], { complete: 'pas du json' }), 'veille')).statusCode).toBe(502);
+  expect((await gen(fakeClient([], { complete: '{"other":1}' }), 'veille')).statusCode).toBe(502);
+  expect((await gen(fakeClient([], { complete: '{"prompt":"x"}' }), '   ')).statusCode).toBe(400);
+});
+
 test('jobs routes: validation, crud, run-now 409', async () => {
   const app = mkApp();
   const post = (schedule: unknown) => app.inject({ method: 'POST', url: '/api/jobs', payload: { name: 'n', prompt: 'p', schedule } });
