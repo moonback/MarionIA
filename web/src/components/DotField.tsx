@@ -78,7 +78,8 @@ export function DotField() {
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.round(Math.min(70, Math.max(14, (width * height) / 18000)));
+      // Plus de points sur grande surface ; plafonné pour que les traits restent fluides.
+      const count = Math.round(Math.min(140, Math.max(30, (width * height) / 9000)));
       dots = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
