@@ -85,6 +85,8 @@ test('once job is disabled after running and its result is notified with the con
   expect(n.body).toBe('Résumé final');
   expect(n.conversationId).toBe(j.lastConversationId);
   expect(events).toContainEqual({ type: 'job_finished', jobId: j.id, conversationId: j.lastConversationId, status: 'ok' });
+  // Live view: the open conversation is told about the run (a final update is always sent).
+  expect(events).toContainEqual({ type: 'conversation_updated', conversationId: j.lastConversationId });
   const msgs = getMessages(db, j.lastConversationId!);
   expect(msgs[0].content).toContain('Tâche autonome planifiée');
   expect(msgs[0].content).toContain('cherche');
@@ -128,6 +130,12 @@ test('startScheduler clears stale running flags and stops', async () => {
 });
 
 const mkApp = () => buildApp({ db, client, bus, workspaceDir: '.', now: () => NOW });
+
+test('jobs cancel: 404 quand aucun objectif ne tourne', async () => {
+  const id = (await mkApp().inject({ method: 'POST', url: '/api/jobs', payload: { name: 'c', prompt: 'p', schedule: { type: 'daily', time: '09:30' } } })).json().id;
+  expect((await mkApp().inject({ method: 'POST', url: `/api/jobs/${id}/cancel` })).statusCode).toBe(404);
+  expect((await mkApp().inject({ method: 'POST', url: '/api/jobs/abc/cancel' })).statusCode).toBe(400);
+});
 
 test('jobs generate: une phrase devient un prompt, sortie invalide refusée', async () => {
   const gen = (c: ReturnType<typeof fakeClient>, prompt: unknown) =>

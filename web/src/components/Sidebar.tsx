@@ -31,6 +31,10 @@ type Props = {
   convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page; navOpen: boolean;
   /** Conversations whose answer is still being generated. */
   runningIds: string[];
+  /** Ids of scheduled objectives running right now (their conversations can be cancelled). */
+  runningJobIds: number[];
+  /** Deletes a finished objective with all its runs. */
+  onDeleteObjective(jobId: number): void;
   onNew(): void; onGoal(prompt: string): void; onSelect(id: string): void; onPage(p: Page): void;
   /** Resolves once the main list is refreshed (errors are reported by the caller). */
   onUpdate(id: string, patch: api.ConversationPatch): Promise<void>; onDelete(id: string): void;
@@ -38,7 +42,7 @@ type Props = {
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function Sidebar({ convs, jobConvs, activeId, page, navOpen, runningIds, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
+export function Sidebar({ convs, jobConvs, activeId, page, navOpen, runningIds, runningJobIds, onDeleteObjective, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
   const asideRef = useRef<HTMLElement>(null);
   const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
   const [renameText, setRenameText] = useState('');
@@ -57,6 +61,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, runningIds, 
   const [goalBusy, setGoalBusy] = useState(false);
   const [goalError, setGoalError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
+  const [objectiveTarget, setObjectiveTarget] = useState<Conversation | null>(null);
   const [organizeTarget, setOrganizeTarget] = useState<Conversation | null>(null);
   const [folderText, setFolderText] = useState('');
   const [labelChoice, setLabelChoice] = useState<Label | null>(null);
@@ -208,6 +213,13 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
                     {runningIds.includes(c.id) ? <span className="spinner conv-running" role="img" aria-label="Objectif en cours" title="Objectif en cours" /> : <IconTarget size={13} />}
                     {' '}{c.title ?? 'Objectif'}
                   </button>
+                  {c.jobId != null && runningJobIds.includes(c.jobId) ? (
+                    <button type="button" className="conv-cancel" aria-label={`Annuler l’objectif « ${c.title ?? 'Objectif'} »`} title="Annuler l’objectif"
+                      onClick={() => void api.cancelJob(c.jobId!).catch(() => {})}>Annuler</button>
+                  ) : c.jobId != null && (
+                    <button type="button" className="icon-btn conv-delete" aria-label={`Supprimer l’objectif « ${c.title ?? 'Objectif'} »`} title="Supprimer l’objectif"
+                      onClick={() => setObjectiveTarget(c)}><IconTrash size={14} /></button>
+                  )}
                 </div>
               ))}</div>}
             </nav>
@@ -294,6 +306,10 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
       </Dialog>
       <Dialog open={!!renameTarget} size="sm" title="Renommer la conversation" description="Donne un titre clair pour retrouver cette conversation plus facilement." onClose={() => setRenameTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setRenameTarget(null)}>Annuler</button><button type="button" className="primary" disabled={!renameText.trim()} onClick={() => { if (renameTarget && renameText.trim() !== renameTarget.title) void update(renameTarget.id, { title: renameText.trim() }); setRenameTarget(null); }}>Enregistrer</button></>}>
         <label className="dialog-field">Titre de la conversation<input autoFocus value={renameText} onChange={(e) => setRenameText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (renameTarget && renameText.trim()) void update(renameTarget.id, { title: renameText.trim() }); setRenameTarget(null); } }} /></label>
+      </Dialog>
+      <Dialog open={!!objectiveTarget} size="sm" title="Supprimer l’objectif" description="Cette action est définitive." onClose={() => setObjectiveTarget(null)}
+        actions={<><button type="button" className="secondary" onClick={() => setObjectiveTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (objectiveTarget?.jobId != null) onDeleteObjective(objectiveTarget.jobId); setObjectiveTarget(null); }}>Supprimer</button></>}>
+        <p>Supprimer « {objectiveTarget?.title ?? 'Objectif'} » et toutes ses exécutions ?</p>
       </Dialog>
       <Dialog open={!!deleteTarget} size="sm" title="Supprimer cette conversation" description="Cette action est définitive." onClose={() => setDeleteTarget(null)} actions={<><button type="button" className="secondary" onClick={() => setDeleteTarget(null)}>Annuler</button><button type="button" className="danger-btn" onClick={() => { if (deleteTarget) { onDelete(deleteTarget.id); if (archives) setArchives(archives.filter((x) => x.id !== deleteTarget.id)); } setDeleteTarget(null); }}>Supprimer</button></>}>
         <p>Supprimer « {deleteTarget?.title ?? 'Nouvelle conversation'} » ?</p>

@@ -4,7 +4,7 @@ import type { Conversation, Label, StoredMessage } from './types.ts';
 const toConv = (r: any): Conversation => ({
   id: r.id, title: r.title, kind: r.kind, model: r.model, createdAt: r.created_at, updatedAt: r.updated_at,
   pinned: !!r.pinned, archived: !!r.archived, personaId: r.persona_id ?? null, channel: r.channel ?? 'web',
-  folder: r.folder ?? null, label: r.label ?? null, summary: r.summary ?? null, projectId: r.project_id ?? null,
+  folder: r.folder ?? null, label: r.label ?? null, summary: r.summary ?? null, projectId: r.project_id ?? null, jobId: r.job_id ?? null,
 });
 
 export function createConversation(db: DatabaseSync, o: { kind: 'chat' | 'job'; model: string; title?: string; jobId?: number; channel?: 'web' | 'telegram'; projectId?: string | null }): Conversation {

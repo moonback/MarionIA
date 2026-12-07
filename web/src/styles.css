@@ -256,6 +256,10 @@ fieldset { margin: 0; min-width: 0; }
 .goal-btn:hover .sb-icon svg { animation-duration: 1.2s; }
 @keyframes goal-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { .goal-btn .sb-icon svg { animation: none; } }
+.conv-cancel { flex: none; margin-right: 4px; padding: 2px 8px; border: 1px solid var(--danger); border-radius: 8px; background: transparent; color: var(--danger); font-size: 12px; cursor: pointer; }
+.conv-cancel:hover { background: var(--danger-soft, transparent); }
+.conv-delete { flex: none; width: 28px; height: 28px; margin-right: 4px; color: var(--muted); }
+.conv-delete:hover { color: var(--danger); }
 .sb-toggle { width: 100%; border: 0; background: transparent; cursor: pointer; font: inherit; text-align: left; }
 .sb-toggle small { color: var(--faint); font-weight: 400; }
 .sb-toggle span[aria-hidden] { margin-left: auto; }

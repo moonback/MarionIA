@@ -59,6 +59,14 @@ export function App() {
 
   const refreshJobs = useCallback(() => api.listConversations('job').then(setJobConvs).catch(() => {}), []);
   useEffect(() => { void refreshJobs(); }, [refreshJobs]);
+  // Which scheduled objectives are running now, so the sidebar can offer to cancel them.
+  const [runningJobIds, setRunningJobIds] = useState<number[]>([]);
+  useEffect(() => {
+    const poll = () => api.listJobs().then((js) => setRunningJobIds(js.filter((j) => j.running).map((j) => j.id))).catch(() => {});
+    void poll();
+    const timer = window.setInterval(poll, 5000);
+    return () => window.clearInterval(timer);
+  }, [jobsTick]);
 
   // Statut Telegram : interrogé au chargement puis toutes les 30 s (pas d'événement SSE pour ça).
   const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
@@ -154,16 +162,29 @@ export function App() {
   };
 
   const guard = (p: Promise<unknown>) => p.catch((e: Error) => setError(e.message));
+  // Supprime un objectif et toutes ses exécutions. Un objectif en cours n'est pas supprimable depuis la barre latérale.
+  const deleteObjective = async (jobId: number) => {
+    const runs = await api.listJobRuns(jobId);
+    await Promise.all(runs.map((r) => api.deleteConversation(r.id)));
+    await api.deleteJob(jobId);
+    setJobsTick((n) => n + 1);
+    await refreshJobs();
+    if (activeId && runs.some((r) => r.id === activeId)) {
+      const list = await refresh();
+      if (list.length) setActiveId(list[0].id); else await create();
+    }
+  };
 
   return (
     <div className={'app' + (navOpen ? ' nav-open' : '')}>
       <Sidebar
-        convs={convs} jobConvs={jobConvs} activeId={activeId} page={page} navOpen={navOpen} runningIds={running}
+        convs={convs} jobConvs={jobConvs} activeId={activeId} page={page} navOpen={navOpen} runningIds={running} runningJobIds={runningJobIds}
         onNew={() => guard(create())}
         onGoal={(g) => guard(api.createJob({ name: g.slice(0, 60), prompt: g, schedule: { type: 'once', at: new Date().toISOString() } }).then(() => setToast('Objectif lancé : le résultat arrivera par notification.')))}
         onSelect={(id) => { setActiveId(id); setPage('chat'); setNavOpen(false); }}
         onPage={(p) => { setPage(p); if (p !== 'browser') { setBrowserTabToOpen(null); setBrowserPanelOpen(false); } setNavOpen(false); }}
         onUpdate={(id, patch) => api.updateConversation(id, patch).then(refresh).then(() => {}, (e: Error) => setError(e.message))}
+        onDeleteObjective={(jobId) => guard(deleteObjective(jobId))}
         onDelete={(id) => guard(api.deleteConversation(id).then(async () => {
           const list = await refresh();
           if (id === activeId) { if (list.length) setActiveId(list[0].id); else await create(); }

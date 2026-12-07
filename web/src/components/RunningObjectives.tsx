@@ -10,7 +10,7 @@ type Active = { job: Job; run: Conversation | null };
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 
 // Détail d'un objectif en cours : consigne complète et échanges de l'exécution, rafraîchis toutes les 3 s.
-function ObjectiveDetail({ active, onClose, onOpenRun }: { active: Active; onClose(): void; onOpenRun(id: string): void }) {
+function ObjectiveDetail({ active, onClose, onOpenRun, onCancel }: { active: Active; onClose(): void; onOpenRun(id: string): void; onCancel(job: Job): void }) {
   const { job, run } = active;
   const [messages, setMessages] = useState<StoredMessage[] | null>(null);
 
@@ -27,7 +27,10 @@ function ObjectiveDetail({ active, onClose, onOpenRun }: { active: Active; onClo
 
   return (
     <Dialog open title={job.name} description="Consigne et déroulé de l’exécution en cours." onClose={onClose} size="lg"
-      actions={run ? <button type="button" className="primary" onClick={() => onOpenRun(run.id)}>Ouvrir la conversation</button> : undefined}>
+      actions={<>
+        <button type="button" className="danger-btn" onClick={() => onCancel(job)}>Annuler l’objectif</button>
+        {run && <button type="button" className="primary" onClick={() => onOpenRun(run.id)}>Ouvrir la conversation</button>}
+      </>}>
       <p><small>Planning : {job.schedule ? scheduleLabel(job.schedule) : '—'} · Démarré : {when(job.lastRunAt)}</small></p>
       <h3>Objectif</h3>
       <p style={{ whiteSpace: 'pre-wrap' }}>{job.prompt}</p>
@@ -44,6 +47,8 @@ function ObjectiveDetail({ active, onClose, onOpenRun }: { active: Active; onClo
 export function RunningObjectives({ refreshKey, onOpenRun }: { refreshKey: number; onOpenRun(id: string): void }) {
   const [active, setActive] = useState<Active[] | null>(null);
   const [detail, setDetail] = useState<Active | null>(null);
+  // The list refreshes on its own every 5 s, so the cancelled objective leaves it shortly after.
+  const cancel = (job: Job) => void api.cancelJob(job.id).catch(() => {});
 
   useEffect(() => {
     let alive = true;
@@ -69,11 +74,12 @@ export function RunningObjectives({ refreshKey, onOpenRun }: { refreshKey: numbe
                 <strong>{a.job.name}</strong> <small><span className="spinner" role="img" aria-label="En cours" /> En cours…</small>
               </div>
               <button type="button" onClick={() => setDetail(a)}>Détails</button>
+              <button type="button" className="danger-btn" onClick={() => cancel(a.job)}>Annuler</button>
             </li>
           ))}
         </ul>
       )}
-      {detail && <ObjectiveDetail active={detail} onClose={() => setDetail(null)} onOpenRun={onOpenRun} />}
+      {detail && <ObjectiveDetail active={detail} onClose={() => setDetail(null)} onOpenRun={onOpenRun} onCancel={(job) => { cancel(job); setDetail(null); }} />}
     </section>
   );
 }

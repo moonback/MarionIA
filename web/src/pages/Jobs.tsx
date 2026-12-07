@@ -14,7 +14,7 @@ function relative(iso: string | null): string {
   return diff > 0 ? `dans ${span}` : `il y a ${span}`;
 }
 
-const STATUS: Record<string, string> = { ok: 'Réussi', error: 'Erreur', skipped: 'Ignoré' };
+const STATUS: Record<string, string> = { ok: 'Réussi', error: 'Erreur', skipped: 'Ignoré', cancelled: 'Annulé' };
 
 // Ready-made routines: they only fill the form, to adjust before creating. Scheduled runs can read but not write.
 export const ROUTINES: { name: string; prompt: string; schedule: Schedule }[] = [

@@ -16,10 +16,23 @@ export type SchedulerDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus
 
 const PREFIX = "Tâche autonome planifiée (pas d'utilisatrice présente, termine par un résumé) : ";
 
-export async function runJob(deps: SchedulerDeps, job: Job): Promise<'ok' | 'error' | 'skipped'> {
+// Executions in progress, so that the user can cancel one from the web app.
+const activeRuns = new Map<number, AbortController>();
+
+/** Aborts a running objective; false when it is not running. */
+export function cancelJobRun(jobId: number): boolean {
+  const ac = activeRuns.get(jobId);
+  if (!ac) return false;
+  ac.abort();
+  return true;
+}
+
+export async function runJob(deps: SchedulerDeps, job: Job): Promise<'ok' | 'error' | 'skipped' | 'cancelled'> {
   const { db, client, bus, workspaceDir, now } = deps;
-  let status: 'ok' | 'error' | 'skipped' = 'ok';
+  let status: 'ok' | 'error' | 'skipped' | 'cancelled' = 'ok';
   let conversationId: string | null = null;
+  const ac = new AbortController();
+  activeRuns.set(job.id, ac);
   try {
     const midnight = new Date(now());
     midnight.setHours(0, 0, 0, 0);
@@ -39,18 +52,31 @@ export async function runJob(deps: SchedulerDeps, job: Job): Promise<'ok' | 'err
       conversationId = conv.id;
       addMessage(db, { conversationId, role: 'user', content: PREFIX + job.prompt });
       // runAgent records usage per model call, which feeds the daily cap.
+      // Live view: the open conversation reloads at most once per second while the objective runs.
+      let lastEmit = 0;
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const emitChange = () => { timer = null; lastEmit = Date.now(); bus.emit({ type: 'conversation_updated', conversationId: conv.id }); };
+      const onStep = () => { if (!timer) timer = setTimeout(emitChange, Math.max(0, 1000 - (Date.now() - lastEmit))); };
       await runAgent({
-        db, client, conversationId, model: conv.model, tools: buildToolset('autonomous'),
+        db, client, conversationId, model: conv.model, tools: buildToolset('autonomous'), signal: ac.signal,
         ctx: { db, client, mode: 'autonomous', conversationId, bus, workspaceDir, now },
-        extra: [await memoryContext(db, job.prompt, client)], onEvent: () => {},
+        extra: [await memoryContext(db, job.prompt, client)], onEvent: onStep,
       });
-      const last = getMessages(db, conversationId).filter((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim()).at(-1);
-      notify(db, bus, { title: job.name, body: ((last?.content as string | undefined) ?? '(aucune réponse)').slice(0, 300), conversationId });
+      if (timer) clearTimeout(timer);
+      emitChange();
+      if (ac.signal.aborted) {
+        status = 'cancelled';
+        notify(db, bus, { title: job.name, body: 'Objectif annulé.', conversationId });
+      } else {
+        const last = getMessages(db, conversationId).filter((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim()).at(-1);
+        notify(db, bus, { title: job.name, body: ((last?.content as string | undefined) ?? '(aucune réponse)').slice(0, 300), conversationId });
+      }
     }
   } catch (e) {
     status = 'error';
     try { notify(db, bus, { title: job.name, body: `Échec : ${e instanceof Error ? e.message : String(e)}`, ...(conversationId ? { conversationId } : {}) }); } catch { /* keep going */ }
   }
+  activeRuns.delete(job.id);
   db.prepare('UPDATE jobs SET last_run_at = ?, last_status = ?, last_conversation_id = ? WHERE id = ?')
     .run(now().toISOString(), status, conversationId, job.id);
   bus.emit({ type: 'job_finished', jobId: job.id, conversationId, status });

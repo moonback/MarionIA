@@ -7,7 +7,7 @@ import { RunningObjectives } from '../components/RunningObjectives.tsx';
 
 const usd = (n: number) => `$${n.toFixed(n >= 1 ? 2 : 4)}`;
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
-const STATUS: Record<string, string> = { ok: 'Réussi', error: 'Erreur', skipped: 'Ignoré' };
+const STATUS: Record<string, string> = { ok: 'Réussi', error: 'Erreur', skipped: 'Ignoré', cancelled: 'Annulé' };
 
 type Props = { refreshKey: number; onOpenPage(p: Page): void; onOpenRun(id: string): void };
 

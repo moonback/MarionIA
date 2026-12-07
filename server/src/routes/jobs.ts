@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { getSettings, recordUsage } from '../db.ts';
 import { getConversation } from '../conversations.ts';
-import { runJob } from '../scheduler.ts';
+import { cancelJobRun, runJob } from '../scheduler.ts';
 import { createJob, deleteJob, getJob, listJobs, parseSchedule, updateJob } from '../tools/jobs.ts';
 
 const isId = (v: unknown): v is string => typeof v === 'string' && /^\d+$/.test(v);
@@ -85,6 +85,13 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       .catch((e) => console.error(`Job ${id} failed`, e))
       .finally(() => { db.prepare('UPDATE jobs SET running = 0 WHERE id = ?').run(id); });
     return reply.code(202).send({ started: true });
+  });
+
+  // Stops an objective in progress; its conversation keeps what was produced so far.
+  app.post('/api/jobs/:id/cancel', async (req, reply) => {
+    const raw = (req.params as { id?: unknown }).id;
+    if (!isId(raw)) return reply.code(400).send({ error: 'id invalide' });
+    return cancelJobRun(Number(raw)) ? reply.code(202).send({ cancelled: true }) : reply.code(404).send({ error: 'Aucun objectif en cours' });
   });
 
   app.get('/api/jobs/:id/runs', async (req, reply) => {
