@@ -230,7 +230,7 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
         </ul>
       )}
       <textarea
-        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / prompt · @ document · # projet )" aria-label="Message"
+        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / prompt · @ document · # projet · image=description pour générer une image )" aria-label="Message"
         role="combobox" aria-autocomplete="list" aria-expanded={menuOpen || mentionOpen || projectMentionOpen}
         aria-controls={menuOpen ? 'slash-menu' : mentionOpen ? 'mention-menu' : projectMentionOpen ? 'project-mention-menu' : undefined}
         aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : mentionMatches[active] ? `mention-${active}` : projectMatches[active] ? `project-mention-${projectMatches[active].id}` : undefined}

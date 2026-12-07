@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { runAgent } from '../agent.ts';
@@ -11,6 +12,9 @@ import { generateTitle, refreshSummary, textOf, toolsFor } from '../chatTurn.ts'
 import { checkBudgetAlerts, monthlyCapReached } from '../budget.ts';
 import type { AgentEvent, ContentPart } from '../types.ts';
 import { getSettings, recordUsage } from '../db.ts';
+import { imageTools, imagePromptOf } from '../tools/image.ts';
+
+const generateImage = imageTools.find((t) => t.name === 'generate_image')!;
 
 const validContent = (c: unknown): c is string | ContentPart[] =>
   typeof c === 'string' ? c.trim() !== '' : Array.isArray(c) && c.length > 0;
@@ -128,12 +132,26 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       ].filter(Boolean).join('\n');
     }).join('\n\n');
 
+    // `image=<prompt>` runs the image tool directly, without a model turn; the picture shows as a tool card, like any generated one.
+    const imagePrompt = imagePromptOf(userText);
+    const imageOffered = imagePrompt !== null && projectTools.some((t) => t.name === generateImage.name) && getSettings(db).toolApprovalModes[generateImage.name] !== 'deny';
+
     reply.hijack();
     const raw = reply.raw;
     raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     const send = (e: AgentEvent) => { if (!raw.destroyed) raw.write(`data: ${JSON.stringify(e)}\n\n`); };
     const ac = new AbortController();
     running.set(id, ac);
+    const runImage = async (prompt: string): Promise<'stop' | 'aborted'> => {
+      const callId = `call_${randomUUID()}`, args = { prompt };
+      addMessage(db, { conversationId: id, role: 'assistant', content: '', toolCalls: [{ id: callId, type: 'function', function: { name: generateImage.name, arguments: JSON.stringify(args) } }] });
+      send({ type: 'tool_call', id: callId, name: generateImage.name, args });
+      let result: string, isError = false;
+      try { result = JSON.stringify(await generateImage.run(args, { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser })); } catch (e) { result = `Erreur : ${e instanceof Error ? e.message : String(e)}`; isError = true; }
+      addMessage(db, { conversationId: id, role: 'tool', content: result, toolCallId: callId });
+      send({ type: 'tool_result', id: callId, name: generateImage.name, result, isError });
+      return ac.signal.aborted ? 'aborted' : 'stop';
+    };
     // Leaving the page does not stop the answer: it is saved as usual. Only Stop aborts it. With nobody
     // listening, a tool approval cannot be given, so it is refused.
     let attached = true;
@@ -143,7 +161,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     });
 
     try {
-      const reason = await runAgent({
+      const reason = imageOffered ? await runImage(imagePrompt!) : await runAgent({
         db, client, conversationId: id, model: model ?? project?.model ?? conv.model, tools: projectTools, persona: persona?.instructions,
         ctx: { db, client, mode: 'interactive', conversationId: id, bus, workspaceDir, now, browser },
         extra: [project?.instructions ? `Consignes du projet « ${project.name} » :\n${project.instructions}` : '', referencedProjectContext, project ? '' : await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText, projectDocs)],

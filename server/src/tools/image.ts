@@ -7,6 +7,12 @@ import { resolveInWorkspace } from './files.ts';
 
 const EXTENSIONS: Record<string, string> = { png: 'png', jpeg: 'jpg', webp: 'webp', gif: 'gif' };
 
+/** The prompt of a message typed as `image=<prompt>`; null for any other message (or an empty prompt). */
+export function imagePromptOf(text: string): string | null {
+  const prompt = /^image=([\s\S]*)$/.exec(text.trim())?.[1].trim();
+  return prompt ? prompt : null;
+}
+
 export const imageTools: ToolDef[] = [
   {
     name: 'generate_image', autonomousSafe: false,
