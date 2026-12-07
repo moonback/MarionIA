@@ -13,7 +13,7 @@ Conversations, mémoire, tâches planifiées, documents, base de connaissances, 
 [![Fastify](https://img.shields.io/badge/Fastify-5-000000?logo=fastify&logoColor=white)](https://fastify.dev)
 [![SQLite](https://img.shields.io/badge/SQLite-node%3Asqlite-003B57?logo=sqlite&logoColor=white)](https://nodejs.org/api/sqlite.html)
 
-[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md) · [Roadmap avancée](roadmap-2.md)
+[Démarrer](#démarrage-rapide) · [Fonctionnalités](#fonctionnalités) · [Configuration](#configuration) · [Sécurité](#sécurité) · [Feuille de route](ROADMAP.md) · [Roadmap avancée](roadmap-2.md) · [Roadmap IA](roadmap-ia.md)
 
 </div>
 
@@ -32,7 +32,7 @@ Marion est un agent IA **local** : ton historique, ta mémoire, tes fichiers et 
 
 | Domaine | Ce que tu peux faire |
 |---|---|
-| **Conversations** | Streaming, modifier et relancer un message, régénérer avec des variantes, brancher une conversation, épingler, archiver, rechercher en plein texte, exporter en Markdown ou JSON. |
+| **Conversations** | Streaming, modifier et relancer un message, régénérer avec des variantes, reformuler une réponse en un clic (plus court, plus formel, plus clair), la traduire en anglais, brancher une conversation, épingler, archiver, rechercher en plein texte, exporter en Markdown ou JSON. |
 | **Organisation** | Ranger par **dossier** et par **étiquette colorée** ; titre et **résumé automatiques** affichés au survol dans la barre latérale. |
 | **Équipes d’agents** | Composer des équipes de 1 à 8 agents avec rôles, consignes, modèles et outils autonomes autorisés ; définir des contrats JSON versionnés ; simuler puis confirmer une mission ; arbitrer plusieurs contributions ; suivre les exécutions dans une file persistante priorisée. |
 | **Espaces de projet** | Créer, renommer, archiver et supprimer des projets ; regrouper conversations, tâches et documents ; gérer consignes, modèle et outils autorisés ; suivre décisions, exigences et historique. Les espaces disposent d'un contexte isolé et d'une navigation par onglets. Dans le champ de message, `#Nom du projet` ajoute le contexte du projet à la discussion. |
@@ -319,7 +319,7 @@ docs/        Plans et spécifications de conception
 ### Conventions
 
 - Les migrations de base sont **ajoutées en fin de liste** (`server/src/db.ts`) et jamais modifiées.
-- Chaque fonctionnalité livrée s'accompagne de tests (Vitest) et d'une mise à jour de ce README si elle ajoute un outil, une variable ou un réglage.
+- Chaque fonctionnalité livrée s'accompagne de tests (Vitest) et, à chaque fusion dans `main`, `README.md` et `roadmap-ia.md` sont mis à jour pour refléter les fonctionnalités et leur statut réels.
 - Les feuilles de route sont [ROADMAP.md](ROADMAP.md) et [roadmap-2.md](roadmap-2.md) : chaque item est numéroté, priorisé et son statut doit refléter la livraison réelle.
 
 ## Limites connues

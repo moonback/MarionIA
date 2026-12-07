@@ -68,3 +68,16 @@ export function showVariant(db: DatabaseSync, conversationId: string, n: number)
 export function clearVariants(db: DatabaseSync, conversationId: string): void {
   db.prepare('DELETE FROM answer_variants WHERE conversation_id = ?').run(conversationId);
 }
+
+
+/** One-click text transformations; these never enter conversation history. */
+export type RewriteAction = 'shorter' | 'formal' | 'translate-en' | 'clearer';
+
+export function rewriteInstruction(action: RewriteAction): string {
+  switch (action) {
+    case 'shorter': return 'Réécris le texte de façon plus concise. Garde les informations importantes et n’ajoute aucun fait.';
+    case 'formal': return 'Réécris le texte dans un ton plus formel et professionnel, sans changer son sens ni ajouter de faits.';
+    case 'translate-en': return 'Traduis fidèlement le texte en anglais naturel. Conserve le sens, le ton et la mise en forme utile.';
+    case 'clearer': return 'Réécris le texte pour le rendre plus clair et facile à comprendre, sans perdre d’information ni ajouter de faits.';
+  }
+}

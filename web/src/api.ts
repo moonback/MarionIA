@@ -9,7 +9,7 @@ import type { SearchHit } from '../../server/src/conversations.ts';
 import type { Backup } from '../../server/src/backup.ts';
 import type { IndexResult, KnowledgeStatus } from '../../server/src/knowledge.ts';
 import type { McpStatus } from '../../server/src/mcp.ts';
-import type { Variants } from '../../server/src/variants.ts';
+import type { RewriteAction, Variants } from '../../server/src/variants.ts';
 import type { SavedPrompt } from '../../server/src/routes/prompts.ts';
 import type { Persona } from '../../server/src/personas.ts';
 import type { FileProposal, WorkspaceEntry } from '../../server/src/routes/files.ts';
@@ -39,6 +39,8 @@ export const createConversation = (model?: string, projectId?: string) =>
   fetch('/api/conversations', send('POST', { ...(model ? { model } : {}), ...(projectId ? { projectId } : {}) })).then((r) => json<Conversation>(r));
 export const getConversation = (id: string) =>
   fetch(`/api/conversations/${id}`).then((r) => json<{ conversation: Conversation; messages: StoredMessage[]; variants: Variants }>(r));
+export const rewriteMessage = (id: string, text: string, action: RewriteAction) =>
+  fetch(`/api/conversations/${id}/rewrite`, send('POST', { text, action })).then((r) => json<{ text: string; model: string }>(r)).then((r) => r.text);
 export const showVariant = (id: string, n: number) =>
   fetch(`/api/conversations/${id}/variants/${n}`, send('POST')).then((r) => json<{ messages: StoredMessage[]; variants: Variants }>(r));
 export const branchConversation = (id: string, turn: number) =>
