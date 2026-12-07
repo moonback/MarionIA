@@ -27,6 +27,15 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
   const now = deps.now ?? (() => new Date());
   // Tool calls waiting for the user, keyed "conversationId:callId"; lives only as long as the run's stream.
   const pending = new Map<string, (ok: boolean) => void>();
+  // One answer at a time per conversation; it keeps running when the client leaves (switching conversation, closing the tab).
+  const running = new Map<string, AbortController>();
+
+  app.post('/api/conversations/:id/stop', async (req, reply) => {
+    const ac = running.get((req.params as { id: string }).id);
+    if (!ac) return reply.code(404).send({ error: 'Aucune réponse en cours' });
+    ac.abort();
+    return { stopped: true };
+  });
 
   app.post('/api/conversations/:id/approvals/:callId', async (req, reply) => {
     const { id, callId } = req.params as { id: string; callId: string };
@@ -43,6 +52,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const { content, model, editIndex, regenerate } = (req.body ?? {}) as { content?: unknown; model?: unknown; editIndex?: unknown; regenerate?: unknown };
     const conv = getConversation(db, id);
     if (!conv) return reply.code(404).send({ error: 'Conversation introuvable' });
+    if (running.has(id)) return reply.code(409).send({ error: 'Une réponse est déjà en cours dans cette conversation.' });
     if (regenerate !== undefined && (regenerate !== true || content !== undefined || editIndex !== undefined || conv.kind !== 'chat'))
       return reply.code(400).send({ error: 'regenerate : true, sans content ni editIndex' });
     if (!regenerate && !validContent(content)) return reply.code(400).send({ error: 'content ne doit pas être vide' });
@@ -100,7 +110,14 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     const send = (e: AgentEvent) => { if (!raw.destroyed) raw.write(`data: ${JSON.stringify(e)}\n\n`); };
     const ac = new AbortController();
-    raw.on('close', () => ac.abort());
+    running.set(id, ac);
+    // Leaving the page does not stop the answer: it is saved as usual. Only Stop aborts it. With nobody
+    // listening, a tool approval cannot be given, so it is refused.
+    let attached = true;
+    raw.on('close', () => {
+      attached = false;
+      for (const [key, decide] of pending) if (key.startsWith(id + ':')) decide(false);
+    });
 
     try {
       const reason = await runAgent({
@@ -109,7 +126,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
         extra: [project?.instructions ? `Consignes du projet « ${project.name} » :\n${project.instructions}` : '', referencedProjectContext, project ? '' : await memoryContext(db, userText, client, persona?.id ?? null), await mentionedDocs(db, userText, projectDocs)],
         onEvent: send, signal: ac.signal,
         approve: ({ id: callId }) => new Promise<boolean>((resolve) => {
-          if (ac.signal.aborted) return resolve(false);
+          if (ac.signal.aborted || !attached) return resolve(false);
           const key = `${id}:${callId}`;
           const decide = (ok: boolean) => { pending.delete(key); ac.signal.removeEventListener('abort', onAbort); resolve(ok); };
           const onAbort = () => decide(false); // closed tab or Stop: the action is refused
@@ -129,6 +146,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       if (reason !== 'aborted') void refreshSummary(db, client, id).then((s) => { if (s) bus.emit({ type: 'conversation_updated', conversationId: id }); }).catch(() => {});
     } catch (e) {
       send({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+    } finally {
+      running.delete(id);
     }
     raw.end();
   });

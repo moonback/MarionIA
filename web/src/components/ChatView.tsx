@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as api from '../api.ts';
 import { readSSE } from '../sse.ts';
+import { endRun, runOf, startRun, subscribeRun, updateRun } from '../runs.ts';
 import { applyEvent, fromStored, latestPlan, truncateAtUser, withText, type UiMessage } from '../chatState.ts';
 import type { PlanStep } from '../../../server/src/tools/plan.ts';
 import { MessageItem } from './MessageItem.tsx';
@@ -20,9 +21,10 @@ import { IconBook, IconCamera, IconChevronLeft, IconChevronRight, IconDownload, 
 
 /** `live` vient de l'app : la voix continue quand l'utilisatrice change de page ou de conversation. */
 export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0, live }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void; reloadKey?: number; live: ReturnType<typeof useLiveVoice> }) {
-  const [messages, setMessages] = useState<UiMessage[]>([]);
+  // Une réponse peut être en cours pour cette conversation alors qu'on y revient : on la reprend.
+  const [messages, setMessages] = useState<UiMessage[]>(() => runOf(id)?.messages ?? []);
   const [model, setModel] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(() => !!runOf(id));
   const [readOnly, setReadOnly] = useState(false); // job runs are not chats: no composer
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [variants, setVariants] = useState<Variants>({ index: 1, count: 1 });
@@ -39,7 +41,8 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
   const liveActive = voiceHere && (live.status === 'connecting' || live.status === 'listening' || live.status === 'speaking');
   const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('marion.speak') === '1'; } catch { return false; } });
   const toggleSpeak = (on: boolean) => { setAutoSpeak(on); if (!on) voice.cancelSpeak(); try { localStorage.setItem('marion.speak', on ? '1' : '0'); } catch { /* storage unavailable */ } };
-  const abort = useRef<AbortController | null>(null);
+  const mounted = useRef(false); // a finished answer is read aloud only while its conversation is open
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const bottom = useRef<HTMLDivElement>(null);
   const latest = useRef(messages); // read synchronously in send(), to restore on failure
   latest.current = messages;
@@ -49,11 +52,19 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
     setProjectName(null);
     api.getConversation(id).then(({ conversation, messages, variants }) => {
       if (cancelled) return;
-      setModel(conversation.model); setReadOnly(conversation.kind === 'job'); setMessages(fromStored(messages)); setVariants(variants); setPersonaId(conversation.personaId);
+      setModel(conversation.model); setReadOnly(conversation.kind === 'job'); if (!runOf(id)) setMessages(fromStored(messages)); setVariants(variants); setPersonaId(conversation.personaId);
       if (conversation.projectId) api.getProject(conversation.projectId).then((project) => { if (!cancelled) setProjectName(project.project.name); }).catch(() => {});
     }).catch((e: Error) => { if (!cancelled) setMessages([{ id: 'err', conversationId: id, role: 'assistant', content: '⚠️ ' + e.message, createdAt: '' }]); });
-    return () => { cancelled = true; abort.current?.abort(); voice.cancelSpeak(); };
+    return () => { cancelled = true; voice.cancelSpeak(); };
   }, [id, voice.cancelSpeak, live.stop]);
+
+  // La réponse continue hors de cette vue : on suit ses messages et son état tant qu'on est ici.
+  useEffect(() => {
+    const unsubscribe = subscribeRun(id, (m, running) => { setMessages(m); setBusy(running); });
+    const run = runOf(id);
+    if (run) setMessages(run.messages);
+    return unsubscribe;
+  }, [id]);
 
   // Messages added from elsewhere (Telegram): reload, unless this page is itself streaming an answer.
   useEffect(() => {
@@ -67,41 +78,41 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
 
   /** content null regenerates the last answer. */
   async function send(content: string | ContentPart[] | null, editIndex?: number): Promise<boolean> {
-    if (liveActive) return false;
+    if (liveActive || runOf(id)) return false;
     voice.cancelSpeak();
     let spoken = '';
     const ac = new AbortController();
-    abort.current = ac;
-    setBusy(true);
     const before = latest.current;
-    if (content === null) setMessages(before.slice(0, before.findLastIndex((m) => m.role === 'user') + 1));
+    let start: UiMessage[];
+    if (content === null) start = before.slice(0, before.findLastIndex((m) => m.role === 'user') + 1);
     else {
       const user: UiMessage = { id: `local-${crypto.randomUUID()}`, conversationId: id, role: 'user', content, createdAt: new Date().toISOString() };
-      setMessages([...(editIndex === undefined ? before : truncateAtUser(before, editIndex)), user]);
+      start = [...(editIndex === undefined ? before : truncateAtUser(before, editIndex)), user];
     }
+    // The run lives in runs.ts: it goes on if the user switches conversation, and only Stop ends it.
+    startRun(id, start, ac);
     let res: Response;
     try {
       res = await api.sendMessage(id, content, model, ac.signal, editIndex);
     } catch (e) {
       // failed before streaming (the server changed nothing): restore the previous messages, show the error, give the text back
-      setMessages(applyEvent(before, { type: 'error', message: (e as Error).message }));
-      setBusy(false);
+      endRun(id, applyEvent(before, { type: 'error', message: (e as Error).message }));
       return false;
     }
     try {
       await readSSE(res, (e) => {
         if (e.type === 'title') refresh();
         if (e.type === 'delta') spoken += e.text;
-        setMessages((m) => applyEvent(m, e));
+        updateRun(id, (m) => applyEvent(m, e));
       });
     } catch (e) {
-      if (!ac.signal.aborted) setMessages((m) => applyEvent(m, { type: 'error', message: (e as Error).message }));
+      updateRun(id, (m) => applyEvent(m, { type: 'error', message: (e as Error).message }));
     } finally {
-      setMessages((m) => applyEvent(m, { type: 'done', reason: 'stop' })); // clears pending after abort / dropped stream
-      setBusy(false);
+      const last = runOf(id)?.messages ?? start;
+      endRun(id, applyEvent(last, { type: 'done', reason: 'stop' })); // clears pending after stop / dropped stream
       refresh();
       api.getConversation(id).then((r) => setVariants(r.variants)).catch(() => {});
-      if (autoSpeak && !ac.signal.aborted) voice.speak(toSpeechText(spoken));
+      if (autoSpeak && mounted.current) voice.speak(toSpeechText(spoken));
     }
     return true;
   }
@@ -203,7 +214,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
       {voiceHere && live.cameraStream && <LiveCameraPreview stream={live.cameraStream} />}
       <PlanPanel steps={latestPlan(messages)} />
       {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send}
-        estimate={(t, signal) => api.estimateMessage(id, t, model, signal)} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else abort.current?.abort(); }} />}
+        estimate={(t, signal) => api.estimateMessage(id, t, model, signal)} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else void api.stopAnswer(id).catch(() => {}); }} />}
     </>
   );
 }

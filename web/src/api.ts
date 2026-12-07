@@ -56,6 +56,7 @@ export async function sendMessage(id: string, content: string | ContentPart[] | 
   if (!res.ok) await json(res);
   return res;
 }
+export const stopAnswer = (id: string) => fetch(`/api/conversations/${id}/stop`, send('POST')).then((r) => json<{ stopped: boolean }>(r));
 export const listModels = () => fetch('/api/models').then((r) => json<ModelInfo[]>(r));
 export const getSettings = () => fetch('/api/settings').then((r) => json<Settings>(r));
 export const putSettings = (patch: Partial<Settings>) => fetch('/api/settings', send('PUT', patch)).then((r) => json<Settings>(r));
