@@ -90,7 +90,68 @@ export function openedBrowserTab(run: ToolRun): { id: string; url: string; title
   } catch { return null; }
 }
 
-export function ToolCard({ run, onDecide, onOpenBrowser }: { run: ToolRun; onDecide?(approved: boolean): Promise<unknown>; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
+export type WebDetail = {
+  queries: { query: string; summary?: string; error?: string }[];
+  answer?: string;
+  sources: { title: string; url: string; fetched?: boolean; error?: string }[];
+};
+
+function sourcesOf(v: unknown): WebDetail['sources'] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((s) => s && typeof s.url === 'string').map((s) => ({
+    title: typeof s.title === 'string' && s.title ? s.title : s.url,
+    url: s.url,
+    fetched: typeof s.fetched === 'boolean' ? s.fetched : undefined,
+    error: typeof s.error === 'string' ? s.error : undefined,
+  }));
+}
+
+/** What a web_search / web_research run looked for and found; null for any other run. Works on the live args too. */
+export function webDetail(run: ToolRun): WebDetail | null {
+  if (run.name !== 'web_search' && run.name !== 'web_research') return null;
+  const args = (run.args ?? {}) as { query?: unknown; queries?: unknown };
+  const asked = Array.isArray(args.queries) ? args.queries.map(String) : typeof args.query === 'string' ? [args.query] : [];
+  let result: any = null;
+  if (run.status === 'done' && run.result) { try { result = JSON.parse(run.result); } catch { result = null; } }
+  if (run.name === 'web_search') {
+    return { queries: asked.map((query) => ({ query })), answer: typeof result?.answer === 'string' ? result.answer : undefined, sources: sourcesOf(result?.sources) };
+  }
+  const done = Array.isArray(result?.queries)
+    ? result.queries.map((q: any) => ({ query: String(q?.query ?? ''), summary: typeof q?.searchSummary === 'string' ? q.searchSummary : undefined, error: typeof q?.error === 'string' ? q.error : undefined }))
+    : null;
+  return { queries: done ?? asked.map((query) => ({ query })), sources: sourcesOf(result?.sources) };
+}
+
+function WebDetailView({ web, done }: { web: WebDetail; done: boolean }) {
+  return (
+    <div className="web-detail">
+      <div className="tool-label">Recherches</div>
+      <ul className="web-queries">
+        {web.queries.map((q, i) => (
+          <li key={i}><strong>{q.query}</strong>{q.summary && <p>{q.summary}</p>}{q.error && <p className="field-error">{q.error}</p>}</li>
+        ))}
+      </ul>
+      {web.answer && (<><div className="tool-label">Réponse</div><p className="web-answer">{web.answer}</p></>)}
+      {web.sources.length > 0 && (
+        <>
+          <div className="tool-label">Sources ({web.sources.length})</div>
+          <ul className="web-sources">
+            {web.sources.map((s) => (
+              <li key={s.url}>
+                {/^https?:\/\//i.test(s.url) ? <a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> : <span>{s.title}</span>}
+                {s.fetched === true && <small>lue</small>}
+                {s.error && <small>non lue : {s.error}</small>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!done && web.sources.length === 0 && <p className="empty">Recherche en cours…</p>}
+    </div>
+  );
+}
+
+export function ToolCard({ run, onDecide, onOpenBrowser }:{ run: ToolRun; onDecide?(approved: boolean): Promise<unknown>; onOpenBrowser?(tab: { id: string; url: string; title: string }): void }) {
   const [sent, setSent] = useState(false);
   const [failed, setFailed] = useState('');
   const waiting = run.awaiting && run.status === 'running';
@@ -103,15 +164,29 @@ export function ToolCard({ run, onDecide, onOpenBrowser }: { run: ToolRun; onDec
   const image = generatedImageUrl(run);
   const openedTab = openedBrowserTab(run);
   const doc = createdDocument(run);
+  const web = webDetail(run);
   const prompt = String((run.args as { prompt?: unknown } | null)?.prompt ?? 'Image générée');
   return (
     <>
-      <details className={'tool ' + (refused ? 'error' : run.status) + (waiting ? ' awaiting' : '')} open={waiting || undefined}>
-        <summary><span className="tool-dot" aria-hidden /> <code>{run.name}</code> <span className="tool-status">{status}</span></summary>
+      <details className={'tool ' + (refused ? 'error' : run.status) + (waiting ? ' awaiting' : '')} open={waiting || !!web || undefined}>
+        <summary><span className="tool-dot" aria-hidden /> <code>{run.name}</code>{web && <span className="tool-query">{web.queries.map((q) => q.query).join(' · ')}</span>} <span className="tool-status">{status}</span></summary>
         <div className="tool-body">
-          <div className="tool-label">Arguments</div>
-          <pre>{JSON.stringify(run.args, null, 2)}</pre>
-          {run.result !== undefined && (<><div className="tool-label">Résultat</div><pre>{run.result}</pre></>)}
+          {web ? (
+            <>
+              <WebDetailView web={web} done={run.status !== 'running'} />
+              <details className="tool-raw"><summary>Données brutes</summary>
+                <div className="tool-label">Arguments</div>
+                <pre>{JSON.stringify(run.args, null, 2)}</pre>
+                {run.result !== undefined && (<><div className="tool-label">Résultat</div><pre>{run.result}</pre></>)}
+              </details>
+            </>
+          ) : (
+            <>
+              <div className="tool-label">Arguments</div>
+              <pre>{JSON.stringify(run.args, null, 2)}</pre>
+              {run.result !== undefined && (<><div className="tool-label">Résultat</div><pre>{run.result}</pre></>)}
+            </>
+          )}
           {waiting && onDecide && (
             <div className="approval" role="group" aria-label="Validation de l'action">
               <span>Marion veut exécuter cette action. L'autorisez-vous ?</span>

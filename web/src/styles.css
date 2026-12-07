@@ -256,6 +256,12 @@ fieldset { margin: 0; min-width: 0; }
 .goal-btn:hover .sb-icon svg { animation-duration: 1.2s; }
 @keyframes goal-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { .goal-btn .sb-icon svg { animation: none; } }
+/* Recherches web : requête visible dans l'en-tête, détail ouvert par défaut. */
+.tool-query { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12.5px; }
+.web-queries, .web-sources { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.web-queries p, .web-answer { margin: 2px 0 0; color: var(--soft-text); font-size: 13px; white-space: pre-wrap; }
+.web-sources small { margin-left: 6px; color: var(--muted); }
+.tool-raw { margin-top: 8px; }
 .conv-cancel { flex: none; margin-right: 4px; padding: 2px 8px; border: 1px solid var(--danger); border-radius: 8px; background: transparent; color: var(--danger); font-size: 12px; cursor: pointer; }
 .conv-cancel:hover { background: var(--danger-soft, transparent); }
 .conv-delete { flex: none; width: 28px; height: 28px; margin-right: 4px; color: var(--muted); }
