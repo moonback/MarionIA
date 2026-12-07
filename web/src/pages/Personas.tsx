@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Persona } from '../../../server/src/personas.ts';
 import * as api from '../api.ts';
+import { generatePersona } from '../personaGeneration.ts';
 import { ModelPicker } from '../components/ModelPicker.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 
@@ -16,6 +17,9 @@ export function PersonasPage() {
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Persona | null>(null);
+  const [generationPrompt, setGenerationPrompt] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const [generated, setGenerated] = useState(false);
 
   const load = useCallback(() => api.listPersonas().then(setItems).catch((e: Error) => setError(e.message)), []);
   useEffect(() => {
@@ -25,14 +29,30 @@ export function PersonasPage() {
   }, [load]);
 
   const set = (patch: Partial<api.PersonaInput>) => setForm((f) => ({ ...f, ...patch }));
-  const reset = () => { setForm(EMPTY); setEditing(null); setModalOpen(false); };
+  const reset = () => {
+    setForm(EMPTY); setEditing(null); setModalOpen(false);
+    setGenerationPrompt(''); setGenerated(false); setGenerating(false);
+  };
   const save = () => {
     setError(null);
     (editing === null ? api.createPersona(form) : api.updatePersona(editing, form))
       .then(() => { reset(); return load(); }).catch((e: Error) => setError(e.message));
   };
-  const edit = (p: Persona) => { setEditing(p.id); setForm({ name: p.name, instructions: p.instructions, model: p.model, tools: p.tools }); setError(null); setModalOpen(true); };
+  const edit = (p: Persona) => { setEditing(p.id); setForm({ name: p.name, instructions: p.instructions, model: p.model, tools: p.tools }); setError(null); setGenerated(false); setModalOpen(true); };
   const remove = (p: Persona) => setDeleteTarget(p);
+
+  const createWithAI = async () => {
+    setGenerating(true); setError(null); setGenerated(false);
+    try {
+      const proposal = await generatePersona(generationPrompt);
+      setForm(proposal);
+      setGenerated(true);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   const toggleTool = (name: string, on: boolean) => set({ tools: on ? [...(form.tools ?? []), name] : (form.tools ?? []).filter((t) => t !== name) });
   const toolLabel = (p: Persona) => p.tools === null ? 'tous les outils' : p.tools.length ? `${p.tools.length} outil${p.tools.length > 1 ? 's' : ''}` : 'aucun outil';
@@ -44,6 +64,17 @@ export function PersonasPage() {
       <div className="prompt-toolbar"><span>{items.length} persona{items.length > 1 ? "s" : ""}</span><button type="button" className="primary" onClick={() => { reset(); setModalOpen(true); }}>Nouveau persona</button></div>
       <Dialog open={modalOpen} title={editing === null ? "Créer un persona" : "Modifier le persona"} description="Définis le rôle, les consignes, le modèle et les outils autorisés." onClose={reset} actions={<><button type="button" className="secondary" onClick={reset}>Annuler</button><button type="button" className="primary" disabled={!form.name.trim() || !form.instructions.trim()} onClick={save}>{editing === null ? "Créer le persona" : "Enregistrer"}</button></>}>
       <form className="persona-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        {editing === null && <section className="rewrite-result persona-ai-builder">
+          <div className="rewrite-result-head"><strong>Créer avec l’IA</strong><span>À partir d’une description</span></div>
+          <label>Décris le persona que tu souhaites
+            <textarea rows={3} value={generationPrompt} onChange={(e) => setGenerationPrompt(e.target.value)} maxLength={5000} placeholder="Ex. : Crée un développeur Python senior spécialisé en FastAPI, qui analyse le code, corrige les bugs et propose des architectures maintenables." />
+          </label>
+          <div className="rewrite-actions">
+            <button type="button" className="primary" disabled={generating || generationPrompt.trim().length < 10} onClick={() => void createWithAI()}>{generating ? 'Génération en cours…' : 'Générer le persona'}</button>
+            <small>La proposition sera préremplie et restera modifiable avant enregistrement.</small>
+          </div>
+          {generated && <p role="status">Proposition générée. Vérifie le rôle, le modèle et les outils avant de créer le persona.</p>}
+        </section>}
         <label>Nom<input value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Juriste, Coach sportif…" maxLength={60} /></label>
         <label>Consignes (ton, rôle, règles)
           <textarea rows={5} value={form.instructions} onChange={(e) => set({ instructions: e.target.value })} placeholder="Tu es une juriste rigoureuse. Tu cites tes sources…" />
