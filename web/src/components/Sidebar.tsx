@@ -14,6 +14,32 @@ import {
 } from './Icons.tsx';
 
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
+const activityDate = (value: string) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+const activityLabel = (value: string) => {
+  const date = activityDate(value);
+  if (!date) return '';
+  const now = new Date();
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(now) - day(date)) / 86400000);
+  if (diff === 0) return 'Aujourd’hui';
+  if (diff === 1) return 'Hier';
+  return new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(date);
+};
+const activityGroup = (value: string): 'today' | 'yesterday' | 'week' | 'older' => {
+  const date = activityDate(value);
+  if (!date) return 'older';
+  const now = new Date();
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(now) - day(date)) / 86400000);
+  return diff <= 0 ? 'today' : diff === 1 ? 'yesterday' : diff < 7 ? 'week' : 'older';
+};
+const GROUP_LABEL: Record<'today' | 'yesterday' | 'week' | 'older', string> = {
+  today: 'Aujourd’hui', yesterday: 'Hier', week: '7 derniers jours', older: 'Plus anciennes',
+};
+
 
 export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings' | 'projects' | 'agents';
 
@@ -41,6 +67,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
   const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
   const [renameText, setRenameText] = useState('');
   const [collapsed, setCollapsed] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'pinned' | 'telegram' | 'project'>('all');
   const [theme, setTheme] = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -104,12 +131,20 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
   const openSearch = () => { setQ(''); setSearchOpen(true); };
   const pickResult = (id: string) => { setSearchOpen(false); setQ(''); onSelect(id); };
 
-  const list = archives ?? convs;
+  const sourceList = archives ?? convs;
+  const list = archives ? sourceList : sourceList.filter((c) => {
+    if (filter === 'pinned') return c.pinned;
+    if (filter === 'telegram') return c.channel === 'telegram';
+    if (filter === 'project') return !!c.projectId;
+    return true;
+  });
   const pinned = archives ? [] : list.filter((c) => c.pinned);
   const recent = archives ? list : list.filter((c) => !c.pinned);
-  // Recent conversations with a folder are listed under the folder's name; the others stay under "Récentes".
   const loose = recent.filter((c) => !c.folder || archives);
-  const folderNames = [...new Set(convs.map((c) => c.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const temporalGroups = (['today', 'yesterday', 'week', 'older'] as const).map((key) => ({
+    key, label: GROUP_LABEL[key], items: loose.filter((c) => activityGroup(c.updatedAt) === key),
+  })).filter((group) => group.items.length > 0);
+  const folderNames = [...new Set(recent.map((c) => c.folder).filter((f): f is string => !!f))].sort((a, b) => a.localeCompare(b, 'fr'));
   const saveOrganize = () => {
     const c = organizeTarget;
     if (!c) return;
@@ -124,8 +159,16 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
       <div key={c.id} className={'conv' + (active ? ' active' : '') + (c.pinned && !archives ? ' pinned' : '')} style={{ '--i': Math.min(i, 14) } as CSSProperties}>
         <button className="conv-title" onClick={() => onSelect(c.id)} title={c.summary ? `${c.title ?? 'Nouvelle conversation'}
 ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page' : undefined}>
-          {c.label && <span className="conv-dot" role="img" aria-label={`Étiquette ${labelInfo(c.label).name}`} style={{ background: labelInfo(c.label).color }} />}
-          {c.channel === 'telegram' && <IconSend size={13} className="conv-channel" role="img" aria-hidden={false} aria-label="Telegram" />}{c.title ?? 'Nouvelle conversation'}
+          <span className="conv-title-line">
+            {c.label && <span className="conv-dot" role="img" aria-label={`Étiquette ${labelInfo(c.label).name}`} style={{ background: labelInfo(c.label).color }} />}
+            {c.channel === 'telegram' && <IconSend size={12} className="conv-channel" role="img" aria-hidden={false} aria-label="Telegram" />}
+            <span className="conv-name">{c.title ?? 'Nouvelle conversation'}</span>
+          </span>
+          {(c.summary || c.projectId || !archives) && <span className="conv-meta">
+            {c.summary && <span className="conv-summary">{c.summary}</span>}
+            <span className="conv-date">{archives ? '' : activityLabel(c.updatedAt)}</span>
+            {c.projectId && <span className="conv-project">Projet</span>}
+          </span>}
         </button>
         <Menu label={`Actions pour « ${c.title ?? 'Nouvelle conversation'} »`} trigger={<IconMore size={16} />} triggerClassName="icon-btn conv-more"
           items={[
@@ -162,8 +205,24 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
         </button>
       </div>
 
+      {!collapsed && <nav className="sb-primary" aria-label="Navigation principale">
+        {(['home', 'projects', 'agents', 'tasks'] as Page[]).map((p) => {
+          const item = LINKS.find(([key]) => key === p);
+          if (!item) return null;
+          const [key, label, icon] = item;
+          return <button key={key} className={'sb-item' + (page === key ? ' active' : '')} aria-current={page === key ? 'page' : undefined} onClick={() => onPage(key)}>
+            <span className="sb-icon">{icon}</span><span>{label}</span>
+          </button>;
+        })}
+      </nav>}
+
       {!collapsed && (
         <div className="sb-scroll">
+          {!archives && <div className="sb-filter-bar" role="group" aria-label="Filtrer les conversations">
+            {([{ value: 'all', label: 'Toutes' }, { value: 'pinned', label: 'Épinglées' }, { value: 'telegram', label: 'Telegram' }, { value: 'project', label: 'Projets' }] as const).map((item) =>
+              <button key={item.value} type="button" className="sb-filter" aria-pressed={filter === item.value} onClick={() => setFilter(item.value)}>{item.label}</button>
+            )}
+          </div>}
           <nav className="conv-list" id="conversation-list" aria-label={archives ? 'Conversations archivées' : 'Conversations'} aria-busy={archivesLoading}>
             {archivesLoading && <p className="search-empty" role="status"><span className="spinner" aria-hidden /> Chargement des archives…</p>}
             {archivesError && <p className="search-empty" role="alert">Impossible de charger les archives. Réessayez.</p>}
@@ -171,25 +230,24 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
             {archives && !archivesLoading && !archivesError && <p className="sb-label">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
             {!archives && convs.length === 0 && <p className="search-empty">Aucune conversation pour l’instant.</p>}
             {pinned.length > 0 && <><p className="sb-label"><IconPin size={12} /> Épinglées</p>{pinned.map(convRow)}</>}
-            {!archives && loose.length > 0 && <p className="sb-label">Récentes</p>}
-            {loose.map((c, i) => convRow(c, i + pinned.length))}
-            {!archives && folderNames.map((f) => (
-              <Fragment key={f}>
+            {!archives && temporalGroups.map((group) => <Fragment key={group.key}>
+              <p className="sb-label">{group.label}</p>
+              {group.items.map((c, i) => convRow(c, i + pinned.length))}
+            </Fragment>)}
+            {!archives && folderNames.map((f) => {
+              const items = recent.filter((c) => c.folder === f);
+              return items.length ? <Fragment key={f}>
                 <p className="sb-label"><IconFolder size={12} /> {f}</p>
-                {recent.filter((c) => c.folder === f).map((c, i) => convRow(c, i))}
-              </Fragment>
-            ))}
+                {items.map((c, i) => convRow(c, i))}
+              </Fragment> : null;
+            })}
           </nav>
-          {/* {jobConvs.length > 0 && (
-            <nav className="conv-list" aria-label="Exécutions autonomes">
-              <p className="sb-label">Exécutions autonomes</p>
-              {jobConvs.map((c) => (
-                <div key={c.id} className={'conv job' + (c.id === activeId && page === 'chat' ? ' active' : '')}>
-                  <button className="conv-title" onClick={() => onSelect(c.id)}><IconTarget size={14} /> {c.title ?? 'Exécution'}</button>
-                </div>
-              ))}
-            </nav>
-          )} */}
+          {jobConvs.length > 0 && <nav className="conv-list" aria-label="Exécutions autonomes">
+            <p className="sb-label"><IconTarget size={12} /> Exécutions autonomes</p>
+            {jobConvs.slice(0, 8).map((c) => <div key={c.id} className={'conv job' + (c.id === activeId && page === 'chat' ? ' active' : '')}>
+              <button className="conv-title" onClick={() => onSelect(c.id)}><IconTarget size={13} /> <span className="conv-name">{c.title ?? 'Exécution'}</span></button>
+            </div>)}
+          </nav>}
         </div>
       )}
       {collapsed && <div className="sb-spacer" />}
