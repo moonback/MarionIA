@@ -13,7 +13,7 @@ import type { useLiveVoice } from '../hooks/useLiveVoice.ts';
 import { toSpeechText } from '../speech.ts';
 import { download, fileName, toMarkdown } from '../exportChat.ts';
 import type { ContentPart, Conversation, ModelInfo } from '../../../server/src/types.ts';
-import type { Variants } from '../../../server/src/variants.ts';
+import type { RewriteAction, Variants } from '../../../server/src/variants.ts';
 import type { Persona } from '../../../server/src/personas.ts';
 import { Dialog } from './Dialog.tsx';
 import { KnowledgeDialog } from './KnowledgeDialog.tsx';
@@ -189,6 +189,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
           const index = m.role === 'user' ? ++userIndex : -1;
           const turn = userIndex; // the exchange this message belongs to: what a branch from here keeps
           return <MessageItem key={m.id} m={m} onDecide={(callId, ok) => api.decideTool(id, callId, ok)} onOpenBrowser={onOpenBrowser}
+            onRewrite={m.role === 'assistant' && !busy && !liveActive && !readOnly ? (text, action: RewriteAction) => api.rewriteMessage(id, text, action) : undefined}
             onEdit={index >= 0 && !busy && !liveActive && !readOnly ? (text) => void send(withText(m.content, text), index) : undefined}
             onBranch={onBranch && turn >= 0 && !busy && !liveActive ? () => void api.branchConversation(id, turn).then(onBranch)
               .catch((e: Error) => setMessages((cur) => applyEvent(cur, { type: 'error', message: e.message }))) : undefined} />;

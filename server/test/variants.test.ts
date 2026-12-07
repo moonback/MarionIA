@@ -49,3 +49,27 @@ test('regenerate keeps every answer as a variant; switching shows it whole, a ne
   expect(await state()).toMatchObject({ v: { index: 1, count: 1 }, last: 'delta' });
   expect(db.prepare('SELECT COUNT(*) AS n FROM answer_variants').get()).toEqual({ n: 0 });
 });
+
+
+test('rewrite uses the utility model and does not change conversation messages', async () => {
+  const client = fakeClient([], { complete: 'Version raccourcie.' });
+  const app = buildApp({ db, client, bus: new EventBus(), workspaceDir: '' });
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Question initiale' } });
+  const before = (await app.inject(`/api/conversations/${id}`)).json().messages;
+  const res = await app.inject({ method: 'POST', url: `/api/conversations/${id}/rewrite`, payload: { text: 'Un texte à raccourcir.', action: 'shorter' } });
+  expect(res.statusCode).toBe(200);
+  expect(res.json().text).toBe('Version raccourcie.');
+  expect((await app.inject(`/api/conversations/${id}`)).json().messages).toEqual(before);
+  expect(db.prepare('SELECT COUNT(*) AS n FROM usage').get()).toEqual({ n: 1 });
+  expect(db.prepare("SELECT COUNT(*) AS n FROM activity WHERE kind='model'").get()).toEqual({ n: 1 });
+});
+
+test('rewrite rejects empty text and unknown actions', async () => {
+  const client = fakeClient([], { complete: 'ok' });
+  const app = buildApp({ db, client, bus: new EventBus(), workspaceDir: '' });
+  const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
+  const post = (payload: object) => app.inject({ method: 'POST', url: `/api/conversations/${id}/rewrite`, payload });
+  expect((await post({ text: '', action: 'shorter' })).statusCode).toBe(400);
+  expect((await post({ text: 'texte', action: 'unknown' })).statusCode).toBe(400);
+});

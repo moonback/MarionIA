@@ -49,3 +49,14 @@ test('tool cards ask for approval, then show refused runs as such', () => {
   expect(refused).toContain('refusé');
   expect(refused).not.toContain('Approuver');
 });
+
+
+test('assistant messages expose one-click transformation actions when enabled', () => {
+  const answer = { id: 'a', conversationId: 'c', role: 'assistant' as const, content: 'Bonjour', createdAt: '' };
+  const html = renderToStaticMarkup(<MessageItem m={answer} onRewrite={async () => 'Hello'} />);
+  expect(html).toContain('Plus court');
+  expect(html).toContain('Plus formel');
+  expect(html).toContain('Traduire en anglais');
+  expect(html).toContain('Plus clair');
+  expect(renderToStaticMarkup(<MessageItem m={answer} />)).not.toContain('Plus court');
+});
