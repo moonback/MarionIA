@@ -5,7 +5,8 @@ import { getSettings, recordUsage } from '../db.ts';
 import { registry } from '../tools/index.ts';
 const at=()=>new Date().toISOString(), valid=(v:unknown,n:number)=>typeof v==='string'&&!!v.trim()&&v.trim().length<=n, optional=(v:unknown,n:number)=>v===undefined||typeof v==='string'&&v.length<=n;
 const validTools=(v:unknown):v is string[]=>Array.isArray(v)&&v.length<=100&&v.every(x=>typeof x==='string'&&x.length>0&&x.length<=160)&&new Set(v).size===v.length;
-export function register(app:FastifyInstance,{db}:AppDeps):void{
+export function register(app:FastifyInstance,deps:AppDeps):void{
+ const {db}=deps;
  app.post('/api/projects/generate',async(req,reply)=>{
   const body=(req.body??{}) as {prompt?:unknown};
   if(typeof body.prompt!=='string'||body.prompt.trim().length<10||body.prompt.trim().length>5000)
