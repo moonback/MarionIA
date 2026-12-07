@@ -8,7 +8,8 @@ import {
 
 const duplicate = (e: unknown) => e instanceof Error && /UNIQUE/.test(e.message);
 
-export function register(app: FastifyInstance, deps: AppDeps): void {\n  const { db } = deps;
+export function register(app: FastifyInstance, deps: AppDeps): void {
+  const { db } = deps;
   app.get('/api/agent-tools', async () => buildToolset('autonomous').map(({ name, description }) => ({ name, description })));
   app.get('/api/agent-teams', async () => listTeams(db));
 
