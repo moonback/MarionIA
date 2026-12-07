@@ -126,7 +126,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
         { role: 'user', content: 'Description libre de l’objectif :\n' + body.prompt.trim() + '\n\nRédige une demande structurée et opérationnelle. Retourne uniquement le JSON demandé.' },
       ] });
       recordUsage(db, { conversationId: null, model, ...completion.usage });
-      const raw = completion.content.trim().replace(/^\x60{3}(?:json)?\\s*/i, '').replace(/\\s*\x60{3}$/, '');
+      const raw = completion.content.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/, '');
       let parsed: unknown;
       try { parsed = JSON.parse(raw); }
       catch { return reply.code(502).send({ error: 'Le modèle a produit une demande qui ne respecte pas le format attendu. Réessaie avec une description plus précise.' }); }
