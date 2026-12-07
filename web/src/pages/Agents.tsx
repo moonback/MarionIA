@@ -25,6 +25,8 @@ export function AgentsPage() {
   const [allowedTools, setAllowedTools] = useState<string[]>([]);
   const [members, setMembers] = useState<MemberDraft[]>([emptyMember()]);
   const [task, setTask] = useState('');
+  const [objectiveIdea, setObjectiveIdea] = useState('');
+  const [generatedObjective, setGeneratedObjective] = useState<{ title: string; content: string } | null>(null);
   const [priority, setPriority] = useState(1);
   const [rounds, setRounds] = useState(1);
   const [selectedRun, setSelectedRun] = useState<api.AgentRunDetail | null>(null);
@@ -89,6 +91,10 @@ export function AgentsPage() {
     const schema = JSON.parse(contractSchema);
     await api.createAgentContract(contractName, schema);
     setContractName('');
+  });
+  const generateObjective = () => withBusy(async () => {
+    const proposal = await api.generateAgentObjective(objectiveIdea);
+    setGeneratedObjective(proposal);
   });
   const simulate = () => withBusy(async () => {
     const run = await api.simulateAgentRun({ teamId: selectedTeam, task, priority, rounds });
@@ -218,7 +224,21 @@ export function AgentsPage() {
       <div className="agent-workspace-grid">
     <section className="agent-panel agent-launch-panel">
       <div className="agent-section-head"><div><span className="page-eyebrow">03 · PILOTAGE</span><h2>Nouvelle mission</h2><p className="agent-muted">Décrivez le résultat attendu. Le plan sera simulé avant toute exécution.</p></div></div>
-      <label className="agent-field">Mission<textarea rows={4} value={task} onChange={(e) => setTask(e.target.value)} placeholder="Décris le résultat attendu, les contraintes et les éléments à examiner…" /></label>
+      <section className="agent-team-builder">
+        <div className="agent-section-head"><div><span className="page-eyebrow">ASSISTANT DE RÉDACTION</span><h3>Construire une demande avec l’IA</h3><p className="agent-muted">Explique librement ce que tu souhaites obtenir. MarionIA transformera ton idée en une mission claire, complète et exploitable par l’équipe sélectionnée.</p></div></div>
+        <label className="agent-field">Que souhaites-tu accomplir ?
+          <textarea rows={4} value={objectiveIdea} onChange={(e) => setObjectiveIdea(e.target.value)} maxLength={5000} placeholder="Ex. : Analyse mon projet, repère les problèmes, propose des améliorations concrètes et prépare un plan d’action priorisé avec les fichiers à modifier et les tests à effectuer…" />
+        </label>
+        <div className="agent-actions"><button className="primary" type="button" disabled={busy || objectiveIdea.trim().length < 10} onClick={() => void generateObjective()}>{busy ? 'Rédaction en cours…' : 'Structurer ma demande avec l’IA'}</button><span className="agent-muted">Aucune mission n’est lancée pendant cette étape.</span></div>
+        {generatedObjective && <div className="agent-team-proposal">
+          <div className="agent-section-head"><div><span className="page-eyebrow">DEMANDE STRUCTURÉE · MODIFIABLE</span><h3>{generatedObjective.title}</h3><p className="agent-muted">Relis et ajuste le contenu avant de l’utiliser pour la mission.</p></div></div>
+          <label className="agent-field">Demande complète
+            <textarea rows={14} value={generatedObjective.content} onChange={(e) => setGeneratedObjective((current) => current ? { ...current, content: e.target.value } : current)} maxLength={12000} />
+          </label>
+          <div className="agent-actions"><button className="secondary" type="button" onClick={() => setGeneratedObjective(null)}>Écarter</button><button className="primary" type="button" disabled={!generatedObjective.content.trim()} onClick={() => { setTask(generatedObjective.content); setGeneratedObjective(null); }}>Utiliser cette demande</button></div>
+        </div>}
+      </section>
+      <label className="agent-field">Mission à simuler<textarea rows={6} value={task} onChange={(e) => setTask(e.target.value)} placeholder="La demande structurée apparaîtra ici. Tu peux aussi rédiger ou modifier la mission directement…" /></label>
       <div className="agent-form-grid">
         <label className="agent-field">Priorité<select value={priority} onChange={(e) => setPriority(Number(e.target.value))}><option value={0}>Basse</option><option value={1}>Normale</option><option value={2}>Haute</option><option value={3}>Urgente</option></select></label>
         <label className="agent-field">Tours d’arbitrage<select value={rounds} onChange={(e) => setRounds(Number(e.target.value))}><option value={1}>1 — Sans arbitrage</option><option value={2}>2 — Une confrontation</option><option value={3}>3 — Deux confrontations</option></select></label>
