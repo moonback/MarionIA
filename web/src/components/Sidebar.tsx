@@ -229,6 +229,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
             {archives && <button className="sb-item" onClick={() => setArchives(null)}><span className="sb-icon"><IconList /></span><span>Retour aux conversations</span></button>}
             {archives && !archivesLoading && !archivesError && <p className="sb-label">{archives.length ? 'Conversations archivées' : 'Aucune conversation archivée'}</p>}
             {!archives && convs.length === 0 && <p className="search-empty">Aucune conversation pour l’instant.</p>}
+            {!archives && convs.length > 0 && list.length === 0 && <p className="search-empty">Aucune conversation pour ce filtre.</p>}
             {pinned.length > 0 && <><p className="sb-label"><IconPin size={12} /> Épinglées</p>{pinned.map(convRow)}</>}
             {!archives && temporalGroups.map((group) => <Fragment key={group.key}>
               <p className="sb-label">{group.label}</p>
