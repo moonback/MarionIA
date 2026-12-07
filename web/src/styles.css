@@ -513,6 +513,10 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .chat-empty .empty-logo .logo-mark { border-radius: 14px; box-shadow: 0 12px 32px -12px var(--accent); }
 .chat-empty h2 { margin: 0; font-size: clamp(24px, 3.4vw, 30px); font-weight: 600; letter-spacing: -.025em; animation: rise .5s var(--ease-out) 60ms both; }
 .chat-empty p { margin: 10px 0 0; color: var(--muted); font-size: 15px; animation: rise .5s var(--ease-out) 120ms both; }
+.chat-starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; animation: rise .5s var(--ease-out) 180ms both; }
+.chat-starters button { border-radius: 999px; font-size: 13.5px; padding: 8px 14px; transition: border-color var(--t) var(--ease), color var(--t) var(--ease), transform var(--t) var(--ease); }
+.chat-starters button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-text); transform: translateY(-1px); }
+.messages.is-empty { position: relative; isolation: isolate; }
 
 .msg { display: flex; gap: 14px; padding: 10px 0; animation: rise .38s var(--ease-out) both; }
 .msg-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -1058,14 +1062,17 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 /* Accueil : en-tête, indicateurs, deux colonnes de cartes. */
 .home-page { display: flex; flex-direction: column; gap: 16px; }
 .home-page .empty { border: 0; border-radius: var(--radius-sm); background: var(--raised); color: var(--muted); padding: 18px 14px; text-align: center; font-size: 13px; }
-.home-hero { display: flex; flex-direction: column; gap: 2px; padding: 4px 2px 2px; }
+.dot-field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; opacity: .75; }
+.home-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 26px 28px 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: radial-gradient(120% 100% at 100% 0%, var(--accent-soft), transparent 60%), var(--panel); box-shadow: var(--shadow-sm); }
 .home-hero h1 { margin: 0; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.1; letter-spacing: -.035em; font-weight: 700; }
 .home-date { margin: 0; color: var(--faint); font-size: 12.5px; font-weight: 600; letter-spacing: .02em; text-transform: capitalize; }
 .home-summary { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.home-cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; }
 .home-suggestions { border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); background: var(--warning-soft); border-radius: var(--radius-sm); padding: 10px 14px; }
 .home-suggestions ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
 .home-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
-.home-kpi { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-sm); }
+.home-kpi { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow-sm); transition: transform var(--t) var(--ease), border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
+.home-kpi:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow); }
 .home-kpi-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--accent-soft); color: var(--accent-text); }
 .home-kpi > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .home-kpi > div > span { color: var(--muted); font-size: 12.5px; }

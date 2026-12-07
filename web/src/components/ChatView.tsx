@@ -8,6 +8,7 @@ import { MessageItem } from './MessageItem.tsx';
 import { ModelPicker } from './ModelPicker.tsx';
 import { Composer } from './Composer.tsx';
 import { MemorySuggestions } from './MemorySuggestions.tsx';
+import { DotField } from './DotField.tsx';
 import { useVoice } from '../hooks/useVoice.ts';
 import type { useLiveVoice } from '../hooks/useLiveVoice.ts';
 import { toSpeechText } from '../speech.ts';
@@ -20,6 +21,9 @@ import { KnowledgeDialog } from './KnowledgeDialog.tsx';
 import { IconBook, IconCamera, IconChevronLeft, IconChevronRight, IconDownload, IconRefresh, IconSliders, IconSpeaker, IconWave, Logo } from './Icons.tsx';
 
 /** `live` vient de l'app : la voix continue quand l'utilisatrice change de page ou de conversation. */
+/** Premiers messages proposés dans une conversation vide : un clic envoie le message. */
+const STARTERS = ['Fais-moi un point sur ma journée', 'Rédige un e-mail professionnel', 'Explique-moi ce sujet simplement', 'Crée un document de synthèse'];
+
 export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKey = 0, live }: { id: string; title: string; onTitle(): Promise<unknown>; onBranch?(c: Conversation): void; onOpenBrowser?(tab: { id: string; url: string; title: string }): void; reloadKey?: number; live: ReturnType<typeof useLiveVoice> }) {
   // Une réponse peut être en cours pour cette conversation alors qu'on y revient : on la reprend.
   const [messages, setMessages] = useState<UiMessage[]>(() => runOf(id)?.messages ?? []);
@@ -184,7 +188,11 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
         </div>
       </Dialog>
       <div className={'messages' + (messages.length === 0 ? ' is-empty' : '')} role="log" aria-live="polite">
-        {messages.length === 0 && <div className="empty chat-empty"><div className="empty-logo"><Logo size={48} /></div><h2>Que souhaites-tu faire aujourd’hui ?</h2><p>Je suis Marion. Une idée, une question ou un projet : commençons ici.</p></div>}
+        {messages.length === 0 && <DotField />}
+        {messages.length === 0 && <div className="empty chat-empty"><div className="empty-logo"><Logo size={48} /></div><h2>Que souhaites-tu faire aujourd’hui ?</h2><p>Je suis Marion. Une idée, une question ou un projet : commençons ici.</p>
+          <div className="chat-starters" role="list" aria-label="Pour commencer">
+            {STARTERS.map((s) => <button key={s} type="button" role="listitem" className="secondary" disabled={busy || liveActive} onClick={() => void send(s)}>{s}</button>)}
+          </div></div>}
         {messages.map((m) => {
           const index = m.role === 'user' ? ++userIndex : -1;
           const turn = userIndex; // the exchange this message belongs to: what a branch from here keeps

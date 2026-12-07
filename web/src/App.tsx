@@ -231,7 +231,7 @@ export function App() {
             <h1>{PAGE_LABELS[page]}</h1>
           </div>
         )} */}
-        {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
+        {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} onNew={() => guard(create())} />
           : page === 'chat'
           ? activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
               <div className="chat-browser-conversation">

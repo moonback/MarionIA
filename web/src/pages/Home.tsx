@@ -3,18 +3,19 @@ import type { Dashboard } from '../../../server/src/routes/dashboard.ts';
 import type { Job } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import type { Page } from '../components/Sidebar.tsx';
-import { IconCheckSquare, IconClock, IconTarget } from '../components/Icons.tsx';
+import { IconCheckSquare, IconClock, IconNewChat, IconTarget } from '../components/Icons.tsx';
 import { RunningObjectives } from '../components/RunningObjectives.tsx';
+import { DotField } from '../components/DotField.tsx';
 
 const usd = (n: number) => `$${n.toFixed(n >= 1 ? 2 : 4)}`;
 const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
 const STATUS: Record<string, string> = { ok: 'Réussi', error: 'Erreur', skipped: 'Ignoré', cancelled: 'Annulé' };
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-type Props = { refreshKey: number; onOpenPage(p: Page): void; onOpenRun(id: string): void };
+type Props = { refreshKey: number; onOpenPage(p: Page): void; onOpenRun(id: string): void; onNew(): void };
 
 /** Start page: a short summary of the day, the objectives running now, what is due, the next runs and today's spending. */
-export function HomePage({ refreshKey, onOpenPage, onOpenRun }: Props) {
+export function HomePage({ refreshKey, onOpenPage, onOpenRun, onNew }: Props) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => api.getDashboard().then((d) => { setData(d); setError(null); }).catch((e: Error) => setError(e.message)), []);
@@ -45,9 +46,11 @@ export function HomePage({ refreshKey, onOpenPage, onOpenRun }: Props) {
   return (
     <div className="home-page">
       <header className="home-hero">
+        <DotField />
         <p className="home-date">{todayLabel}</p>
         <h1>{greeting}</h1>
         <p className="home-summary">{summary}.</p>
+        <button type="button" className="primary home-cta" onClick={onNew}><IconNewChat size={16} /> Nouvelle conversation</button>
       </header>
 
       {data.suggestions.length > 0 && (
