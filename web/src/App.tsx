@@ -201,40 +201,37 @@ export function App() {
           </div>
         </header>
         {error && <div className="banner" role="alert"><span>{error}</span><button className="icon-btn" aria-label="Fermer" onClick={() => setError(null)}><IconX size={16} /></button></div>}
-        <div className={'view' + (page === 'chat' ? ' view-chat' : ' view-page')} key={page === 'chat' ? 'chat' : page}>
-        {/* {page !== 'chat' && (
-          <div className="page-heading">
-            <span className="page-eyebrow">Espace de travail</span>
-            <h1>{PAGE_LABELS[page]}</h1>
-          </div>
-        )} */}
-        {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} />
-          : page === 'chat'
-          ? activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
-              <div className="chat-browser-conversation">
-                <ChatView key={activeId} id={activeId} live={live} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
-                  onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} onOpenBrowser={(tab) => { setBrowserTabToOpen(tab); setBrowserPanelOpen(true); setNavOpen(false); }} />
-              </div>
-              {browserPanelOpen && <aside className="chat-browser-panel" aria-label="Navigateur intégré">
-                <BrowserPage initialTab={browserTabToOpen} onClose={() => { setBrowserPanelOpen(false); setBrowserTabToOpen(null); }} />
-              </aside>}
+        {/* Keep ChatView mounted while navigating: its SSE reader and AbortController
+            must outlive page changes. Only changing the conversation id ends that stream. */}
+        <div className="view view-chat" style={page === 'chat' ? undefined : { display: 'none' }} aria-hidden={page !== 'chat'}>
+          {activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
+            <div className="chat-browser-conversation">
+              <ChatView key={activeId} id={activeId} live={live} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
+                onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} onOpenBrowser={(tab) => { setBrowserTabToOpen(tab); setBrowserPanelOpen(true); setNavOpen(false); }} />
             </div>
-          : page === 'agents' ? <AgentsPage />
-          : page === 'projects' ? <ProjectsPage onOpenConversation={(c) => { setConvs((list) => [c, ...list.filter(x => x.id !== c.id)]); setActiveId(c.id); setPage('chat'); }} />
-          : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
-          : page === 'memory' ? <MemoryPage />
-          : page === 'prompts' ? <PromptsPage />
-          : page === 'personas' ? <PersonasPage />
-          : page === 'files' ? <FilesPage />
-          : page === 'tools' ? <ToolsPage onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
-          : page === 'tasks' ? <TasksPage />
-          : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onHistoryCleared={refreshJobs} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
-          : page === 'activity' ? <ActivityLog onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
-          : page === 'usage' ? <UsagePage />
-          : page === 'settings' ? <SettingsPage onConversationsCleared={() => { setConvs([]); setActiveId(null);
-              api.createConversation().then((c) => { setConvs([c]); setActiveId(c.id); }).catch((e: Error) => setError(e.message)); }} />
-          : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
+            {browserPanelOpen && page === 'chat' && <aside className="chat-browser-panel" aria-label="Navigateur intégré">
+              <BrowserPage initialTab={browserTabToOpen} onClose={() => { setBrowserPanelOpen(false); setBrowserTabToOpen(null); }} />
+            </aside>}
+          </div>}
         </div>
+        {page !== 'chat' && <div className="view view-page" key={page}>
+          {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} />
+            : page === 'agents' ? <AgentsPage />
+            : page === 'projects' ? <ProjectsPage onOpenConversation={(c) => { setConvs((list) => [c, ...list.filter(x => x.id !== c.id)]); setActiveId(c.id); setPage('chat'); }} />
+            : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
+            : page === 'memory' ? <MemoryPage />
+            : page === 'prompts' ? <PromptsPage />
+            : page === 'personas' ? <PersonasPage />
+            : page === 'files' ? <FilesPage />
+            : page === 'tools' ? <ToolsPage onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
+            : page === 'tasks' ? <TasksPage />
+            : page === 'jobs' ? <JobsPage refreshKey={jobsTick} onHistoryCleared={refreshJobs} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} />
+            : page === 'activity' ? <ActivityLog onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
+            : page === 'usage' ? <UsagePage />
+            : page === 'settings' ? <SettingsPage onConversationsCleared={() => { setConvs([]); setActiveId(null);
+                api.createConversation().then((c) => { setConvs([c]); setActiveId(c.id); }).catch((e: Error) => setError(e.message)); }} />
+            : <div className="empty"><h2>{PAGE_LABELS[page]}</h2><p>Cette page arrive bientôt.</p></div>}
+        </div>}
       </main>
       {live.sessionConversationId && !(page === 'chat' && activeId === live.sessionConversationId) && (
         <VoiceBar live={live} title={[...convs, ...jobConvs].find((c) => c.id === live.sessionConversationId)?.title ?? 'Conversation'}
