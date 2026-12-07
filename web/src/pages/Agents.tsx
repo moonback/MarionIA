@@ -29,6 +29,7 @@ export function AgentsPage() {
   const [contractSchema, setContractSchema] = useState('{"type":"object","properties":{"task":{"type":"string"}},"required":["task"],"additionalProperties":false}');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'teams' | 'brainstorm' | 'missions' | 'contracts'>('overview');
 
   const reload = useCallback(async () => {
     const [t, c, r] = await Promise.all([api.listAgentTeams(), api.listAgentContracts(), api.listAgentRuns()]);
@@ -96,15 +97,37 @@ export function AgentsPage() {
   return <div className="agents-page">
     {error && <div className="banner" role="alert">{error}</div>}
     <header className="agent-hero">
-      <div className="agent-hero-copy"><span className="page-eyebrow">ESPACE DE TRAVAIL · ORCHESTRATION</span><h1>Équipes d’agents</h1><p>Composez des équipes spécialisées, définissez leurs responsabilités et pilotez des missions avec validation avant exécution.</p></div>
+      <div className="agent-hero-copy"><span className="page-eyebrow">ESPACE DE TRAVAIL · ORCHESTRATION</span><h1>Équipes d’agents</h1><p>Configurez vos équipes, confrontez des expertises et pilotez vos missions depuis un espace de travail organisé.</p></div>
       <div className="agent-hero-mark" aria-hidden="true"><span>✳</span><small>MARIONIA<br/>ORCHESTRATION</small></div>
     </header>
+    <nav className="agent-workspace-tabs" role="tablist" aria-label="Sections de l’orchestration">
+      {([
+        ['overview', 'Vue d’ensemble', 'Vue globale'],
+        ['teams', 'Équipes', String(teams.length) + ' équipe(s)'],
+        ['brainstorm', 'Brainstorm', 'Panel de personas'],
+        ['missions', 'Missions', String(runs.length) + ' mission(s)'],
+        ['contracts', 'Contrats JSON', String(contracts.length) + ' contrat(s)'],
+      ] as const).map(([id, label, hint]) => <button key={id} type="button" role="tab" id={`agent-tab-${id}`} aria-selected={activeTab === id} aria-controls={`agent-panel-${id}`} className={activeTab === id ? 'active' : ''} onClick={() => setActiveTab(id)}>
+        <span>{label}</span><small>{hint}</small>
+      </button>)}
+    </nav>
+    {activeTab === 'overview' && <section className="agent-tab-content" role="tabpanel" id="agent-panel-overview" aria-labelledby="agent-tab-overview">
     <div className="agent-overview-stats">
       <div><span className="agent-overview-icon">◈</span><strong>{teams.length}</strong><small>Équipes configurées</small></div>
       <div><span className="agent-overview-icon">◎</span><strong>{teams.reduce((n, t) => n + t.members.length, 0)}</strong><small>Agents spécialisés</small></div>
       <div><span className="agent-overview-icon">↗</span><strong>{runs.filter((r) => r.status === 'running' || r.status === 'queued').length}</strong><small>Missions actives</small></div>
       <div><span className="agent-overview-icon">✓</span><strong>{runs.filter((r) => r.status === 'completed').length}</strong><small>Missions terminées</small></div>
     </div>
+      <section className="agent-panel agent-overview-summary">
+        <div className="agent-section-head"><div><span className="page-eyebrow">ESPACE DE PILOTAGE</span><h2>Votre orchestration en un coup d’œil</h2><p className="agent-muted">Retrouvez les principaux espaces de travail depuis les onglets ci-dessus.</p></div></div>
+        <div className="agent-overview-shortcuts">
+          <button type="button" onClick={() => setActiveTab('teams')}><strong>Configurer les équipes</strong><span>Définir les agents, rôles et outils</span></button>
+          <button type="button" onClick={() => setActiveTab('brainstorm')}><strong>Confronter des personas</strong><span>Comparer plusieurs expertises en parallèle</span></button>
+          <button type="button" onClick={() => setActiveTab('missions')}><strong>Piloter une mission</strong><span>Simuler, valider et suivre l’exécution</span></button>
+        </div>
+      </section>
+    </section>}
+    {activeTab === 'teams' && <section className="agent-tab-content" role="tabpanel" id="agent-panel-teams" aria-labelledby="agent-tab-teams">
     <section className="agent-panel agent-teams-panel">
       <div className="agent-section-head"><div><span className="page-eyebrow">01 · CONFIGURATION</span><h2>Vos équipes</h2><p className="agent-muted">Sélectionnez une équipe pour l’utiliser dans une mission, ou créez une nouvelle organisation d’agents.</p></div><span className="agent-count">{teams.length} équipe{teams.length === 1 ? '' : 's'}</span></div>
       {teams.length > 0 && <label className="agent-field agent-active-team">Équipe sélectionnée<select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}>{teams.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.members.length} agents</option>)}</select></label>}
@@ -138,6 +161,8 @@ export function AgentsPage() {
       </details>
     </section>
 
+    </section>}
+    {activeTab === 'brainstorm' && <section className="agent-tab-content" role="tabpanel" id="agent-panel-brainstorm" aria-labelledby="agent-tab-brainstorm">
     <section className="agent-panel agent-teams-panel">
       <div className="agent-section-head"><div><span className="page-eyebrow">BRAINSTORM · PANEL DE PERSONAS</span><h2>Confronter plusieurs expertises</h2><p className="agent-muted">Chaque persona répond indépendamment et en parallèle. Une synthèse distingue ensuite les convergences, les désaccords et les incertitudes, sans prendre un consensus pour une preuve. Aucune équipe n’est créée.</p></div><span className="agent-count">{panelPersonaIds.length}/8 sélectionnés</span></div>
       <label className="agent-field">Question à examiner<textarea rows={3} value={panelTask} onChange={(e) => setPanelTask(e.target.value)} placeholder="Quelle décision souhaitez-vous analyser sous plusieurs angles ?" /></label>
@@ -152,18 +177,9 @@ export function AgentsPage() {
         {panelResult.agents.map((a) => <article className="agent-output" key={a.personaId}><strong>{a.name}</strong>{a.output ? <pre>{a.output}</pre> : <p className="banner" role="status">Réponse indisponible : {a.error}</p>}</article>)}
       </div>}
     </section>
-    <div className="agent-workspace-grid">
-    <section className="agent-panel agent-contracts-panel">
-      <div className="agent-section-head"><div><span className="page-eyebrow">02 · FORMATS</span><h2>Contrats JSON</h2><p className="agent-muted">Des entrées et sorties structurées pour fiabiliser les échanges entre agents.</p></div><span className="agent-count">{contracts.length} version(s)</span></div>
-      <p className="agent-muted">Un nouveau contrat portant le même nom crée une version supplémentaire. Les contrats utilisés par une équipe restent immuables.</p>
-      <details className="agent-details"><summary>Créer une version de contrat</summary>
-        <label className="agent-field">Nom du contrat<input value={contractName} onChange={(e) => setContractName(e.target.value)} placeholder="Mission standard" /></label>
-        <label className="agent-field">Schéma JSON<textarea rows={6} value={contractSchema} onChange={(e) => setContractSchema(e.target.value)} /></label>
-        <button className="primary" disabled={busy || !contractName.trim()} onClick={() => void createContract()}>Créer le contrat</button>
-      </details>
-      <div className="agent-contract-list">{contracts.map((c) => <div key={c.id}><strong>{c.name} v{c.version}</strong><code>{JSON.stringify(c.schema)}</code></div>)}</div>
-    </section>
-
+    </section>}
+    {activeTab === 'missions' && <section className="agent-tab-content" role="tabpanel" id="agent-panel-missions" aria-labelledby="agent-tab-missions">
+      <div className="agent-workspace-grid">
     <section className="agent-panel agent-launch-panel">
       <div className="agent-section-head"><div><span className="page-eyebrow">03 · PILOTAGE</span><h2>Nouvelle mission</h2><p className="agent-muted">Décrivez le résultat attendu. Le plan sera simulé avant toute exécution.</p></div></div>
       <label className="agent-field">Mission<textarea rows={4} value={task} onChange={(e) => setTask(e.target.value)} placeholder="Décris le résultat attendu, les contraintes et les éléments à examiner…" /></label>
@@ -193,6 +209,21 @@ export function AgentsPage() {
         {selectedRun.members?.map((m) => <article className="agent-output" key={m.id}><strong>{m.memberName} · {m.role}</strong>{m.output && <pre>{m.output}</pre>}{m.error && <p>{m.error}</p>}</article>)}
       </div>}
     </section>
-    </div>
+      </div>
+    </section>}
+    {activeTab === 'contracts' && <section className="agent-tab-content" role="tabpanel" id="agent-panel-contracts" aria-labelledby="agent-tab-contracts">
+    <section className="agent-panel agent-contracts-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">02 · FORMATS</span><h2>Contrats JSON</h2><p className="agent-muted">Des entrées et sorties structurées pour fiabiliser les échanges entre agents.</p></div><span className="agent-count">{contracts.length} version(s)</span></div>
+      <p className="agent-muted">Un nouveau contrat portant le même nom crée une version supplémentaire. Les contrats utilisés par une équipe restent immuables.</p>
+      <details className="agent-details"><summary>Créer une version de contrat</summary>
+        <label className="agent-field">Nom du contrat<input value={contractName} onChange={(e) => setContractName(e.target.value)} placeholder="Mission standard" /></label>
+        <label className="agent-field">Schéma JSON<textarea rows={6} value={contractSchema} onChange={(e) => setContractSchema(e.target.value)} /></label>
+        <button className="primary" disabled={busy || !contractName.trim()} onClick={() => void createContract()}>Créer le contrat</button>
+      </details>
+      <div className="agent-contract-list">{contracts.map((c) => <div key={c.id}><strong>{c.name} v{c.version}</strong><code>{JSON.stringify(c.schema)}</code></div>)}</div>
+    </section>
+
+    </section>}
+
   </div>;
 }
