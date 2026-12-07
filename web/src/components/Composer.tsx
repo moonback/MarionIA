@@ -11,6 +11,7 @@ import type { ProjectSummary } from '../api.ts';
 import * as api from '../api.ts';
 import { IconArrowUp, IconCamera, IconFile, IconMic, IconPaperclip, IconSpark, IconStop, IconX } from './Icons.tsx';
 import { Dialog } from './Dialog.tsx';
+import { buildImagePrompt, type ImageDetails } from '../imagePrompt.ts';
 
 type Props = {
   busy: boolean; vision: boolean; voice: Voice; onSend(content: string | ContentPart[]): Promise<boolean> | void; onStop(): void;
@@ -158,13 +159,14 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
   };
 
   // Le bouton image envoie « image=<prompt> » comme un message, sans toucher au brouillon en cours.
+  const emptyDetails: ImageDetails = { description: '', style: '', colors: '', mood: '', format: '' };
   const [imageDialog, setImageDialog] = useState(false);
-  const [imagePrompt, setImagePrompt] = useState('');
+  const [details, setDetails] = useState<ImageDetails>(emptyDetails);
+  const setDetail = (k: keyof ImageDetails) => (e: { target: { value: string } }) => setDetails((d) => ({ ...d, [k]: e.target.value }));
   const generateImage = () => {
-    const p = imagePrompt.trim();
-    if (!p || busy) return;
-    setImageDialog(false); setImagePrompt('');
-    void onSend(`image=${p}`);
+    if (!details.description.trim() || busy) return;
+    setImageDialog(false); setDetails(emptyDetails);
+    void onSend(`image=${buildImagePrompt(details)}`);
   };
 
   const dictate = () => {
@@ -287,11 +289,25 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate }: Prop
       {busy
         ? <button type="button" className="stop send-btn" onClick={onStop} aria-label="Arrêter la génération" title="Arrêter"><IconStop size={16} /></button>
         : <button type="submit" className="send-btn" disabled={!canSend} aria-label="Envoyer" title="Envoyer (Entrée)"><IconArrowUp size={18} /></button>}
-      <Dialog open={imageDialog} title="Générer une image" description="Décris l'image à créer : elle s'affichera dans la conversation." size="sm" onClose={() => setImageDialog(false)}
+      <Dialog open={imageDialog} title="Générer une image" description="Décris l'image : les détails optionnels précisent le rendu. Elle s'affichera dans la conversation." size="sm" onClose={() => setImageDialog(false)}
         actions={<><button type="button" className="secondary" onClick={() => setImageDialog(false)}>Annuler</button>
-          <button type="button" className="primary" disabled={!imagePrompt.trim() || busy} onClick={generateImage}>Générer</button></>}
+          <button type="button" className="primary" disabled={!details.description.trim() || busy} onClick={generateImage}>Générer</button></>}
       >
-        <textarea rows={4} value={imagePrompt} onChange={(e) => setImagePrompt(e.target.value)} aria-label="Description de l'image" placeholder="Un chat astronaute sur la lune, style aquarelle" autoFocus />
+        <label className="field"><span>Description</span>
+          <textarea rows={3} value={details.description} onChange={setDetail('description')} placeholder="Un chat astronaute sur la lune" autoFocus /></label>
+        <label className="field"><span>Style (optionnel)</span>
+          <input value={details.style} onChange={setDetail('style')} placeholder="aquarelle, photo, dessin au trait…" /></label>
+        <label className="field"><span>Couleurs (optionnel)</span>
+          <input value={details.colors} onChange={setDetail('colors')} placeholder="bleu nuit, or, tons pastel…" /></label>
+        <label className="field"><span>Ambiance (optionnel)</span>
+          <input value={details.mood} onChange={setDetail('mood')} placeholder="calme, mystérieuse, joyeuse…" /></label>
+        <label className="field"><span>Format (optionnel)</span>
+          <select value={details.format} onChange={setDetail('format')}>
+            <option value="">Par défaut</option>
+            <option value="carré 1:1">Carré</option>
+            <option value="paysage 16:9">Paysage (16:9)</option>
+            <option value="portrait 9:16">Portrait (9:16)</option>
+          </select></label>
       </Dialog>
       {dragging && <div className="drop-hint" aria-hidden><IconPaperclip size={20} /> Dépose tes fichiers ici</div>}
     </form>
