@@ -235,7 +235,7 @@ export function App() {
           : page === 'chat'
           ? activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
               <div className="chat-browser-conversation">
-                <ChatView key={activeId} id={activeId} live={live} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={refresh}
+                <ChatView key={activeId} id={activeId} live={live} reloadKey={chatReload.id === activeId ? chatReload.n : 0} title={[...convs, ...jobConvs].find((c) => c.id === activeId)?.title ?? 'Conversation'} onTitle={() => Promise.all([refresh(), refreshJobs()])}
                   onBranch={(c) => { setConvs((l) => [c, ...l]); setActiveId(c.id); setToast('Branche créée : la conversation d’origine reste intacte.'); }} onOpenBrowser={(tab) => { setBrowserTabToOpen(tab); setBrowserPanelOpen(true); setNavOpen(false); }} />
               </div>
               {browserPanelOpen && <aside className="chat-browser-panel" aria-label="Navigateur intégré">

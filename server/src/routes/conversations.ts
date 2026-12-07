@@ -85,6 +85,18 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     return getConversation(db, id);
   });
 
+  // A finished objective becomes an ordinary chat, so the conversation can be continued (same as Telegram does).
+  app.post('/api/conversations/:id/continue', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const conv = getConversation(db, id);
+    if (!conv) return reply.code(404).send({ error: 'Conversation introuvable' });
+    if (conv.kind !== 'job') return reply.code(409).send({ error: 'Cette conversation est déjà une discussion.' });
+    const job = db.prepare('SELECT running FROM jobs WHERE id = ?').get(conv.jobId ?? -1) as { running: number } | undefined;
+    if (job?.running) return reply.code(409).send({ error: 'L’objectif est encore en cours.' });
+    db.prepare("UPDATE conversations SET kind = 'chat' WHERE id = ?").run(id);
+    return getConversation(db, id);
+  });
+
   // Every chat (web and Telegram, archived included). Scheduled job runs stay: they belong to their job's history.
   app.delete('/api/conversations', async () => {
     const { changes } = db.prepare("DELETE FROM conversations WHERE kind = 'chat'").run(); // messages and variants cascade

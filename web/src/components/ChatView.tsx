@@ -214,6 +214,7 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
       </div>
       {voiceHere && live.cameraStream && <LiveCameraPreview stream={live.cameraStream} />}
       <PlanPanel steps={latestPlan(messages)} />
+      {readOnly && <ContinueObjective id={id} onContinued={() => { setReadOnly(false); refresh(); }} />}
       {!readOnly && <Composer busy={busy || liveActive} vision={models.find((m) => m.id === model)?.vision ?? false} voice={voice} onSend={send}
         estimate={(t, signal) => api.estimateMessage(id, t, model, signal)} onStop={() => { if (liveActive) { live.stop(); window.setTimeout(() => { void api.getConversation(id).then((r) => { setMessages(fromStored(r.messages)); setVariants(r.variants); }); refresh(); }, 250); } else void api.stopAnswer(id).catch(() => {}); }} />}
     </>
@@ -221,6 +222,26 @@ export function ChatView({ id, title, onTitle, onBranch, onOpenBrowser, reloadKe
 }
 
 /** Aperçu de la caméra partagée avec Marion pendant la conversation vocale. */
+/** Bottom bar of a finished objective: it is read-only until the user chooses to keep talking to it. */
+function ContinueObjective({ id, onContinued }: { id: string; onContinued(): void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const continueChat = async () => {
+    setBusy(true);
+    setError('');
+    try { await api.continueConversation(id); onContinued(); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Impossible de continuer la discussion.'); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="continue-bar">
+      <p>Objectif terminé : la discussion est en lecture seule.</p>
+      <button type="button" className="primary" disabled={busy} onClick={() => void continueChat()}>{busy ? 'Ouverture…' : 'Continuer la discussion'}</button>
+      {error && <p role="alert" className="continue-error">{error}</p>}
+    </div>
+  );
+}
+
 function LiveCameraPreview({ stream }: { stream: MediaStream }) {
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => { if (video.current) video.current.srcObject = stream; }, [stream]);
