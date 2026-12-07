@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { runningIds, subscribeRunning } from './runs.ts';
 import type { Conversation } from '../../server/src/types.ts';
 import type { AppNotification } from '../../server/src/events.ts';
 import type { TelegramStatus } from '../../server/src/telegram/index.ts';
@@ -36,6 +37,7 @@ export function App() {
   const [browserTabToOpen, setBrowserTabToOpen] = useState<{ id: string; url: string; title: string } | null>(null);
   const [browserPanelOpen, setBrowserPanelOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const running = useSyncExternalStore(subscribeRunning, runningIds);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const wasNavOpen = useRef(false);
   const [error, setError] = useState<string | null>(null);
@@ -156,7 +158,7 @@ export function App() {
   return (
     <div className={'app' + (navOpen ? ' nav-open' : '')}>
       <Sidebar
-        convs={convs} jobConvs={jobConvs} activeId={activeId} page={page} navOpen={navOpen}
+        convs={convs} jobConvs={jobConvs} activeId={activeId} page={page} navOpen={navOpen} runningIds={running}
         onNew={() => guard(create())}
         onGoal={(g) => guard(api.createJob({ name: g.slice(0, 60), prompt: g, schedule: { type: 'once', at: new Date().toISOString() } }).then(() => setToast('Objectif lancé : le résultat arrivera par notification.')))}
         onSelect={(id) => { setActiveId(id); setPage('chat'); setNavOpen(false); }}

@@ -29,6 +29,8 @@ const LINKS: [Page, string, ReactNode][] = [
 
 type Props = {
   convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page; navOpen: boolean;
+  /** Conversations whose answer is still being generated. */
+  runningIds: string[];
   onNew(): void; onGoal(prompt: string): void; onSelect(id: string): void; onPage(p: Page): void;
   /** Resolves once the main list is refreshed (errors are reported by the caller). */
   onUpdate(id: string, patch: api.ConversationPatch): Promise<void>; onDelete(id: string): void;
@@ -36,7 +38,7 @@ type Props = {
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
+export function Sidebar({ convs, jobConvs, activeId, page, navOpen, runningIds, onNew, onGoal, onSelect, onPage, onUpdate, onDelete }: Props) {
   const asideRef = useRef<HTMLElement>(null);
   const [renameTarget, setRenameTarget] = useState<Conversation | null>(null);
   const [renameText, setRenameText] = useState('');
@@ -125,6 +127,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, onNew, onGoa
         <button className="conv-title" onClick={() => onSelect(c.id)} title={c.summary ? `${c.title ?? 'Nouvelle conversation'}
 ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page' : undefined}>
           {c.label && <span className="conv-dot" role="img" aria-label={`Étiquette ${labelInfo(c.label).name}`} style={{ background: labelInfo(c.label).color }} />}
+          {runningIds.includes(c.id) && <span className="spinner conv-running" role="img" aria-label="Réponse en cours" title="Réponse en cours" />}
           {c.channel === 'telegram' && <IconSend size={13} className="conv-channel" role="img" aria-hidden={false} aria-label="Telegram" />}{c.title ?? 'Nouvelle conversation'}
         </button>
         <Menu label={`Actions pour « ${c.title ?? 'Nouvelle conversation'} »`} trigger={<IconMore size={16} />} triggerClassName="icon-btn conv-more"
