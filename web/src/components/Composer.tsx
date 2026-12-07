@@ -302,7 +302,7 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate, sugges
       {busy
         ? <button type="button" className="stop send-btn" onClick={onStop} aria-label="Arrêter la génération" title="Arrêter"><IconStop size={16} /></button>
         : <button type="submit" className="send-btn" disabled={!canSend} aria-label="Envoyer" title="Envoyer (Entrée)"><IconArrowUp size={18} /></button>}
-      <Dialog open={imageDialog} title="Générer une image" description="Décris l'image : les détails optionnels précisent le rendu. Elle s'affichera dans la conversation." size="sm" onClose={() => setImageDialog(false)}
+      <Dialog open={imageDialog} title="Générer une image" description="Décris l'image : les détails optionnels précisent le rendu. Elle s'affichera dans la conversation." size="lg" onClose={() => setImageDialog(false)}
         actions={<><button type="button" className="secondary" onClick={() => setImageDialog(false)}>Annuler</button>
           <button type="button" className="primary" disabled={!details.description.trim() || busy} onClick={generateImage}>Générer</button></>}
       >
@@ -314,9 +314,15 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate, sugges
               {suggesting ? 'Recherche d’idées…' : 'Suggérer 3 idées'}
             </button>
             {suggestError && <p className="field-error" role="alert">{suggestError}</p>}
-            {suggestions.map((s, i) => (
-              <button key={i} type="button" className="image-suggestion" onClick={() => { setDetails((d) => ({ ...d, description: s })); setSuggestions([]); }}>{s}</button>
-            ))}
+            {suggestions.length > 0 && (
+              <div className="image-suggest-list">
+                {suggestions.map((s, i) => (
+                  <button key={i} type="button" className="image-suggestion secondary" onClick={() => { setDetails((d) => ({ ...d, description: s })); setSuggestions([]); }}>
+                    <small>Idée {i + 1}</small>{s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <label className="field"><span>Style (optionnel)</span>
