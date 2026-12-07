@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Conversation } from '../../server/src/types.ts';
 import type { AppNotification } from '../../server/src/events.ts';
+import type { TelegramStatus } from '../../server/src/telegram/index.ts';
 import { useEvents } from './hooks/useEvents.ts';
 import * as api from './api.ts';
 import { Sidebar, type Page } from './components/Sidebar.tsx';
@@ -56,6 +57,15 @@ export function App() {
 
   const refreshJobs = useCallback(() => api.listConversations('job').then(setJobConvs).catch(() => {}), []);
   useEffect(() => { void refreshJobs(); }, [refreshJobs]);
+
+  // Statut Telegram : interrogé au chargement puis toutes les 30 s (pas d'événement SSE pour ça).
+  const [telegram, setTelegram] = useState<TelegramStatus | null>(null);
+  const refreshTelegram = useCallback(() => api.getTelegram().then(setTelegram).catch(() => {}), []);
+  useEffect(() => {
+    void refreshTelegram();
+    const t = setInterval(refreshTelegram, 30000);
+    return () => clearInterval(t);
+  }, [refreshTelegram]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 4000); return () => clearTimeout(t); }, [toast]);
 
   const create = useCallback(async () => {
@@ -92,7 +102,7 @@ export function App() {
     }
   }, () => {
     // (re)connect: reload the list and merge by id, so nothing emitted while disconnected is lost or duplicated
-    void refreshJobs(); setJobsTick((n) => n + 1);
+    void refreshJobs(); setJobsTick((n) => n + 1); void refreshTelegram();
     api.listNotifications().then((list) => setNotifs((cur) => {
       const ids = new Set(list.map((n) => n.id));
       return [...cur.filter((n) => !ids.has(n.id)), ...list].sort((a, b) => b.id - a.id);
@@ -134,6 +144,7 @@ export function App() {
   }, [bellOpen]);
 
   const unread = notifs.filter((n) => !n.read).length;
+  const tgBadge = telegram ? telegramBadge(telegram) : null;
   const toggleBell = () => {
     if ('Notification' in window && Notification.permission === 'default') void Notification.requestPermission();
     if (bellOpen && unread) { setNotifs((l) => l.map((n) => ({ ...n, read: true }))); api.markAllNotificationsRead().catch(() => {}); }
@@ -161,6 +172,12 @@ export function App() {
         <header className="topbar">
           <button ref={menuButtonRef} className="icon-btn menu-btn" aria-label="Ouvrir le menu" aria-expanded={navOpen} aria-controls="app-sidebar" onClick={() => setNavOpen(true)}><IconMenu /></button>
           <span className="topbar-title" key={page + (activeId ?? '')}>{page === 'chat' ? convs.find((c) => c.id === activeId)?.title ?? 'Nouvelle conversation' : PAGE_LABELS[page]}</span>
+          {tgBadge && (
+            <button type="button" className={`mcp-status tg-badge ${tgBadge.cls}`} title="Ouvrir les réglages Telegram"
+              aria-label={`Telegram : ${tgBadge.label}`} onClick={() => { setPage('settings'); setNavOpen(false); }}>
+              {tgBadge.label}
+            </button>
+          )}
           <div className="bell" ref={bellRef}>
             <button ref={bellButtonRef} className={'icon-btn bell-btn' + (unread > 0 ? ' has-unread' : '')} aria-label={unread ? `Notifications (${unread} non lues)` : 'Notifications'} aria-haspopup="dialog" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
               <IconBell />{unread > 0 && <span className="bell-badge" key={unread}>{unread}</span>}
@@ -231,3 +248,11 @@ export function App() {
 const PAGE_LABELS: Record<Page, string> = {
   home: 'Accueil', chat: 'Conversation', projects: 'Projets', agents: 'Équipes d’agents', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
 };
+
+/** Same wording as the Telegram settings panel, for the topbar badge. */
+function telegramBadge(s: TelegramStatus): { label: string; cls: string } {
+  if (!s.configured) return { label: 'Telegram non configuré', cls: 'disabled' };
+  if (!s.enabled || s.state === 'off') return { label: 'Telegram désactivé', cls: 'disabled' };
+  const [label, cls] = { running: ['connecté', 'ready'], backoff: ['reconnexion…', 'connecting'], conflict: ['conflit', 'error'], stopped: ['arrêté', 'error'] }[s.state];
+  return { label: `Telegram ${label}`, cls };
+}

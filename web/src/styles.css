@@ -274,6 +274,9 @@ fieldset { margin: 0; min-width: 0; }
   animation: fade-in var(--t-slow) var(--ease-out);
 }
 .main:has(.chat-head) .topbar-title, .main:has(.view-page) .topbar-title { visibility: hidden; }
+.main:has(.chat-head) .tg-badge { display: none; }
+.tg-badge { border: 0; font: inherit; font-size: 12px; cursor: pointer; }
+@media (max-width: 640px) { .tg-badge { display: none; } }
 .view { flex: 1; min-height: 0; display: flex; flex-direction: column; animation: fade-in var(--t-slow) var(--ease-out); }
 .view-page { overflow-y: auto; overflow-x: hidden; padding-bottom: 64px; }
 .view-page > .page-heading { animation: rise var(--t-slow) var(--ease-out); }
