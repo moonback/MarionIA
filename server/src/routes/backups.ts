@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { getSettings } from '../db.ts';
-import { createBackup, deleteBackup, listBackups, restoreBackup, type BackupOpts } from '../backup.ts';
+import { createBackup, deleteBackup, factoryReset, listBackups, restoreBackup, type BackupOpts } from '../backup.ts';
 
 export function register(app: FastifyInstance, { db, backupDir, workspaceDir, now, mcp }: AppDeps): void {
   if (!backupDir) return; // tests and tools that build the app without a data folder
@@ -21,6 +21,16 @@ export function register(app: FastifyInstance, { db, backupDir, workspaceDir, no
       const safety = restoreBackup(db, o, name);
       void mcp?.sync(getSettings(db).mcpServers); // the restored settings may list other MCP servers
       return { restored: name, safety };
+    } catch (e) { return reply.code(500).send(message(e)); }
+  });
+
+  // Réinitialisation d'usine : une sauvegarde de sécurité est faite avant, et renvoyée.
+  app.post('/api/factory-reset', async (req, reply) => {
+    if ((req.body as { confirm?: unknown } | null)?.confirm !== true) return reply.code(400).send({ error: 'Confirmation requise' });
+    try {
+      const safety = factoryReset(db, o);
+      void mcp?.sync(getSettings(db).mcpServers); // the defaults list no MCP server
+      return { reset: true, safety };
     } catch (e) { return reply.code(500).send(message(e)); }
   });
 

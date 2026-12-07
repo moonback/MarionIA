@@ -103,6 +103,27 @@ export function restoreBackup(db: DatabaseSync, o: BackupOpts, name: string): Ba
   }
 }
 
+/**
+ * Réinitialisation d'usine : toutes les tables sont vidées (les réglages reviennent aux valeurs par défaut) et le
+ * workspace est effacé. Le dossier de connaissances choisi par l'utilisatrice n'est pas touché. Une sauvegarde
+ * de l'état actuel est faite d'abord et renvoyée : restaurer cette sauvegarde annule la réinitialisation.
+ */
+export function factoryReset(db: DatabaseSync, o: BackupOpts): Backup {
+  const safety = createBackup(db, o, 'avant-restauration');
+  const virtual = (db.prepare("SELECT name FROM main.sqlite_master WHERE type = 'table' AND sql LIKE 'CREATE VIRTUAL TABLE%'").all() as { name: string }[]).map((r) => r.name);
+  const tables = (db.prepare("SELECT name FROM main.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[])
+    .map((r) => r.name).filter((t) => !virtual.some((v) => t === v || t.startsWith(v + '_')));
+  db.exec('BEGIN');
+  try {
+    db.exec('PRAGMA defer_foreign_keys = ON');
+    db.exec('DELETE FROM main.messages_fts'); // first: its delete trigger would otherwise scan the index once per message
+    for (const t of tables) db.exec(`DELETE FROM main."${t}"`);
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  for (const e of existsSync(o.workspaceDir) ? readdirSync(o.workspaceDir) : []) rmSync(join(o.workspaceDir, e), { recursive: true, force: true });
+  return safety;
+}
+
 /** Daily backup: at start-up and every hour, one is made if the latest automatic one is a day old. */
 export function startAutoBackup(db: DatabaseSync, o: BackupOpts): () => void {
   const tick = () => {

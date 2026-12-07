@@ -116,6 +116,7 @@ export const reindexKnowledge = () => fetch('/api/knowledge/reindex', send('POST
 export const addKnowledgeFile = (path: string, data: string) =>
   fetch('/api/knowledge/files', send('POST', { path, data })).then((r) => json<{ path: string; dir: string }>(r));
 export const clearConversations = () => fetch('/api/conversations', send('DELETE')).then((r) => json<{ deleted: number }>(r));
+export const factoryReset = () => fetch('/api/factory-reset', send('POST', { confirm: true })).then((r) => json<{ reset: boolean; safety: Backup }>(r));
 export const listBackups = () => fetch('/api/backups').then((r) => json<Backup[]>(r));
 export const createBackup = () => fetch('/api/backups', send('POST')).then((r) => json<Backup>(r));
 export const restoreBackup = (name: string) => fetch(`/api/backups/${encodeURIComponent(name)}/restore`, send('POST')).then((r) => json<{ restored: string; safety: Backup }>(r));

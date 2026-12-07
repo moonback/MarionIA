@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { DEFAULT_SETTINGS, type Settings } from '../../../server/src/types.ts';
 import * as api from '../api.ts';
 import { cleanMcp, parseCap } from '../settingsForm.ts';
@@ -10,6 +10,7 @@ import { Dialog } from '../components/Dialog.tsx';
 import { McpServers } from '../components/McpServers.tsx';
 import { TelegramSettings } from '../components/TelegramSettings.tsx';
 import { loadSpeechPrefs, saveSpeechPrefs, SPEECH_LANGS, type SpeechPrefs } from '../speech.ts';
+import { runningIds, subscribeRunning } from '../runs.ts';
 import { useTheme, type Theme } from '../hooks/useTheme.ts';
 
 const SECTIONS = [
@@ -123,6 +124,17 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
       setCleared(`${deleted} conversation${deleted > 1 ? 's' : ''} supprimée${deleted > 1 ? 's' : ''}.`);
       onConversationsCleared?.();
     }).catch((e: Error) => setClearError(e.message)).finally(() => setClearing(false));
+  };
+  const running = useSyncExternalStore(subscribeRunning, runningIds);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const resetAll = () => {
+    setResetting(true); setResetError(null);
+    api.factoryReset().then(() => {
+      // Everything reloads from the reset data: settings, lists, the open conversation.
+      window.location.reload();
+    }).catch((e: Error) => { setResetError(e.message); setResetting(false); });
   };
   const [s, setS] = useState<Settings | null>(null);
   const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
@@ -371,6 +383,16 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
               {cleared && <small role="status">{cleared}</small>}
             </span>
           </div>
+          <div className="setting-row">
+            <span className="setting-text">
+              <span className="setting-title">Remettre aux valeurs d’usine</span>
+              <small>Efface toutes les conversations, la mémoire, les tâches, les projets, les personas, les prompts, les tâches planifiées, les notifications et le workspace, et remet tous les réglages par défaut. Une sauvegarde de l’état actuel est créée avant : elle se restaure dans Sauvegardes. Le dossier de ta base de connaissances et ta clé d’accès ne sont pas touchés.</small>
+            </span>
+            <span className="setting-control">
+              <button type="button" className="danger-btn" disabled={running.length > 0} title={running.length ? 'Attends la fin des réponses en cours' : undefined}
+                onClick={() => { setResetError(null); setResetOpen(true); }}>Remettre à zéro…</button>
+            </span>
+          </div>
         </Section>
         <Dialog open={clearOpen} size="sm" title="Effacer toutes les conversations ?" onClose={() => !clearing && setClearOpen(false)}
           description="Toutes les conversations et leurs messages seront supprimés définitivement. Une sauvegarde permet de revenir en arrière si tu en as fait une."
@@ -379,6 +401,14 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
             <button type="button" className="danger-btn" disabled={clearing} onClick={clearAll}>{clearing ? 'Suppression…' : 'Tout effacer'}</button>
           </>}>
           {clearError && <div className="field-error" role="alert">{clearError}</div>}
+        </Dialog>
+        <Dialog open={resetOpen} size="sm" title="Remettre aux valeurs d’usine ?" onClose={() => !resetting && setResetOpen(false)}
+          description="Toutes tes données seront effacées et les réglages remis par défaut. Une sauvegarde de l’état actuel sera créée avant, dans Sauvegardes."
+          actions={<>
+            <button type="button" className="secondary" disabled={resetting} onClick={() => setResetOpen(false)}>Annuler</button>
+            <button type="button" className="danger-btn" disabled={resetting} onClick={resetAll}>{resetting ? 'Réinitialisation…' : 'Remettre à zéro'}</button>
+          </>}>
+          {resetError && <div className="field-error" role="alert">{resetError}</div>}
         </Dialog>
       </div>
     </div>
