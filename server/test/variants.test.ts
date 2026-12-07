@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { openDb, setSettings } from '../src/db.ts';
 import { buildApp } from '../src/app.ts';
+import { addMessage } from '../src/conversations.ts';
 import { EventBus } from '../src/events.ts';
 import { fakeClient } from './fakes.ts';
 
@@ -56,15 +57,17 @@ test('rewrite uses the utility model and does not change conversation messages',
   setSettings(db, { utilityModel: 'test/utility-model' });
   const app = buildApp({ db, client, bus: new EventBus(), workspaceDir: '' });
   const { id } = (await app.inject({ method: 'POST', url: '/api/conversations', payload: {} })).json();
-  await app.inject({ method: 'POST', url: `/api/conversations/${id}/messages`, payload: { content: 'Question initiale' } });
+  // Seed the conversation directly: the chat endpoint also schedules an asynchronous summary
+  // and title generation, which would make usage/activity counts race with this rewrite test.
+  addMessage(db, { conversationId: id, role: 'user', content: 'Question initiale' });
   const before = (await app.inject(`/api/conversations/${id}`)).json().messages;
   const res = await app.inject({ method: 'POST', url: `/api/conversations/${id}/rewrite`, payload: { text: 'Un texte à raccourcir.', action: 'shorter' } });
   expect(res.statusCode).toBe(200);
   expect(res.json().text).toBe('Version raccourcie.');
   expect((await app.inject(`/api/conversations/${id}`)).json().messages).toEqual(before);
-  expect(db.prepare('SELECT COUNT(*) AS n FROM usage').get()).toEqual({ n: 3 });
+  expect(db.prepare('SELECT COUNT(*) AS n FROM usage').get()).toEqual({ n: 1 });
   expect(db.prepare('SELECT model FROM usage ORDER BY id DESC LIMIT 1').get()).toEqual({ model: 'test/utility-model' });
-  expect(db.prepare("SELECT COUNT(*) AS n FROM activity WHERE kind='model'").get()).toEqual({ n: 3 });
+  expect(db.prepare("SELECT COUNT(*) AS n FROM activity WHERE kind='model'").get()).toEqual({ n: 1 });
 });
 
 test('rewrite rejects empty text and unknown actions', async () => {

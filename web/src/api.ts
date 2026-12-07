@@ -183,6 +183,9 @@ export const updateProjectRequirement=(id:string,requirementId:number,p:{status?
 
 export type AgentTeamInput = { name: string; description: string; allowedTools: string[]; members: Omit<AgentMember, 'id'>[] };
 export type AgentRunDetail = AgentRun & { members: { id: number; memberId: string; memberName: string; role: string; conversationId: string | null; output: string | null; critique: string | null; contractValid: number | null; error: string | null }[] };
+export type PersonaBrainstormResult = { synthesis: string; agents: { personaId: number; name: string; conversationId: string; output: string | null; error: string | null }[] };
+export const runPersonaBrainstorm = (task: string, personaIds: number[]) =>
+  fetch('/api/persona-brainstorm', send('POST', { task, personaIds })).then((r) => json<PersonaBrainstormResult>(r));
 export const listAgentTeams = () => fetch('/api/agent-teams').then((r) => json<AgentTeam[]>(r));
 export const createAgentTeam = (team: AgentTeamInput) => fetch('/api/agent-teams', send('POST', team)).then((r) => json<AgentTeam>(r));
 export const updateAgentTeam = (id: string, team: AgentTeamInput) => fetch(`/api/agent-teams/${id}`, send('PUT', team)).then((r) => json<AgentTeam>(r));

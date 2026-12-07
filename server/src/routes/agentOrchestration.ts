@@ -2,13 +2,14 @@ import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { buildToolset } from '../tools/index.ts';
 import {
-  approveRun, cancelRun, createContract, getContract, getRun, getTeam, listContracts, listRuns, listTeams,
+  approveRun, cancelRun, createContract, executePersonaPanel, getContract, getRun, getTeam, listContracts, listRuns, listTeams,
   simulateRun, validateSchemaDefinition, validateTeamInput, saveTeam,
 } from '../agentOrchestration.ts';
 
 const duplicate = (e: unknown) => e instanceof Error && /UNIQUE/.test(e.message);
 
-export function register(app: FastifyInstance, { db }: AppDeps): void {
+export function register(app: FastifyInstance, deps: AppDeps): void {
+  const { db } = deps;
   app.get('/api/agent-tools', async () => buildToolset('autonomous').map(({ name, description }) => ({ name, description })));
   app.get('/api/agent-teams', async () => listTeams(db));
 
@@ -49,6 +50,13 @@ export function register(app: FastifyInstance, { db }: AppDeps): void {
     const error = validateSchemaDefinition(body.schema);
     if (error) return reply.code(400).send({ error });
     return reply.code(201).send(createContract(db, body.name.trim(), body.schema as Record<string, unknown>));
+  });
+
+  // Panel éphémère : les personas sont lancés simultanément sans créer d'équipe d'agents.
+  app.post('/api/persona-brainstorm', async (req, reply) => {
+    const body = (req.body ?? {}) as { task?: unknown; personaIds?: unknown };
+    const result = await executePersonaPanel(deps, { task: body.task as string, personaIds: body.personaIds as number[] });
+    return typeof result === 'string' ? reply.code(400).send({ error: result }) : reply.send(result);
   });
 
   app.post('/api/agent-runs/simulate', async (req, reply) => {

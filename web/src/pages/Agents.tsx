@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as api from '../api.ts';
 import type { AgentTeam, AgentContract, AgentRun } from '../../../server/src/agentOrchestration.ts';
+import type { Persona } from '../../../server/src/personas.ts';
 
 type MemberDraft = { name: string; role: string; instructions: string; model: string; tools: string[]; inputContractId: string; outputContractId: string };
 const emptyMember = (): MemberDraft => ({ name: '', role: '', instructions: '', model: '', tools: [], inputContractId: '', outputContractId: '' });
@@ -11,6 +12,10 @@ export function AgentsPage() {
   const [contracts, setContracts] = useState<AgentContract[]>([]);
   const [tools, setTools] = useState<{ name: string; description: string }[]>([]);
   const [runs, setRuns] = useState<AgentRun[]>([]);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [panelPersonaIds, setPanelPersonaIds] = useState<number[]>([]);
+  const [panelTask, setPanelTask] = useState('');
+  const [panelResult, setPanelResult] = useState<api.PersonaBrainstormResult | null>(null);
   const [selectedTeam, setSelectedTeam] = useState('');
   const [teamName, setTeamName] = useState('');
   const [teamDescription, setTeamDescription] = useState('');
@@ -33,6 +38,7 @@ export function AgentsPage() {
   useEffect(() => {
     void reload().catch((e: Error) => setError(e.message));
     api.listAgentTools().then(setTools).catch((e: Error) => setError(e.message));
+    api.listPersonas().then(setPersonas).catch((e: Error) => setError(e.message));
   }, [reload]);
   useEffect(() => {
     if (!runs.some((r) => r.status === 'queued' || r.status === 'running')) return;
@@ -69,6 +75,13 @@ export function AgentsPage() {
   const execute = () => selectedRun && withBusy(async () => {
     await api.executeAgentRun(selectedRun.id, selectedRun.approvalHash);
     setSelectedRun(await api.getAgentRun(selectedRun.id));
+  });
+  const togglePanelPersona = (id: number, checked: boolean) => {
+    setPanelPersonaIds((current) => checked ? [...current, id].slice(0, 8) : current.filter((x) => x !== id));
+  };
+  const brainstorm = () => withBusy(async () => {
+    const result = await api.runPersonaBrainstorm(panelTask, panelPersonaIds);
+    setPanelResult(result);
   });
   const inspect = async (id: string) => {
     try { setSelectedRun(await api.getAgentRun(id)); setError(null); }
@@ -125,6 +138,20 @@ export function AgentsPage() {
       </details>
     </section>
 
+    <section className="agent-panel agent-teams-panel">
+      <div className="agent-section-head"><div><span className="page-eyebrow">BRAINSTORM · PANEL DE PERSONAS</span><h2>Confronter plusieurs expertises</h2><p className="agent-muted">Chaque persona répond indépendamment et en parallèle. Une synthèse distingue ensuite les convergences, les désaccords et les incertitudes, sans prendre un consensus pour une preuve. Aucune équipe n’est créée.</p></div><span className="agent-count">{panelPersonaIds.length}/8 sélectionnés</span></div>
+      <label className="agent-field">Question à examiner<textarea rows={3} value={panelTask} onChange={(e) => setPanelTask(e.target.value)} placeholder="Quelle décision souhaitez-vous analyser sous plusieurs angles ?" /></label>
+      <div className="agent-tools"><strong>Personas à consulter (2 à 8)</strong>
+        {personas.length ? <div>{personas.map((p) => <label key={p.id}><input type="checkbox" checked={panelPersonaIds.includes(p.id)} disabled={!panelPersonaIds.includes(p.id) && panelPersonaIds.length >= 8} onChange={(e) => togglePanelPersona(p.id, e.target.checked)} /><span>{p.name}</span></label>)}</div> : <p className="agent-muted">Créez d’abord des personas dans la page Personas.</p>}
+      </div>
+      <button className="primary" type="button" disabled={busy || !panelTask.trim() || panelPersonaIds.length < 2} onClick={() => void brainstorm()}>Lancer le brainstorm parallèle</button>
+      {panelResult && <div className="agent-run-detail">
+        <div className="agent-section-head"><strong>Synthèse du panel</strong><button className="secondary" type="button" onClick={() => setPanelResult(null)}>Effacer</button></div>
+        <pre>{panelResult.synthesis}</pre>
+        <h3>Réponses individuelles</h3>
+        {panelResult.agents.map((a) => <article className="agent-output" key={a.personaId}><strong>{a.name}</strong>{a.output ? <pre>{a.output}</pre> : <p className="banner" role="status">Réponse indisponible : {a.error}</p>}</article>)}
+      </div>}
+    </section>
     <div className="agent-workspace-grid">
     <section className="agent-panel agent-contracts-panel">
       <div className="agent-section-head"><div><span className="page-eyebrow">02 · FORMATS</span><h2>Contrats JSON</h2><p className="agent-muted">Des entrées et sorties structurées pour fiabiliser les échanges entre agents.</p></div><span className="agent-count">{contracts.length} version(s)</span></div>
