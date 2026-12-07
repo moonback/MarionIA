@@ -8,6 +8,7 @@ import { addMessage, createConversation, getMessages } from './conversations.ts'
 import { runAgent } from './agent.ts';
 import { COORDINATOR_PROMPT } from './prompts.ts';
 import { buildToolset } from './tools/index.ts';
+import { getPersona, allowedTools as personaAllowedTools } from './personas.ts';
 
 export type AgentMember = {
   id: string; name: string; role: string; instructions: string; model: string | null;
@@ -242,6 +243,52 @@ async function runBudgetedAgent(options: Parameters<typeof runAgent>[0]): Promis
     if (status !== 'max_steps') return status;
   }
   return 'max_steps';
+}
+
+/** Exécute un panel éphémère de personas en parallèle, sans créer d'équipe persistante. */
+export async function executePersonaPanel(
+  deps: { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string },
+  input: { task: string; personaIds: number[] },
+): Promise<{ synthesis: string; agents: { personaId: number; name: string; conversationId: string; output: string | null; error: string | null }[] } | string> {
+  const task = typeof input.task === 'string' ? input.task.trim() : '';
+  if (!task || task.length > MAX_TASK) return `task : 1 à ${MAX_TASK} caractères.`;
+  if (!Array.isArray(input.personaIds) || input.personaIds.length < 2 || input.personaIds.length > 8 ||
+      !input.personaIds.every((x) => Number.isInteger(x) && x > 0) || new Set(input.personaIds).size !== input.personaIds.length)
+    return 'personaIds : sélectionne 2 à 8 personas distincts.';
+  const personas = input.personaIds.map((personaId) => getPersona(deps.db, personaId));
+  if (personas.some((p) => !p)) return 'Un ou plusieurs personas sont introuvables.';
+  const safeTools = buildToolset('autonomous');
+  const agents = await Promise.all((personas as NonNullable<(typeof personas)[number]>[]).map(async (persona) => {
+    const model = persona.model ?? getSettings(deps.db).defaultModel;
+    const conversation = createConversation(deps.db, { kind: 'job', model, title: `[Brainstorm] ${persona.name}` });
+    addMessage(deps.db, { conversationId: conversation.id, role: 'user', content:
+      `Question du panel : ${task}\n\nTu interviens comme persona « ${persona.name} ».\nConsignes :\n${persona.instructions}\n\nRéponds depuis ton domaine d'expertise. Distingue explicitement les faits vérifiables, hypothèses, risques et incertitudes. Ne prétends pas avoir vérifié une information sans preuve. Tu ne connais pas les réponses des autres personas pendant ce premier tour.` });
+    try {
+      assertAgentBudget(deps.db, model);
+      const tools = personaAllowedTools(safeTools, persona);
+      const ctx: ToolCtx = { db: deps.db, client: deps.client, mode: 'autonomous', conversationId: conversation.id,
+        bus: deps.bus, workspaceDir: deps.workspaceDir, now: () => new Date() };
+      const status = await runBudgetedAgent({ db: deps.db, client: deps.client, conversationId: conversation.id, model,
+        tools, ctx, persona: persona.instructions, onEvent: () => {} });
+      if (status !== 'stop') throw new Error(status === 'aborted' ? 'Exécution interrompue.' : 'Limite d’étapes atteinte.');
+      const last = getMessages(deps.db, conversation.id).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim());
+      const output = (last?.content as string | undefined) ?? '';
+      if (!output) throw new Error('Aucune réponse produite.');
+      return { personaId: persona.id, name: persona.name, conversationId: conversation.id, output, error: null };
+    } catch (error) {
+      return { personaId: persona.id, name: persona.name, conversationId: conversation.id, output: null,
+        error: (error instanceof Error ? error.message : String(error)).slice(0, 1000) };
+    }
+  }));
+  const model = getSettings(deps.db).defaultModel;
+  assertAgentBudget(deps.db, model);
+  const synthesis = await deps.client.complete({ model, messages: [
+    { role: 'system', content: COORDINATOR_PROMPT + `\n\nPour ce panel, explicite les désaccords entre personas, sépare faits et hypothèses, indique les points non tranchés et les limites des réponses. Un accord entre plusieurs personas n'est jamais une preuve en soi. Signale les personas qui n'ont pas pu répondre.` },
+    { role: 'user', content: `Question : ${task}\n\nRéponses indépendantes :\n${agents.map((a) =>
+      `### ${a.name}\n${a.output ?? `Échec : ${a.error}`}`).join('\n\n')}\n\nProduis une synthèse structurée. Ne masque aucune divergence et ne transforme jamais un consensus en preuve.` },
+  ] });
+  recordUsage(deps.db, { conversationId: null, model, ...synthesis.usage });
+  return { synthesis: synthesis.content, agents };
 }
 
 async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string }, run: AgentRun): Promise<void> {
