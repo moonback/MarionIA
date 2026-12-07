@@ -21,9 +21,21 @@
   "build": {
     "appId": "com.marion.app",
     "productName": "Marion",
-    "files": ["electron/**", "server/src/**", "web/dist/**", "!node_modules/server{,/**}", "!node_modules/web{,/**}"],
-    "directories": { "output": "release" },
-    "publish": { "provider": "github", "owner": "moonback", "repo": "MarionIA" }
+    "files": [
+      "electron/**",
+      "server/src/**",
+      "web/dist/**",
+      "!node_modules/server{,/**}",
+      "!node_modules/web{,/**}"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "moonback",
+      "repo": "MarionIA"
+    }
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
@@ -37,6 +49,7 @@
   "devDependencies": {
     "concurrently": "^10.1.0",
     "electron": "^45.6.1",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "playwright": "^1.65.2"
   }
 }

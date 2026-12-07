@@ -10,7 +10,7 @@
  *
  * Usage:
  *   npm run screenshots
- *   npm run screenshots -- --url http://127.0.0.1:5173 --out screenshots
+ *   npm run screenshots -- --url http://localhost:5173 --out screenshots
  *   npm run screenshots -- --components-only
  */
 import { chromium } from 'playwright';
@@ -23,7 +23,7 @@ const option = (name, fallback) => {
   const index = args.indexOf(name);
   return index >= 0 && args[index + 1] ? args[index + 1] : fallback;
 };
-const baseUrl = option('--url', process.env.MARIONIA_URL || 'http://127.0.0.1:5173');
+const baseUrl = option('--url', process.env.MARIONIA_URL || 'http://localhost:5173');
 const outputDir = path.resolve(option('--out', 'screenshots'));
 const componentsOnly = args.includes('--components-only');
 const pageNames = [
