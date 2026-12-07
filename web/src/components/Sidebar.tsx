@@ -51,6 +51,7 @@ export function Sidebar({ convs, jobConvs, activeId, page, navOpen, runningIds, 
   const [archivesLoading, setArchivesLoading] = useState(false);
   const [archivesError, setArchivesError] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
+  const [jobsOpen, setJobsOpen] = useState(false); // objectifs autonomes : repliés par défaut
   const [goalText, setGoalText] = useState('');
   const [goalIdea, setGoalIdea] = useState('');
   const [goalBusy, setGoalBusy] = useState(false);
@@ -170,6 +171,9 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
         <button className="sb-item" onClick={openSearch} aria-haspopup="dialog" title={collapsed ? 'Rechercher' : undefined}>
           <span className="sb-icon"><IconSearch /></span>{!collapsed && <><span>Rechercher</span><kbd className="sb-kbd">{isMac ? '⌘' : 'Ctrl'} K</kbd></>}
         </button>
+        <button className="sb-item goal-btn" onClick={() => { setGoalText(''); setGoalIdea(''); setGoalError(''); setGoalOpen(true); }} title={collapsed ? 'Objectif autonome' : undefined}>
+          <span className="sb-icon"><IconTarget /></span>{!collapsed && <span>Objectif autonome</span>}
+        </button>
         <button className={'sb-item' + (page === 'jobs' ? ' active' : '')} onClick={() => onPage('jobs')} title={collapsed ? 'Tâches planifiées' : undefined} aria-current={page === 'jobs' ? 'page' : undefined}>
           <span className="sb-icon"><IconClock /></span>{!collapsed && <span>Tâches planifiées</span>}
         </button>
@@ -195,15 +199,17 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
           </nav>
           {jobConvs.length > 0 && (
             <nav className="conv-list conv-list-jobs" aria-label="Objectifs autonomes">
-              <p className="sb-label"><IconTarget size={12} /> Objectifs autonomes</p>
-              {jobConvs.map((c) => (
+              <button type="button" className="sb-label sb-toggle" aria-expanded={jobsOpen} aria-controls="job-conv-list" onClick={() => setJobsOpen(!jobsOpen)}>
+                <IconTarget size={12} /> Objectifs autonomes <small>({jobConvs.length})</small> <span aria-hidden>{jobsOpen ? '▾' : '▸'}</span>
+              </button>
+              {jobsOpen && <div id="job-conv-list">{jobConvs.map((c) => (
                 <div key={c.id} className={'conv job' + (c.id === activeId && page === 'chat' ? ' active' : '')}>
                   <button className="conv-title" onClick={() => onSelect(c.id)} title={c.title ?? 'Objectif'} aria-current={c.id === activeId && page === 'chat' ? 'page' : undefined}>
                     {runningIds.includes(c.id) ? <span className="spinner conv-running" role="img" aria-label="Objectif en cours" title="Objectif en cours" /> : <IconTarget size={13} />}
                     {' '}{c.title ?? 'Objectif'}
                   </button>
                 </div>
-              ))}
+              ))}</div>}
             </nav>
           )}
         </div>
@@ -216,7 +222,6 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
           items={[
             ...LINKS.map(([p, label, icon]) => ({ label, icon: p === page ? <IconCheck size={16} /> : icon, onSelect: () => onPage(p) })),
             'separator',
-            { label: 'Objectif autonome', icon: <IconTarget size={16} />, onSelect: () => { setGoalText(''); setGoalIdea(''); setGoalError(''); setGoalOpen(true); } },
             { label: archives ? 'Conversations' : 'Archives', icon: archives ? <IconList size={16} /> : <IconArchive size={16} />, onSelect: () => (archives ? setArchives(null) : void loadArchives()) },
           ]} />
         <Menu label={`Thème : ${THEME_LABEL[theme]}. Changer le thème`} placement="top-start" className="theme-menu"

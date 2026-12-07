@@ -250,6 +250,15 @@ fieldset { margin: 0; min-width: 0; }
 .conv-title:hover:not(:disabled) { background: transparent; border: 0; color: var(--text); }
 .conv-title:active:not(:disabled) { transform: none; }
 .conv.active .conv-title { color: var(--text); }
+/* Objectif autonome : bouton mis en avant dans la barre latérale, icône qui pulse doucement. */
+.goal-btn { color: var(--accent-text); font-weight: 500; }
+.goal-btn .sb-icon svg { animation: goal-pulse 2.4s var(--ease-out) infinite; transform-origin: center; }
+.goal-btn:hover .sb-icon svg { animation-duration: 1.2s; }
+@keyframes goal-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .goal-btn .sb-icon svg { animation: none; } }
+.sb-toggle { width: 100%; border: 0; background: transparent; cursor: pointer; font: inherit; text-align: left; }
+.sb-toggle small { color: var(--faint); font-weight: 400; }
+.sb-toggle span[aria-hidden] { margin-left: auto; }
 /* Keep display:block so the title still ellipsizes; the icon sits inline before the text. */
 .conv.job .conv-title svg { color: var(--accent-text); flex: none; vertical-align: -2px; margin-right: 6px; }
 .conv.job .conv-title .conv-running { vertical-align: -1px; margin-right: 6px; }
