@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { appendImprovementAudit, getImprovementCycle, recordImprovementSpend } from './repository.ts';
+import { appendImprovementAudit, getImprovementCycle } from './repository.ts';
 import type { ImprovementCycle } from './types.ts';
 
 export type ImprovementSchedulerSettings = {
