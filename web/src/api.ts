@@ -219,3 +219,20 @@ export const planAutonomousObjective=(id:string)=>fetch('/api/autonomous-objecti
 export const approveAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/approve',send('POST')).then(r=>json<AutonomousObjective>(r));
 export const resumeAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/resume',send('POST')).then(r=>json<AutonomousObjective>(r));
 export const cancelAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/cancel',send('POST')).then(r=>json<AutonomousObjective>(r));
+
+export type SelfImprovementOverview = {
+  scheduler: { paused:boolean; killSwitch:boolean; dailyBudgetUsd:number; monthlyBudgetUsd:number; dailySpentUsd:number; monthlySpentUsd:number; dailyRemainingUsd:number; monthlyRemainingUsd:number; activeCycles:number; canRun:boolean };
+  cycles: { id:string; status:string; hypothesis:string; budgetUsd:number; spentUsd:number; createdAt:string; updatedAt:string; startedAt:string|null; finishedAt:string|null; error:string|null }[];
+  experiments: { id:string; cycle_id:string; kind:string; status:string; cost_usd:number; created_at:string; updated_at:string }[];
+  candidates: { id:string; experiment_id:string; version:string; status:string; kind:string; created_at:string }[];
+  deployments: { id:string; candidate_id:string; status:string; version:string; kind:string; deployed_at:string; rolled_back_at:string|null }[];
+  metrics: { name:string; value:number; unit:string; samples:number; recordedAt:string }[];
+  audit: { id:number; cycleId:string|null; event:string; details:Record<string,unknown>; createdAt:string }[];
+};
+export const getSelfImprovementOverview = () => fetch('/api/self-improvement/overview').then(r=>json<SelfImprovementOverview>(r));
+export const createSelfImprovementCycle = (hypothesis:string,budgetUsd:number) => fetch('/api/self-improvement/cycles',send('POST',{hypothesis,budgetUsd})).then(r=>json<unknown>(r));
+export const updateSelfImprovementScheduler = (patch:{paused?:boolean;dailyBudgetUsd?:number;monthlyBudgetUsd?:number}) => fetch('/api/self-improvement/scheduler',send('PATCH',patch)).then(r=>json<unknown>(r));
+export const selfImprovementKillSwitch = () => fetch('/api/self-improvement/kill-switch',send('POST')).then(r=>json<unknown>(r));
+export const resetSelfImprovementKillSwitch = () => fetch('/api/self-improvement/kill-switch/reset',send('POST')).then(r=>json<unknown>(r));
+export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/scheduler/tick',send('POST')).then(r=>json<{claimed:unknown}>(r));
+export const rollbackSelfImprovementDeployment = (id:string) => fetch('/api/self-improvement/deployments/'+encodeURIComponent(id)+'/rollback',send('POST')).then(r=>json<unknown>(r));
