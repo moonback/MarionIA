@@ -38,7 +38,7 @@ export async function listInbox(a:MailAccountInput,count=10):Promise<MailSummary
   if (!a.imapSecure) throw new Error('La connexion IMAP exige TLS. Active « IMAP avec TLS » (généralement port 993).');
   const socket=await connect(a.imapHost,a.imapPort,a.imapSecure), reader=new Reader(socket);
   let tag=0;
-  const command=async(cmd:string, literal=false):Promise<string>=>{
+  const command=async(cmd:string):Promise<string>=>{
     const id='M'+(++tag);socket.write(id+' '+cmd+'\r\n');let output='';
     while(true){let line=await reader.line();output+=line+'\n';
       const m=line.match(/\{(\d+)\}$/);
