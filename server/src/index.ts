@@ -16,7 +16,7 @@ import { createUpdateService, readAppVersion, type UpdaterHooks } from './update
 import { startAgentQueue } from './agentOrchestration.ts';
 import { startObjectiveQueue } from './autonomousObjectives.ts';
 import { startSelfImprovementQueue } from './selfImprovement/engine.ts';
-import { createPromptBenchmarkProvider } from './selfImprovement/promptBenchmarkProvider.ts';
+import { createHostBenchmarkProvider } from './selfImprovement/hostBenchmarkProvider.ts';
 
 export async function startServer(options: { browserHost?: BrowserHost; updater?: UpdaterHooks } = {}) {
   const cfg = loadConfig();
@@ -46,7 +46,7 @@ export async function startServer(options: { browserHost?: BrowserHost; updater?
   const browser = options.browserHost ? new BrowserManager(options.browserHost) : undefined;
   const app = buildApp({
     db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram, browser,
-    improvementBenchmarkProvider: createPromptBenchmarkProvider(db, client),
+    improvementBenchmarkProvider: createHostBenchmarkProvider(db, client),
     webDist: existsSync(webDist) ? webDist : undefined,
     accessToken: cfg.accessToken,
     allowedHosts: cfg.allowedHosts,
