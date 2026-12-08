@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import type { DatabaseSync } from 'node:sqlite';
@@ -30,21 +31,70 @@ import { register as update } from './routes/update.ts';
 import { register as projects } from './routes/projects.ts';
 import { register as agentOrchestration } from './routes/agentOrchestration.ts';
 
-export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager; update?: UpdateService };
+export type AppDeps = {
+  db: DatabaseSync;
+  client: LlmClient;
+  bus: EventBus;
+  workspaceDir: string;
+  now?: () => Date;
+  webDist?: string;
+  backupDir?: string;
+  mcp?: McpManager;
+  geminiApiKey?: string;
+  telegram?: TelegramService;
+  browser?: BrowserManager;
+  update?: UpdateService;
+  accessToken?: string;
+  allowedHosts?: string[];
+};
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
-const localHostname = (v: string, isUrl: boolean): boolean => {
-  try { return LOCAL_HOSTS.has(new URL(isUrl ? v : `http://${v}`).hostname); } catch { return false; }
+
+const requestHostname = (value: string, isUrl: boolean): string | undefined => {
+  try {
+    return new URL(isUrl ? value : `http://${value}`).hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+};
+
+const allowedHostname = (value: string, isUrl: boolean, allowedHosts: Set<string>): boolean => {
+  const hostname = requestHostname(value, isUrl);
+  return hostname !== undefined && (LOCAL_HOSTS.has(hostname) || allowedHosts.has(hostname));
+};
+
+const hasValidBasicAuth = (authorization: string | undefined, expectedToken: string): boolean => {
+  if (!authorization?.startsWith('Basic ')) return false;
+  try {
+    const decoded = Buffer.from(authorization.slice(6), 'base64').toString('utf8');
+    const separator = decoded.indexOf(':');
+    if (separator < 0 || decoded.slice(0, separator) !== 'marion') return false;
+    const supplied = Buffer.from(decoded.slice(separator + 1));
+    const expected = Buffer.from(expectedToken);
+    return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  } catch {
+    return false;
+  }
 };
 
 export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger'] = false): FastifyInstance {
   const app = fastify({ bodyLimit: 25 * 1024 * 1024, logger: loggerOpts });
+  const allowedHosts = new Set(deps.allowedHosts ?? []);
   if (deps.browser) app.addHook('onClose', async () => { await deps.browser!.shutdown(); });
   app.addHook('onRequest', async (req, reply) => {
     const origin = req.headers.origin;
     const safe = req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS';
-    if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
+    const hostAllowed = allowedHostname(req.headers.host ?? '', false, allowedHosts);
+    const originAllowed = origin === undefined || allowedHostname(origin, true, allowedHosts);
+
+    if (!hostAllowed || (!safe && !originAllowed) || (deps.accessToken && !safe && origin === undefined)) {
       return reply.code(403).send({ error: 'Forbidden' });
+    }
+
+    if (deps.accessToken && !hasValidBasicAuth(req.headers.authorization, deps.accessToken)) {
+      reply.header('WWW-Authenticate', 'Basic realm="MarionIA", charset="UTF-8"');
+      return reply.code(401).send({ error: 'Authentication required' });
+    }
   });
   for (const register of [projects, conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser, update, agentOrchestration]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
