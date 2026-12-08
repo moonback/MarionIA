@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { activateImprovementKillSwitch } from '../src/selfImprovement/scheduler.ts';
 import { evaluateImprovementExperiment } from '../src/selfImprovement/evaluator.ts';
 
 const dbs: ReturnType<typeof openDb>[] = [];
@@ -112,4 +113,11 @@ test('refuses caller-supplied metrics when no server benchmark evidence exists',
   db.prepare('DELETE FROM improvement_benchmark_runs WHERE experiment_id=?').run('exp-eval');
   expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' }))
     .toContain('benchmark serveur correspondant exactement');
+});
+
+test('blocks evaluation while the independent kill switch is active', () => {
+  const db = makeDb(); seed(db);
+  activateImprovementKillSwitch(db);
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('Kill switch');
+  expect(db.prepare('SELECT COUNT(*) AS count FROM improvement_evaluations').get()).toMatchObject({ count: 0 });
 });
