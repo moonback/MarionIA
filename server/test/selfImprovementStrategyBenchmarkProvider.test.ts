@@ -1,7 +1,15 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test } from 'vitest';
+import { openDb } from '../src/db.ts';
+import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { updateImprovementSchedulerSettings } from '../src/selfImprovement/scheduler.ts';
+import { runImprovementBenchmark } from '../src/selfImprovement/benchmark.ts';
+import { evaluateImprovementExperiment } from '../src/selfImprovement/evaluator.ts';
+import { STRATEGY_BENCHMARK_CRITERIA } from '../src/selfImprovement/strategyBenchmarkProvider.ts';
 import { createStrategyBenchmarkProvider } from '../src/selfImprovement/strategyBenchmarkProvider.ts';
 
 const provider = createStrategyBenchmarkProvider();
+const dbs: ReturnType<typeof openDb>[] = [];
+afterEach(() => { for (const db of dbs.splice(0)) db.close(); });
 const input = (policy: unknown) => ({
   experimentId: 'strategy-replay-test',
   cycleId: 'cycle-test',
@@ -58,4 +66,35 @@ test('rejects non-strategy artifacts before measuring anything', async () => {
     ...input({ maxMembers: 4, maxArbitrationRounds: 3, maxStepsPerAgent: 6 }),
     kind: 'prompt',
   })).rejects.toThrow('strategy candidate');
+});
+
+
+test('persists strategy replay evidence and evaluates it through the immutable benchmark path', async () => {
+  const db = openDb(':memory:');
+  dbs.push(db);
+  const cycle = createImprovementCycle(db, { hypothesis: 'Réduire la capacité sans perdre de réussite', budgetUsd: 1 });
+  if (typeof cycle === 'string') throw new Error(cycle);
+  updateImprovementSchedulerSettings(db, { paused: false });
+  const at = new Date().toISOString();
+  const plan = { successCriteria: STRATEGY_BENCHMARK_CRITERIA };
+  db.prepare(`INSERT INTO improvement_experiments
+    (id,cycle_id,kind,status,input_json,cost_usd,created_at,updated_at)
+    VALUES ('strategy-e2e',?,'strategy','completed',?,0,?,?)`)
+    .run(cycle.id, JSON.stringify({ plan }), at, at);
+  const artifact = JSON.stringify({
+    kind: 'strategy',
+    payload: { policy: { maxMembers: 4, maxArbitrationRounds: 3, maxStepsPerAgent: 6 } },
+  });
+  db.prepare(`INSERT INTO improvement_candidates
+    (id,experiment_id,version,artifact_json,status,created_at,updated_at)
+    VALUES ('strategy-candidate','strategy-e2e','1.0',?,'proposed',?,?)`)
+    .run(artifact, at, at);
+  const benchmark = await runImprovementBenchmark(db, 'strategy-e2e', provider);
+  if (typeof benchmark === 'string') throw new Error(benchmark);
+  expect(benchmark.suiteId).toBe('marion-orchestration-policy-replay-v1');
+  const evaluation = evaluateImprovementExperiment(db, { experimentId: 'strategy-e2e' });
+  if (typeof evaluation === 'string') throw new Error(evaluation);
+  expect(evaluation.passed).toBe(true);
+  expect(evaluation.checks).toHaveLength(3);
+  expect(db.prepare('SELECT COUNT(*) AS count FROM improvement_benchmark_runs').get()).toMatchObject({ count: 1 });
 });
