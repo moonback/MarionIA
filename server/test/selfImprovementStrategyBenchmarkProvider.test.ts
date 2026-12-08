@@ -43,6 +43,16 @@ test('rejects attempts to weaken mandatory orchestration contracts or exceed hos
   }))).rejects.toThrow('maxMembers');
 });
 
+test('rejects strategy payload fields outside the bounded policy contract', async () => {
+  await expect(provider.run({
+    ...input({ maxMembers: 4, maxArbitrationRounds: 3, maxStepsPerAgent: 6 }),
+    candidateArtifact: {
+      kind: 'strategy',
+      payload: { policy: { maxMembers: 4, maxArbitrationRounds: 3, maxStepsPerAgent: 6 }, override: true },
+    },
+  })).rejects.toThrow('only the bounded policy object');
+});
+
 test('rejects non-strategy artifacts before measuring anything', async () => {
   await expect(provider.run({
     ...input({ maxMembers: 4, maxArbitrationRounds: 3, maxStepsPerAgent: 6 }),
