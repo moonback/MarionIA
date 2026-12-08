@@ -242,6 +242,7 @@ export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/s
 export const rollbackSelfImprovementDeployment = (id:string) => fetch('/api/self-improvement/deployments/'+encodeURIComponent(id)+'/rollback',send('POST')).then(r=>json<unknown>(r));
 
 export const adoptSelfImprovementCandidate = (id:string) => fetch('/api/self-improvement/candidates/'+encodeURIComponent(id)+'/adopt',send('POST')).then(r=>json<unknown>(r));
+export const proposeSelfImprovementCandidate = (id:string, content:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/candidates',send('POST',{artifact:{kind:'prompt',payload:{content}}})).then(r=>json<{candidateId:string;version:string;kind:string}>(r));
 export const benchmarkSelfImprovementExperiment = (id:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/benchmark',send('POST')).then(r=>json<{benchmarkId:string;experimentId:string;suiteId:string;datasetSha256:string}>(r));
 export const evaluateSelfImprovementExperiment = (id:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/evaluate',send('POST')).then(r=>json<{evaluationId:string;experimentId:string;passed:boolean;reason:string}>(r));
 
