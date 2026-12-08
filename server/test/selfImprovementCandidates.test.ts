@@ -15,7 +15,7 @@ function seed(db: ReturnType<typeof openDb>, kind = 'strategy', status = 'comple
   const at = new Date().toISOString();
   db.prepare(`INSERT INTO improvement_experiments
     (id,cycle_id,kind,status,input_json,cost_usd,created_at,updated_at)
-    VALUES ('exp-candidate',?,?, '{}',0,?,?)`).run(cycle.id, kind, status, at, at);
+    VALUES ('exp-candidate',?,?,?,'{}',0,?,?)`).run(cycle.id, kind, status, at, at);
   updateImprovementSchedulerSettings(db, { paused: false });
   return cycle;
 }
