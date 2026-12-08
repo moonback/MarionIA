@@ -12,7 +12,13 @@ export type MailAccount = Omit<StoredAccount, 'secret'>;
 
 let configuredVaultDir = '';
 export function isMailVaultConfigured(): boolean { return configuredVaultDir.length > 0; }
-export function setMailVaultDir(dir: string): void { configuredVaultDir = dir; }\nexport function getConfiguredMailCredentials(db: DatabaseSync, id: string) {\n  if (!configuredVaultDir) throw new Error('Le coffre de messagerie n’est pas initialisé.');\n  return getMailCredentials(db, configuredVaultDir, id);\n}\n\nexport function ensureMailSchema(db: DatabaseSync): void {
+export function setMailVaultDir(dir: string): void { configuredVaultDir = dir; }
+export function getConfiguredMailCredentials(db: DatabaseSync, id: string) {
+  if (!configuredVaultDir) throw new Error('Le coffre de messagerie n’est pas initialisé.');
+  return getMailCredentials(db, configuredVaultDir, id);
+}
+
+export function ensureMailSchema(db: DatabaseSync): void {
   db.exec(`CREATE TABLE IF NOT EXISTS mail_accounts (
     id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE UNIQUE, label TEXT NOT NULL DEFAULT '',
     imap_host TEXT NOT NULL, imap_port INTEGER NOT NULL, imap_secure INTEGER NOT NULL,
