@@ -1,11 +1,10 @@
-import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { appendImprovementAudit } from './repository.ts';
 
 export type EvaluationMetric = { value: number; sampleSize: number; unit?: string };
 export type EvaluationSnapshot = Record<string, EvaluationMetric>;
 export type ImprovementEvaluation = {
-  evaluationId: string;
+  evaluationId: number;
   experimentId: string;
   passed: boolean;
   checks: Array<{
@@ -97,15 +96,17 @@ export function evaluateImprovementExperiment(
   const reason = passed
     ? 'Tous les critères mesurables sont satisfaits sans régression.'
     : checks.filter(check => !check.passed).map(check => `${check.metric}: ${check.reason}`).join(' ');
-  const evaluationId = randomUUID(), at = now.toISOString();
+  const at = now.toISOString();
   db.exec('BEGIN');
+  let evaluationId = 0;
   try {
-    db.prepare(`INSERT INTO improvement_evaluations
-      (id,experiment_id,baseline_json,candidate_json,passed,reason,created_at)
-      VALUES (?,?,?,?,?,?,?)`).run(
-        evaluationId, input.experimentId, JSON.stringify(input.baseline),
+    const inserted = db.prepare(`INSERT INTO improvement_evaluations
+      (experiment_id,baseline_json,candidate_json,passed,reason,created_at)
+      VALUES (?,?,?,?,?,?)`).run(
+        input.experimentId, JSON.stringify(input.baseline),
         JSON.stringify(input.candidate), passed ? 1 : 0, reason, at,
       );
+    evaluationId = Number(inserted.lastInsertRowid);
     db.prepare('UPDATE improvement_experiments SET status=?,updated_at=? WHERE id=? AND status=\'completed\'')
       .run(passed ? 'completed' : 'rejected', at, input.experimentId);
     appendImprovementAudit(db, experiment.cycle_id, passed ? 'evaluation.passed' : 'evaluation.rejected', {
