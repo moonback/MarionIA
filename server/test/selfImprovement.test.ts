@@ -54,3 +54,13 @@ test('defaults the baseline and refuses spending beyond the cycle budget', () =>
   expect(recordImprovementSpend(db, cycle.id, -0.1)).toBe(false);
   expect(listImprovementAudit(db, cycle.id).map(event => event.event)).toEqual(['cycle.spend','cycle.spend','cycle.queued']);
 });
+
+test('accounts for model planning spend while a diagnostic cycle is paused', () => {
+  const db = makeDb();
+  const cycle = createImprovementCycle(db, { hypothesis: 'Planifier après diagnostic', budgetUsd: 1 });
+  if (typeof cycle === 'string') throw new Error(cycle);
+  transitionImprovementCycle(db, cycle.id, 'running');
+  transitionImprovementCycle(db, cycle.id, 'paused');
+  expect(recordImprovementSpend(db, cycle.id, 0.25)).toBe(true);
+  expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(0.25);
+});
