@@ -61,7 +61,7 @@ export function transitionImprovementCycle(db: DatabaseSync, id: string, next: I
   return getImprovementCycle(db, id)!;
 }
 
-/** Charge an experiment against its cycle budget atomically; the caller must stop when it returns false. */
+/** Charge an experiment against a queued, running or diagnostically paused cycle budget atomically. */
 export function recordImprovementSpend(db: DatabaseSync, id: string, costUsd: number, now = new Date()): boolean {
   if (!Number.isFinite(costUsd) || costUsd < 0) return false;
   db.exec('BEGIN');
