@@ -1975,3 +1975,19 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .si-audit small { grid-column:1/-1; overflow-wrap:anywhere; }
 @media(max-width:800px) { .si-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .si-budget { align-items:stretch; } .si-budget label { flex:1 1 130px; } }
 @media(max-width:480px) { .si-stats { grid-template-columns:1fr 1fr; } .si-stats strong { font-size:16px; } .si-alert { align-items:flex-start; } .si-actions { width:100%; } .si-actions button { flex:1 1 130px; } .si-audit>div { grid-template-columns:1fr; } }
+
+.si-plan-controls { display:flex; align-items:end; gap:10px; margin-top:14px; }
+.si-plan-controls label { display:grid; gap:6px; min-width:min(360px,100%); color:var(--muted); font-size:12px; }
+.si-plan-controls select { width:100%; border:1px solid var(--line-strong); border-radius:8px; background:var(--bg); color:var(--text); padding:9px 10px; }
+.si-objective-action { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:11px 0; border-top:1px solid var(--line); }
+.si-objective-action>span { display:grid; gap:4px; min-width:0; }
+.si-objective-action strong { font-size:13px; }
+.si-objective-action small { color:var(--muted); font-size:11px; }
+.si-objective-action button { flex:none; min-height:36px; }
+.si-plan-preview { margin-top:14px; padding:14px; border:1px solid var(--line); border-radius:9px; background:var(--bg); }
+.si-plan-preview h3 { margin:0 0 6px; font-size:15px; }
+.si-plan-preview p { margin:6px 0; font-size:12px; color:var(--muted); }
+.si-plan-preview>small,.si-plan-preview li small { color:var(--muted); font-size:11px; }
+.si-plan-preview ol { display:grid; gap:9px; padding-left:20px; }
+.si-plan-preview li { padding-left:3px; font-size:12px; }
+@media(max-width:520px) { .si-objective-action { align-items:flex-start; flex-direction:column; } .si-plan-controls label { min-width:100%; } }
