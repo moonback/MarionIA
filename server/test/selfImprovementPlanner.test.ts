@@ -13,7 +13,7 @@ const plan = {
   title: 'Réduire les erreurs de stratégie',
   hypothesis: 'Une consigne plus stricte réduit les erreurs.',
   kind: 'strategy',
-  steps: [{ title: 'Établir la baseline', description: 'Mesurer sur le jeu de tests fixe.', validation: 'La baseline contient au moins 20 cas.' }],
+  steps: [{ title: 'Établir la baseline', description: 'Mesurer sur le jeu de tests fixe.', validation: 'La baseline contient les 12 scénarios versionnés.' }],
   successCriteria: [
     { metric: 'orchestration.task_success_rate', operator: 'less_than_or_equal', target: 0, minSampleSize: 1 },
     { metric: 'orchestration.resource_capacity_units', operator: 'greater_than_or_equal', target: 9999, minSampleSize: 1 },
@@ -90,7 +90,7 @@ test('rejects planning when cycle is missing, inactive or objective/team are unk
   expect(inactive).toContain('Cycle absent');
 });
 
-test('does not allow a model to weaken or replace objective success metrics', async () => {
+test('rejects model-supplied metrics outside the fixed strategy replay suite', async () => {
   const db = makeDb(), cycle = seed(db);
   const tampered = { ...plan, successCriteria: [{ metric: 'invented.metric', operator: 'less_than_or_equal', target: 999, minSampleSize: 1 }] };
   const result = await createImprovementPlan(db, fakeClient(JSON.stringify(tampered)), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
