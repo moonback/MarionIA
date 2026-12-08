@@ -42,7 +42,8 @@ export function createTelegramService(d: TelegramDeps): TelegramService {
   const fetchMe = async (gen: number) => {
     if (!api || bot || gen !== generation) return;
     try {
-      bot = { username: (await api.getMe()).username }; botError = null;\n      try {
+      bot = { username: (await api.getMe()).username }; botError = null;
+      try {
         await api.setMyCommands([
           { command: 'menu', description: 'Ouvrir le menu interactif' },
           { command: 'nouveau', description: 'Nouvelle conversation' },
