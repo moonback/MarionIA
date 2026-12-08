@@ -218,6 +218,22 @@ export const MIGRATIONS: string[] = [
     WHERE objective_id IS NOT NULL AND status IN ('queued','running');`,
 
 
+  // Bind each evaluation to the exact candidate artifact that was measured.
+  `ALTER TABLE improvement_evaluations ADD COLUMN candidate_sha256 TEXT;
+  WITH ranked AS (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY experiment_id ORDER BY created_at,id) AS position
+    FROM improvement_candidates WHERE status='proposed'
+  )
+  UPDATE improvement_candidates SET status='rejected',updated_at=CURRENT_TIMESTAMP
+    WHERE id IN (SELECT id FROM ranked WHERE position>1);
+  CREATE UNIQUE INDEX improvement_one_proposed_candidate_per_experiment
+    ON improvement_candidates(experiment_id) WHERE status='proposed';
+  CREATE TRIGGER improvement_candidate_artifact_immutable
+    BEFORE UPDATE OF artifact_json ON improvement_candidates
+    WHEN EXISTS (SELECT 1 FROM improvement_evaluations WHERE experiment_id=OLD.experiment_id)
+    BEGIN SELECT RAISE(ABORT,'evaluated candidate artifacts are immutable'); END;`,
+
+
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
