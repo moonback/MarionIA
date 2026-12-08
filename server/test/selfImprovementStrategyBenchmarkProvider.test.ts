@@ -25,7 +25,7 @@ test('replays a bounded strategy against the fixed orchestration scenarios', asy
   expect(result.candidate['orchestration.task_success_rate']).toMatchObject({ value: 1, sampleSize: 12, unit: 'ratio' });
   expect(result.candidate['orchestration.resource_capacity_units'].value)
     .toBeLessThan(result.baseline['orchestration.resource_capacity_units'].value);
-  expect(result.candidate['orchestration.contract_validation_rate'])
+  expect(result.candidate['orchestration.scenario_contract_validation_rate'])
     .toMatchObject({ value: 1, sampleSize: 12, unit: 'ratio' });
 });
 
