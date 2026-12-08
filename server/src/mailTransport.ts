@@ -6,7 +6,9 @@ type Socket = net.Socket | tls.TLSSocket;
 class Reader {
   private buffer = Buffer.alloc(0);
   private waiters: (() => void)[] = [];
-  constructor(private socket: Socket) {
+  private socket: Socket;
+  constructor(socket: Socket) {
+    this.socket = socket;
     socket.on('data', (chunk: Buffer) => { this.buffer = Buffer.concat([this.buffer, chunk]); this.waiters.splice(0).forEach((w) => w()); });
   }
   async take(n: number): Promise<Buffer> {
