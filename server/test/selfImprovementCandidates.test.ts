@@ -111,3 +111,12 @@ test('allows freezing a prompt candidate directly from a queued plan', () => {
   });
   expect(result).toMatchObject({ kind: 'prompt' });
 });
+
+test('allows freezing a strategy candidate directly from a queued plan', () => {
+  const db = makeDb(); seed(db, 'strategy', 'queued');
+  const result = proposeImprovementCandidate(db, {
+    experimentId: 'exp-candidate',
+    artifact: { kind: 'strategy', payload: { policy: { maxMembers: 4, maxArbitrationRounds: 3, maxStepsPerAgent: 6 } } },
+  });
+  expect(result).toMatchObject({ kind: 'strategy' });
+});
