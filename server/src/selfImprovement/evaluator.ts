@@ -64,12 +64,14 @@ export function evaluateImprovementExperiment(
     .get(input.experimentId) as { count: number };
   if (candidateCount.count !== 1) return 'L’expérience doit avoir exactement un candidat proposé.';
   const candidateSha256 = createHash('sha256').update(experiment.artifact_json, 'utf8').digest('hex');
-  const benchmark = db.prepare('SELECT candidate_sha256,baseline_json,candidate_json,suite_id,dataset_sha256,provider_id FROM improvement_benchmark_runs WHERE experiment_id=?')
+  const benchmark = db.prepare('SELECT candidate_sha256,baseline_json,candidate_json,suite_id,dataset_sha256,provider_id,model_id,baseline_sha256 FROM improvement_benchmark_runs WHERE experiment_id=?')
     .get(input.experimentId) as any;
   if (!benchmark || benchmark.candidate_sha256 !== candidateSha256 ||
       typeof benchmark.suite_id !== 'string' || !benchmark.suite_id.trim() ||
       typeof benchmark.provider_id !== 'string' || !benchmark.provider_id.trim() ||
-      !/^[a-f0-9]{64}$/i.test(benchmark.dataset_sha256)) {
+      typeof benchmark.model_id !== 'string' || !benchmark.model_id.trim() ||
+      !/^[a-f0-9]{64}$/i.test(benchmark.dataset_sha256) ||
+      !/^[a-f0-9]{64}$/i.test(benchmark.baseline_sha256)) {
     return 'Un benchmark serveur correspondant exactement au candidat est obligatoire avant évaluation.';
   }
   const baseline = parseJson(benchmark.baseline_json), candidate = parseJson(benchmark.candidate_json);
