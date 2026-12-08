@@ -17,8 +17,8 @@ export type ImprovementBenchmarkProvider = {
   }): Promise<{
     suiteId: string;
     datasetSha256: string;
-    modelId?: string;
-    baselineSha256?: string;
+    modelId: string;
+    baselineSha256: string;
     baseline: EvaluationSnapshot;
     candidate: EvaluationSnapshot;
   }>;
@@ -86,8 +86,8 @@ export async function runImprovementBenchmark(
   }
   if (!result || typeof result.suiteId !== 'string' || !result.suiteId.trim() || result.suiteId.length > 120 ||
       !/^[a-f0-9]{64}$/i.test(result.datasetSha256) ||
-      (result.modelId !== undefined && (typeof result.modelId !== 'string' || !result.modelId.trim() || result.modelId.length > 160)) ||
-      (result.baselineSha256 !== undefined && !/^[a-f0-9]{64}$/i.test(result.baselineSha256)) ||
+      typeof result.modelId !== 'string' || !result.modelId.trim() || result.modelId.length > 160 ||
+      !/^[a-f0-9]{64}$/i.test(result.baselineSha256) ||
       !validSnapshot(result.baseline) || !validSnapshot(result.candidate)) {
     appendImprovementAudit(db, experiment.cycle_id, 'benchmark.invalid_result', { experimentId, providerId: provider.id }, now);
     return 'Résultat du benchmark invalide ; aucune mesure n’a été enregistrée.';
@@ -106,12 +106,12 @@ export async function runImprovementBenchmark(
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(
         benchmarkId, experimentId, candidateSha256, result.suiteId, result.datasetSha256.toLowerCase(),
         provider.id, JSON.stringify(result.baseline), JSON.stringify(result.candidate), at,
-        result.modelId ?? '', result.baselineSha256 ?? '',
+        result.modelId, result.baselineSha256,
       );
     appendImprovementAudit(db, experiment.cycle_id, 'benchmark.completed', {
       experimentId, benchmarkId, suiteId: result.suiteId, datasetSha256: result.datasetSha256.toLowerCase(),
-      providerId: provider.id, candidateSha256, modelId: result.modelId ?? null,
-      baselineSha256: result.baselineSha256 ?? null,
+      providerId: provider.id, candidateSha256, modelId: result.modelId,
+      baselineSha256: result.baselineSha256,
     }, now);
     db.exec('COMMIT');
   } catch (error) {
