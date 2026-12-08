@@ -4,7 +4,6 @@ import { createImprovementPlan } from '../selfImprovement/planner.ts';
 import { getImprovementCycle } from '../selfImprovement/repository.ts';
 import { adoptImprovementCandidate, proposeImprovementCandidate, rollbackImprovementDeployment } from '../selfImprovement/candidateManager.ts';
 
-
 export function register(app: FastifyInstance, deps: AppDeps): void {
   app.post('/api/self-improvement/objectives/:id/plan', async (req, reply) => {
     const body = (req.body ?? {}) as { cycleId?: unknown; teamId?: unknown };
@@ -20,7 +19,6 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     }, deps.now?.() ?? new Date());
     return typeof result === 'string' ? reply.code(409).send({ error: result }) : reply.code(201).send(result);
   });
-}
 
   app.post('/api/self-improvement/experiments/:id/candidates', async (req, reply) => {
     const body = (req.body ?? {}) as { artifact?: unknown };
@@ -40,3 +38,4 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const result = rollbackImprovementDeployment(deps.db, deploymentId, deps.now?.() ?? new Date());
     return typeof result === 'string' ? reply.code(409).send({ error: result }) : reply.code(200).send(result);
   });
+}
