@@ -75,6 +75,8 @@ export async function createImprovementPlan(
   const objective = db.prepare("SELECT id,title,description,success_criteria_json,status FROM improvement_objectives WHERE id=? AND cycle_id=?")
     .get(input.objectiveId, input.cycleId) as any;
   if (!objective || !['proposed','accepted'].includes(objective.status)) return 'Objectif introuvable ou non planifiable.';
+  const pending = db.prepare("SELECT id FROM improvement_experiments WHERE objective_id=? AND status IN ('queued','running') LIMIT 1").get(input.objectiveId) as { id:string } | undefined;
+  if (pending) return 'Un plan est déjà en attente ou en cours pour cet objectif.';
   const team = getTeam(db, input.teamId);
   if (!team) return 'Équipe d’agents introuvable.';
   if (cycle.budgetUsd - cycle.spentUsd <= 0) return 'Budget du cycle épuisé.';
