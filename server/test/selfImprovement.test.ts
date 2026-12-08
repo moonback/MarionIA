@@ -64,3 +64,20 @@ test('accounts for model planning spend while a diagnostic cycle is paused', () 
   expect(recordImprovementSpend(db, cycle.id, 0.25)).toBe(true);
   expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(0.25);
 });
+
+test('database enforces one queued or running experiment per objective', () => {
+  const db = makeDb();
+  const cycle = createImprovementCycle(db, { hypothesis: 'Unicité des expériences', budgetUsd: 1 });
+  if (typeof cycle === 'string') throw new Error(cycle);
+  const at = new Date().toISOString();
+  db.prepare(`INSERT INTO improvement_objectives
+    (id,cycle_id,title,description,success_criteria_json,status,created_at,updated_at)
+    VALUES ('objective-unique',?,'Objectif','Test','[]','proposed',?,?)`).run(cycle.id, at, at);
+  const insert = db.prepare(`INSERT INTO improvement_experiments
+    (id,cycle_id,objective_id,kind,status,input_json,cost_usd,created_at,updated_at)
+    VALUES (?,?,'objective-unique','strategy','queued','{}',0,?,?)`);
+  insert.run('experiment-first', cycle.id, at, at);
+  expect(() => insert.run('experiment-second', cycle.id, at, at)).toThrow(/UNIQUE constraint failed/);
+  db.prepare("UPDATE improvement_experiments SET status='rejected' WHERE id='experiment-first'").run();
+  expect(() => insert.run('experiment-third', cycle.id, at, at)).not.toThrow();
+});
