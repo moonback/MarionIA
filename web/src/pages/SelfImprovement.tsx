@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../api.ts';
 
 const statusLabel: Record<string,string> = {
@@ -17,9 +17,10 @@ export function SelfImprovementPage() {
   const [budget,setBudget] = useState('2');
   const [daily,setDaily] = useState('5');
   const [monthly,setMonthly] = useState('25');
+  const budgetsInitialized = useRef(false);
 
   const refresh = useCallback(async () => {
-    try { const next = await api.getSelfImprovementOverview(); setData(next); setDaily(String(next.scheduler.dailyBudgetUsd)); setMonthly(String(next.scheduler.monthlyBudgetUsd)); setError(''); }
+    try { const next = await api.getSelfImprovementOverview(); setData(next); if (!budgetsInitialized.current) { setDaily(String(next.scheduler.dailyBudgetUsd)); setMonthly(String(next.scheduler.monthlyBudgetUsd)); budgetsInitialized.current = true; } setError(''); }
     catch (e) { setError(e instanceof Error ? e.message : 'Chargement impossible.'); }
   }, []);
   useEffect(() => { void refresh(); const timer=window.setInterval(()=>void refresh(),10000); return ()=>window.clearInterval(timer); },[refresh]);
