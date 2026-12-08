@@ -44,7 +44,7 @@ export function getImprovementSchedulerStatus(db: DatabaseSync, now = new Date()
   const settings = readSettings(db);
   const day = new Date(now); day.setHours(0, 0, 0, 0);
   const month = new Date(now.getFullYear(), now.getMonth(), 1);
-  const daily = db.prepare("SELECT COALESCE(SUM(json_extract(details_json,'$.costUsd')),0) AS spent FROM improvement_audit WHERE event='cycle.spend' AND created_at>=?")
+  const daily = db.prepare("SELECT COALESCE(SUM(json_extract(details_json,'$.costUsd')),0) AS spent FROM improvement_audit WHERE event IN ('cycle.spend','benchmark.cost_overrun') AND created_at>=?")
     .get(day.toISOString()) as { spent: number };
   const monthly = db.prepare("SELECT COALESCE(SUM(json_extract(details_json,'$.costUsd')),0) AS spent FROM improvement_audit WHERE event='cycle.spend' AND created_at>=?")
     .get(month.toISOString()) as { spent: number };
