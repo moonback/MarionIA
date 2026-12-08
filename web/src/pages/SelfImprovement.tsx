@@ -52,14 +52,14 @@ export function SelfImprovementPage() {
     {error && <div className="banner" role="alert">{error}</div>}
     <section className="si-alert" aria-live="polite">
       <div><strong>{s.killSwitch ? 'Kill switch activé' : s.paused ? 'Ordonnanceur en pause' : 'Ordonnanceur activé'}</strong>
-        <p>{s.killSwitch ? 'Toute réservation de cycle est bloquée.' : 'Le tick réserve un cycle ; il ne lance pas encore le pipeline expérimental.'}</p>
+        <p>{s.killSwitch ? 'Toute réservation de cycle est bloquée.' : 'Le worker traite automatiquement les diagnostics agrégés lorsque l’ordonnanceur est activé. Les expériences et déploiements restent désactivés.'}</p>
       </div>
       <div className="si-actions">
         {s.killSwitch
           ? <button className="secondary" disabled={busy} onClick={()=>void action(()=>api.resetSelfImprovementKillSwitch())}>Réinitialiser le kill switch</button>
           : <button className="danger" disabled={busy} onClick={()=>void action(()=>api.selfImprovementKillSwitch())}>Activer le kill switch</button>}
         <button className="secondary" disabled={busy||s.killSwitch} onClick={()=>void action(()=>api.updateSelfImprovementScheduler({paused:!s.paused}))}>{s.paused?'Reprendre l’ordonnanceur':'Mettre en pause'}</button>
-        <button className="primary" disabled={busy||!s.canRun} onClick={()=>void action(()=>api.tickSelfImprovementScheduler())}>Réserver le prochain cycle</button>
+        <button className="primary" disabled={busy||!s.canRun} onClick={()=>void action(()=>api.tickSelfImprovementScheduler())}>Lancer le diagnostic suivant</button>
       </div>
     </section>
 
