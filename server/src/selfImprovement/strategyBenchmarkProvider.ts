@@ -88,7 +88,7 @@ function makeScenarioTeam(scenario: typeof CASES[number]): AgentTeam {
   };
 }
 
-function measureOnce(policy: Policy, scenarios: readonly typeof CASES[number][]): EvaluationSnapshot {
+function measureOnce(policy: Policy, scenarios: readonly (typeof CASES)[number][]): EvaluationSnapshot {
   let successful = 0;
   let resourceCost = 0;
   let validatedScenarios = 0;
