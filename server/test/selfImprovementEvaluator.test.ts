@@ -44,7 +44,7 @@ test('passes only when target, sample size and no-regression checks all pass', (
 
 test('rejects a candidate that meets no target or regresses from baseline', () => {
   const db = makeDb(); seed(db);
-  const regressed = { 'quality.error_rate': { value: 0.15, sampleSize: 30, unit: 'ratio' } };
+  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run(JSON.stringify({ 'quality.error_rate': { value: 0.15, sampleSize: 30, unit: 'ratio' } }), 'exp-eval');
   const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(false);
@@ -54,7 +54,7 @@ test('rejects a candidate that meets no target or regresses from baseline', () =
 
 test('rejects insufficient samples, missing metrics and inconsistent units', () => {
   const db = makeDb(); seed(db);
-  const tooSmall = { 'quality.error_rate': { value: 0.01, sampleSize: 5, unit: 'ratio' } };
+  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run(JSON.stringify({ 'quality.error_rate': { value: 0.01, sampleSize: 5, unit: 'ratio' } }), 'exp-eval');
   const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(false);
@@ -63,7 +63,9 @@ test('rejects insufficient samples, missing metrics and inconsistent units', () 
 
 test('rejects malformed snapshots and refuses a second evaluation', () => {
   const db = makeDb(); seed(db);
-  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: { bad: { value: Infinity, sampleSize: 1 } } as any })).toContain('valeurs finies');
+  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run('{"bad":{"value":null,"sampleSize":1}}', 'exp-eval');
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('mesures du benchmark enregistré sont invalides');
+  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run(JSON.stringify(improved), 'exp-eval');
   const first = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   expect(typeof first).not.toBe('string');
   expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('déjà une évaluation');
