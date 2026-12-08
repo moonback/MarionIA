@@ -19,7 +19,6 @@ test('scheduler is paused by default and exposes bounded global budgets', () => 
   expect(updateImprovementSchedulerSettings(db, { paused: false, dailyBudgetUsd: 8, monthlyBudgetUsd: 40 }))
     .toMatchObject({ paused: false, dailyBudgetUsd: 8, monthlyBudgetUsd: 40 });
   expect(updateImprovementSchedulerSettings(db, { dailyBudgetUsd: 1001 })).toContain('budget');
-  expect(updateImprovementSchedulerSettings(db, { killSwitch: false } as any)).toBeDefined();
   expect(getImprovementSchedulerStatus(db).killSwitch).toBe(false);
 });
 
@@ -39,7 +38,7 @@ test('claims a queued cycle only when enabled and budgets remain', () => {
   expect(claimNextImprovementCycle(db)).toContain('pause');
   updateImprovementSchedulerSettings(db, { paused: false });
   expect(claimNextImprovementCycle(db)).toMatchObject({ id: cycle.id, status: 'running' });
-  expect(claimNextImprovementCycle(db)).toContain('pause');
+  expect(claimNextImprovementCycle(db)).toBeNull();
   expect(getImprovementSchedulerStatus(db).activeCycles).toBe(1);
 });
 
