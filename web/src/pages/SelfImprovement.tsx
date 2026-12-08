@@ -17,10 +17,12 @@ export function SelfImprovementPage() {
   const [budget,setBudget] = useState('2');
   const [daily,setDaily] = useState('5');
   const [monthly,setMonthly] = useState('25');
+  const [selectedTeam,setSelectedTeam] = useState('');
+  const [lastPlan,setLastPlan] = useState<Awaited<ReturnType<typeof api.planSelfImprovementObjective>>['plan']|null>(null);
   const budgetsInitialized = useRef(false);
 
   const refresh = useCallback(async () => {
-    try { const next = await api.getSelfImprovementOverview(); setData(next); if (!budgetsInitialized.current) { setDaily(String(next.scheduler.dailyBudgetUsd)); setMonthly(String(next.scheduler.monthlyBudgetUsd)); budgetsInitialized.current = true; } setError(''); }
+    try { const next = await api.getSelfImprovementOverview(); setData(next); setSelectedTeam(current=>current || next.teams[0]?.id || ''); if (!budgetsInitialized.current) { setDaily(String(next.scheduler.dailyBudgetUsd)); setMonthly(String(next.scheduler.monthlyBudgetUsd)); budgetsInitialized.current = true; } setError(''); }
     catch (e) { setError(e instanceof Error ? e.message : 'Chargement impossible.'); }
   }, []);
   useEffect(() => { void refresh(); const timer=window.setInterval(()=>void refresh(),10000); return ()=>window.clearInterval(timer); },[refresh]);
@@ -96,7 +98,25 @@ export function SelfImprovementPage() {
       {data.objectives.length===0 ? <p className="empty">Aucun objectif détecté sur les fenêtres observées.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Objectif</th><th>État</th><th>Créé</th></tr></thead><tbody>
         {data.objectives.map(o=><tr key={o.id}><td><strong>{o.title}</strong><small>{o.description}</small><small>Cycle : {o.cycle_id}</small></td><td><span className={'status-pill status-'+o.status}>{statusLabel[o.status]??o.status}</span></td><td>{dateLabel(o.created_at)}</td></tr>)}
       </tbody></table></div>}
-      <p className="si-note">Les objectifs sont issus de mesures agrégées. Leur planification peut être demandée via l’API ; l’exécution des expériences reste désactivée en attente du runtime isolé.</p>
+      <div className="si-plan-controls">
+        <label>Équipe de planification
+          <select value={selectedTeam} onChange={e=>setSelectedTeam(e.target.value)} disabled={busy||data.teams.length===0}>
+            {data.teams.length===0&&<option value="">Aucune équipe disponible</option>}
+            {data.teams.map(team=><option key={team.id} value={team.id}>{team.name} · {team.memberCount} agents</option>)}
+          </select>
+        </label>
+      </div>
+      {data.objectives.filter(o=>o.status==='proposed'||o.status==='accepted').map(o=><div className="si-objective-action" key={o.id}>
+        <span><strong>{o.title}</strong><small>{o.description}</small></span>
+        <button className="secondary" disabled={busy||!selectedTeam} onClick={()=>void action(async()=>{const result=await api.planSelfImprovementObjective(o.id,o.cycle_id,selectedTeam);setLastPlan(result.plan);})}>Générer un plan</button>
+      </div>)}
+      {lastPlan&&<div className="si-plan-preview">
+        <h3>{lastPlan.title}</h3><p>{lastPlan.hypothesis}</p>
+        <small>Type : {lastPlan.kind} · {lastPlan.requiresSandbox?'Sandbox obligatoire':'Aucune exécution activée'}</small>
+        <ol>{lastPlan.steps.map((step,i)=><li key={i}><strong>{step.title}</strong><p>{step.description}</p><small>Validation : {step.validation}</small></li>)}</ol>
+        {lastPlan.risks.length>0&&<p>Risques : {lastPlan.risks.join(' · ')}</p>}
+      </div>}
+      <p className="si-note">Les plans sont générés par l’équipe sélectionnée, sans lui donner accès aux outils. Ils sont enregistrés comme expériences en attente ; aucune expérience n’est exécutée à ce stade.</p>
     </section>
 
     <section className="panel">
