@@ -108,7 +108,7 @@ export function SelfImprovementPage() {
       </div>
       {data.objectives.filter(o=>o.status==='proposed'||o.status==='accepted').map(o=><div className="si-objective-action" key={o.id}>
         <span><strong>{o.title}</strong><small>{o.description}</small></span>
-        <button className="secondary" disabled={busy||!selectedTeam} onClick={()=>void action(async()=>{const result=await api.planSelfImprovementObjective(o.id,o.cycle_id,selectedTeam);setLastPlan(result.plan);})}>Générer un plan</button>
+        <button className="secondary" disabled={busy||!selectedTeam||!s.canRun} title={!s.canRun?'Activez l’ordonnanceur et vérifiez les budgets pour planifier.':'Générer un plan sans exécuter d’agent.'} onClick={()=>void action(async()=>{const result=await api.planSelfImprovementObjective(o.id,o.cycle_id,selectedTeam);setLastPlan(result.plan);})}>Générer un plan</button>
       </div>)}
       {lastPlan&&<div className="si-plan-preview">
         <h3>{lastPlan.title}</h3><p>{lastPlan.hypothesis}</p>
