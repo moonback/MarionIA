@@ -15,18 +15,24 @@ export const STRATEGY_BENCHMARK_CRITERIA = [
 
 
 const CASES = [
-  { id: 'simple-01', requiredMembers: 1, requiredRounds: 1, requiredSteps: 2 },
-  { id: 'simple-02', requiredMembers: 2, requiredRounds: 1, requiredSteps: 3 },
-  { id: 'simple-03', requiredMembers: 1, requiredRounds: 1, requiredSteps: 2 },
-  { id: 'simple-04', requiredMembers: 2, requiredRounds: 1, requiredSteps: 3 },
-  { id: 'standard-01', requiredMembers: 2, requiredRounds: 2, requiredSteps: 4 },
-  { id: 'standard-02', requiredMembers: 3, requiredRounds: 2, requiredSteps: 4 },
-  { id: 'standard-03', requiredMembers: 2, requiredRounds: 2, requiredSteps: 5 },
-  { id: 'standard-04', requiredMembers: 3, requiredRounds: 2, requiredSteps: 4 },
-  { id: 'complex-01', requiredMembers: 3, requiredRounds: 3, requiredSteps: 5 },
-  { id: 'complex-02', requiredMembers: 4, requiredRounds: 3, requiredSteps: 6 },
-  { id: 'complex-03', requiredMembers: 3, requiredRounds: 3, requiredSteps: 6 },
-  { id: 'complex-04', requiredMembers: 4, requiredRounds: 3, requiredSteps: 5 },
+  { id: 'support-01', domain: 'support', task: 'Qualifier un incident client et préparer une réponse vérifiable.', priority: 2, requiredRoles: ['triage', 'support-specialist'], requiredRounds: 1, requiredSteps: 3 },
+  { id: 'support-02', domain: 'support', task: 'Résoudre une régression signalée et vérifier la résolution.', priority: 2, requiredRoles: ['triage', 'support-specialist'], requiredRounds: 2, requiredSteps: 4 },
+  { id: 'support-03', domain: 'support', task: 'Traiter un incident client multi-système avec analyse contradictoire.', priority: 3, requiredRoles: ['triage', 'support-specialist', 'technical-reviewer'], requiredRounds: 3, requiredSteps: 5 },
+  { id: 'code-review-01', domain: 'code-review', task: 'Examiner un changement ciblé et relever les régressions évidentes.', priority: 1, requiredRoles: ['implementer', 'reviewer'], requiredRounds: 1, requiredSteps: 3 },
+  { id: 'code-review-02', domain: 'code-review', task: 'Auditer une modification sensible avec revue de sécurité.', priority: 2, requiredRoles: ['implementer', 'reviewer', 'security-reviewer'], requiredRounds: 2, requiredSteps: 5 },
+  { id: 'code-review-03', domain: 'code-review', task: 'Arbitrer des avis divergents sur une refonte et ses risques.', priority: 2, requiredRoles: ['implementer', 'reviewer', 'security-reviewer'], requiredRounds: 3, requiredSteps: 6 },
+  { id: 'research-01', domain: 'research', task: 'Comparer deux options à partir d’éléments fournis.', priority: 1, requiredRoles: ['researcher', 'fact-checker'], requiredRounds: 1, requiredSteps: 3 },
+  { id: 'research-02', domain: 'research', task: 'Établir une synthèse multi-sources en séparant faits et hypothèses.', priority: 1, requiredRoles: ['researcher', 'fact-checker', 'synthesizer'], requiredRounds: 2, requiredSteps: 5 },
+  { id: 'research-03', domain: 'research', task: 'Résoudre des contradictions documentaires et expliciter l’incertitude.', priority: 2, requiredRoles: ['researcher', 'fact-checker', 'synthesizer'], requiredRounds: 3, requiredSteps: 6 },
+  { id: 'planning-01', domain: 'planning', task: 'Décomposer une demande en étapes ordonnées et testables.', priority: 1, requiredRoles: ['planner', 'executor'], requiredRounds: 1, requiredSteps: 2 },
+  { id: 'planning-02', domain: 'planning', task: 'Construire un plan avec dépendances, risques et critères d’acceptation.', priority: 2, requiredRoles: ['planner', 'executor', 'risk-analyst'], requiredRounds: 2, requiredSteps: 4 },
+  { id: 'planning-03', domain: 'planning', task: 'Réviser un plan complexe après critique croisée des risques.', priority: 2, requiredRoles: ['planner', 'executor', 'risk-analyst'], requiredRounds: 3, requiredSteps: 5 },
+  { id: 'data-01', domain: 'data', task: 'Analyser un jeu de données et produire des constats contrôlables.', priority: 1, requiredRoles: ['analyst', 'validator'], requiredRounds: 1, requiredSteps: 3 },
+  { id: 'data-02', domain: 'data', task: 'Vérifier des calculs et expliquer les limites d’une analyse.', priority: 1, requiredRoles: ['analyst', 'validator', 'explainer'], requiredRounds: 2, requiredSteps: 4 },
+  { id: 'data-03', domain: 'data', task: 'Confronter plusieurs interprétations avant de conclure.', priority: 2, requiredRoles: ['analyst', 'validator', 'explainer'], requiredRounds: 3, requiredSteps: 5 },
+  { id: 'documentation-01', domain: 'documentation', task: 'Rédiger une documentation courte à partir d’une spécification.', priority: 0, requiredRoles: ['writer', 'technical-reviewer'], requiredRounds: 1, requiredSteps: 2 },
+  { id: 'documentation-02', domain: 'documentation', task: 'Produire une procédure technique et la faire vérifier.', priority: 1, requiredRoles: ['writer', 'technical-reviewer', 'fact-checker'], requiredRounds: 2, requiredSteps: 4 },
+  { id: 'documentation-03', domain: 'documentation', task: 'Résoudre des divergences de documentation avant publication.', priority: 1, requiredRoles: ['writer', 'technical-reviewer', 'fact-checker'], requiredRounds: 3, requiredSteps: 5 },
 ] as const;
 const DATASET_SHA256 = createHash('sha256').update(JSON.stringify(CASES), 'utf8').digest('hex');
 const BASELINE_SHA256 = createHash('sha256').update(JSON.stringify(DEFAULT_ORCHESTRATION_POLICY), 'utf8').digest('hex');
@@ -66,12 +72,14 @@ const PLAN_SCHEMA = {
   },
 };
 
-function makeScenarioTeam(id: string): AgentTeam {
+function makeScenarioTeam(scenario: typeof CASES[number]): AgentTeam {
+  const roles = [...scenario.requiredRoles, 'generalist', 'quality-reviewer', 'coordinator', 'observer', 'backup'];
   return {
-    id, name: `Replay ${id}`, description: 'Équipe synthétique réservée au test du constructeur de plans.',
+    id: `replay-${scenario.id}`, name: `Replay ${scenario.id}`,
+    description: `Équipe synthétique du domaine ${scenario.domain} ; aucune exécution.`,
     allowedTools: [], createdAt: '2000-01-01T00:00:00.000Z', updatedAt: '2000-01-01T00:00:00.000Z',
-    members: Array.from({ length: 8 }, (_, index) => ({
-      id: `${id}-member-${index + 1}`, name: `Agent ${index + 1}`, role: `Rôle ${index + 1}`,
+    members: roles.map((role, index) => ({
+      id: `replay-${scenario.id}-member-${index + 1}`, name: `Agent ${index + 1}`, role,
       instructions: 'Fixture de benchmark ; aucune exécution.', model: null, tools: [],
       inputContractId: null, outputContractId: null,
     })),
@@ -84,14 +92,17 @@ function measure(policy: Policy): EvaluationSnapshot {
   let validatedScenarios = 0;
   for (const scenario of CASES) {
     const scenarioValid = typeof scenario.id === 'string' && scenario.id.length > 0 &&
-      Number.isInteger(scenario.requiredMembers) && scenario.requiredMembers >= 1 && scenario.requiredMembers <= 8 &&
+      typeof scenario.domain === 'string' && scenario.domain.length > 0 &&
+      typeof scenario.task === 'string' && scenario.task.length > 0 && scenario.task.length <= 500 &&
+      Number.isInteger(scenario.priority) && scenario.priority >= 0 && scenario.priority <= 3 &&
+      Array.isArray(scenario.requiredRoles) && scenario.requiredRoles.length >= 2 && scenario.requiredRoles.length <= 3 &&
       Number.isInteger(scenario.requiredRounds) && scenario.requiredRounds >= 1 && scenario.requiredRounds <= 3 &&
       Number.isInteger(scenario.requiredSteps) && scenario.requiredSteps >= 1 && scenario.requiredSteps <= 12;
     if (!scenarioValid) throw new Error('Fixed strategy scenario violates its host contract.');
     const plan = buildOrchestrationPlan({
-      team: makeScenarioTeam(scenario.id),
-      task: `Replay métier synthétique : ${scenario.id}`,
-      priority: 1,
+      team: makeScenarioTeam(scenario),
+      task: scenario.task,
+      priority: scenario.priority,
       rounds: scenario.requiredRounds,
       defaultModel: 'deterministic-no-model-v1',
       policy,
@@ -99,7 +110,7 @@ function measure(policy: Policy): EvaluationSnapshot {
     const contractErrors = validateAgainstSchema(plan, PLAN_SCHEMA);
     if (contractErrors.length === 0) validatedScenarios++;
     const success = contractErrors.length === 0 &&
-      plan.maxMembers >= scenario.requiredMembers &&
+      scenario.requiredRoles.every(role => plan.teamSnapshot.members.some(member => member.role === role)) &&
       plan.rounds >= scenario.requiredRounds &&
       plan.maxStepsPerAgent >= scenario.requiredSteps;
     if (success) successful++;
