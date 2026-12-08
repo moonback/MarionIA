@@ -55,6 +55,8 @@ test('persists same-suite evidence bound to the exact candidate hash', async () 
     candidate_sha256: createHash('sha256').update(artifact, 'utf8').digest('hex'),
     dataset_sha256: 'b'.repeat(64), provider_id: 'audited-fixture-provider',
   });
+  expect(() => db.prepare('UPDATE improvement_benchmark_runs SET suite_id=? WHERE experiment_id=?').run('tampered','exp-benchmark')).toThrow(/immutable/);
+  expect(() => db.prepare('DELETE FROM improvement_benchmark_runs WHERE experiment_id=?').run('exp-benchmark')).toThrow(/cannot be deleted/);
   expect(await runImprovementBenchmark(db, 'exp-benchmark', provider)).toContain('immuable');
 });
 
