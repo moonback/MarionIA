@@ -89,7 +89,7 @@ test('audits real model cost even when a single call exceeds the cycle remainder
   } as unknown as LlmClient;
   const provider = createPromptBenchmarkProvider(db, client);
   await expect(provider.run({
-    experimentId: 'exp', cycleId: cycle.id, kind: 'prompt', plan: {},
+    experimentId: 'exp', cycleId: cycle.id, kind: 'prompt', plan,
     baselineArtifact: 'baseline',
     candidateArtifact: { kind: 'prompt', payload: { content: 'candidate' } },
   })).rejects.toThrow('incurred cost was audited');
