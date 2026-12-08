@@ -1850,3 +1850,18 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .agents-page .agent-proposal-members article p{margin:0;font-size:12px;line-height:1.55;white-space:pre-wrap}
 .agents-page .agent-proposal-members article small{color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:760px){.agents-page .agent-proposal-members{grid-template-columns:1fr}}
+
+
+/* PWA installation action */
+.install-app-btn {
+  border: 1px solid var(--border, #334155);
+  border-radius: 999px;
+  padding: 7px 12px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.install-app-btn:hover { background: var(--surface-hover, rgba(127, 127, 127, 0.12)); }
