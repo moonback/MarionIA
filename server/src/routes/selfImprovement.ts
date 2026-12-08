@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { createImprovementPlan } from '../selfImprovement/planner.ts';
+import { runImprovementBenchmark } from '../selfImprovement/benchmark.ts';
+import { evaluateImprovementExperiment } from '../selfImprovement/evaluator.ts';
 import { listTeams } from '../agentOrchestration.ts';
 import { createImprovementCycle, getImprovementCycle, listImprovementCycles, listImprovementAudit } from '../selfImprovement/repository.ts';
 import { activateImprovementKillSwitch, getImprovementSchedulerStatus, resetImprovementKillSwitch, updateImprovementSchedulerSettings } from '../selfImprovement/scheduler.ts';
@@ -72,6 +74,20 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       cycleId: body.cycleId, objectiveId, teamId: body.teamId,
     }, deps.now?.() ?? new Date());
     return typeof result === 'string' ? reply.code(409).send({ error: result }) : reply.code(201).send(result);
+  });
+
+  app.post('/api/self-improvement/experiments/:id/benchmark', async (req, reply) => {
+    const experimentId = (req.params as { id: string }).id;
+    const result = await runImprovementBenchmark(
+      deps.db, experimentId, deps.improvementBenchmarkProvider, deps.now?.() ?? new Date(),
+    );
+    return typeof result === 'string' ? reply.code(result.includes('installé') ? 503 : 409).send({ error: result }) : reply.code(201).send(result);
+  });
+
+  app.post('/api/self-improvement/experiments/:id/evaluate', async (req, reply) => {
+    const experimentId = (req.params as { id: string }).id;
+    const result = evaluateImprovementExperiment(deps.db, { experimentId }, deps.now?.() ?? new Date());
+    return typeof result === 'string' ? reply.code(409).send({ error: result }) : reply.code(200).send(result);
   });
 
   app.post('/api/self-improvement/experiments/:id/candidates', async (req, reply) => {
