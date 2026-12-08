@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import * as api from '../api.ts';
 
 const STATUS:Record<string,string>={draft:'Brouillon',planned:'Plan à valider',queued:'En attente',running:'En cours',paused:'Suspendue',completed:'Terminée',failed:'Échec',cancelled:'Annulée'};
-export function AutonomyPage({onOpenConversation}:{onOpenConversation(id:string):void}) {
+export function AutonomyPage({onOpenConversation,initialObjectiveId}:{onOpenConversation(id:string):void;initialObjectiveId?:string|null}) {
   const [items,setItems]=useState<api.AutonomousObjective[]>([]);
   const [title,setTitle]=useState('');
   const [goal,setGoal]=useState('');
@@ -12,6 +12,7 @@ export function AutonomyPage({onOpenConversation}:{onOpenConversation(id:string)
   const [busy,setBusy]=useState(false);
   const reload=useCallback(async()=>{const list=await api.listAutonomousObjectives();setItems(list);},[]);
   useEffect(()=>{void reload().catch((e:Error)=>setError(e.message));},[reload]);
+  useEffect(()=>{if(!initialObjectiveId)return;void api.getAutonomousObjective(initialObjectiveId).then(setSelected).catch((e:Error)=>setError(e.message));},[initialObjectiveId]);
   useEffect(()=>{
     if(!items.some(x=>x.status==='queued'||x.status==='running'))return;
     const t=window.setInterval(()=>{void reload().catch(()=>{});if(selected)void api.getAutonomousObjective(selected.id).then(setSelected).catch(()=>{});},1500);
