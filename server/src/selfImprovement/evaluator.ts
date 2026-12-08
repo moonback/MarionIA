@@ -59,7 +59,7 @@ export function evaluateImprovementExperiment(
   if (!experiment.candidate_id || typeof experiment.artifact_json !== 'string') {
     return 'Un candidat doit être proposé et figé avant toute évaluation.';
   }
-  const candidateCount = db.prepare(\"SELECT COUNT(*) AS count FROM improvement_candidates WHERE experiment_id=? AND status='proposed'\")
+  const candidateCount = db.prepare("SELECT COUNT(*) AS count FROM improvement_candidates WHERE experiment_id=? AND status='proposed'")
     .get(input.experimentId) as { count: number };
   if (candidateCount.count !== 1) return 'L’expérience doit avoir exactement un candidat proposé.';
   const candidateSha256 = createHash('sha256').update(experiment.artifact_json, 'utf8').digest('hex');
