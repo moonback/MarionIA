@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { appendImprovementAudit } from './repository.ts';
+import { getSettings } from '../db.ts';
 import { getImprovementSchedulerStatus } from './scheduler.ts';
 import type { EvaluationSnapshot } from './evaluator.ts';
 
@@ -68,7 +69,7 @@ export async function runImprovementBenchmark(
   try {
     result = await provider.run({
       experimentId, cycleId: experiment.cycle_id, kind: experiment.kind, plan,
-      baselineArtifact: experiment.kind === 'prompt' ? (db.prepare('SELECT value_json FROM settings WHERE key=\'persona\'').get() as any)?.value_json : null,
+      baselineArtifact: experiment.kind === 'prompt' ? getSettings(db).persona : null,
       candidateArtifact: JSON.parse(experiment.artifact_json),
     });
   } catch {
