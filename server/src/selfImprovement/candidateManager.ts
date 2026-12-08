@@ -67,8 +67,6 @@ export function proposeImprovementCandidate(
 export function adoptImprovementCandidate(
   db: DatabaseSync, candidateId: string, now = new Date(),
 ): { deploymentId: string; candidateId: string; stagedKey: string } | string {
-  const scheduler = getImprovementSchedulerStatus(db, now);
-  if (!scheduler.canRun) return scheduler.killSwitch ? 'Kill switch actif : staging interdit.' : scheduler.paused ? 'Ordonnanceur en pause : staging interdit.' : 'Budget global épuisé : staging interdit.';
   const candidate = db.prepare(`SELECT c.id,c.experiment_id,c.version,c.artifact_json,c.status,
       e.cycle_id,e.kind,ev.passed
     FROM improvement_candidates c
@@ -77,6 +75,8 @@ export function adoptImprovementCandidate(
     WHERE c.id=?`).get(candidateId) as any;
   if (!candidate || candidate.status !== 'proposed' || candidate.passed !== 1) return 'Candidat absent, déjà traité ou non évalué positivement.';
   if (candidate.kind === 'code') return 'Les candidats de code ne peuvent pas être adoptés automatiquement.';
+  const scheduler = getImprovementSchedulerStatus(db, now);
+  if (!scheduler.canRun) return scheduler.killSwitch ? 'Kill switch actif : staging interdit.' : scheduler.paused ? 'Ordonnanceur en pause : staging interdit.' : 'Budget global épuisé : staging interdit.';
   const active = db.prepare(`SELECT d.id FROM improvement_deployments d
     JOIN improvement_candidates c ON c.id=d.candidate_id
     JOIN improvement_experiments e ON e.id=c.experiment_id
