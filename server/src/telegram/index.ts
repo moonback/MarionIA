@@ -41,7 +41,7 @@ export function createTelegramService(d: TelegramDeps): TelegramService {
   // The username is only for display: keep trying quietly while offline.
   const fetchMe = async (gen: number) => {
     if (!api || bot || gen !== generation) return;
-    try { bot = { username: (await api.getMe()).username }; botError = null; } catch (e) {
+    try {\n      bot = { username: (await api.getMe()).username }; botError = null;\n      await api.setMyCommands([\n        { command: 'menu', description: 'Ouvrir le menu interactif' },\n        { command: 'nouveau', description: 'Nouvelle conversation' },\n        { command: 'stop', description: 'Interrompre la réponse en cours' },\n        { command: 'cout', description: 'Consulter les dépenses du jour' },\n        { command: 'aide', description: 'Afficher l’aide' },\n      ]);\n    } catch (e) {
       botError = e instanceof Error ? e.message : String(e);
       if (gen === generation) meTimer = setTimeout(() => void fetchMe(gen), 60_000);
     }
