@@ -35,6 +35,7 @@ function connect(host:string,port:number,secure:boolean):Promise<Socket>{
 function quote(s:string):string { return '"'+s.replaceAll('\\','\\\\').replaceAll('"','\\"').replace(/[\r\n]/g,'')+'"'; }
 export type MailSummary={uid:string;subject:string;from:string;date:string;snippet:string};
 export async function listInbox(a:MailAccountInput,count=10):Promise<MailSummary[]>{
+  if (!a.imapSecure) throw new Error('La connexion IMAP exige TLS. Active « IMAP avec TLS » (généralement port 993).');
   const socket=await connect(a.imapHost,a.imapPort,a.imapSecure), reader=new Reader(socket);
   let tag=0;
   const command=async(cmd:string, literal=false):Promise<string>=>{
