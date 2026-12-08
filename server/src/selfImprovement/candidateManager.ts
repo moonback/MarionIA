@@ -39,6 +39,8 @@ export function proposeImprovementCandidate(
   if (!experiment || experiment.status !== 'completed') {
     return 'Une expérience terminée est obligatoire pour préparer son candidat.';
   }
+  const scheduler = getImprovementSchedulerStatus(db, now);
+  if (!scheduler.canRun) return scheduler.killSwitch ? 'Kill switch actif : proposition de candidat interdite.' : scheduler.paused ? 'Ordonnanceur en pause : proposition de candidat interdite.' : 'Budget global épuisé : proposition de candidat interdite.';
   if (db.prepare("SELECT 1 FROM improvement_evaluations WHERE experiment_id=?").get(input.experimentId)) {
     return 'Le candidat doit être figé avant son évaluation ; cette expérience a déjà été évaluée.';
   }
