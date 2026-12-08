@@ -329,6 +329,8 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   const safeTools = buildToolset('autonomous');
   const unavailable = team.members.flatMap((m) => team.allowedTools.filter((name) => m.tools.includes(name) && !safeTools.some((tool) => tool.name === name)));
   if (unavailable.length) throw new Error(`Outils devenus indisponibles depuis la simulation : ${[...new Set(unavailable)].join(', ')}. Relance une simulation.`);
+  const configuredRounds = Number((run.plan as any)?.rounds);
+  const runRounds = Number.isInteger(configuredRounds) ? Math.max(1, Math.min(3, configuredRounds)) : run.rounds;
   const configuredSteps = Number((run.plan as any)?.maxStepsPerAgent);
   const maxStepsPerAgent = Number.isInteger(configuredSteps) ? Math.max(1, Math.min(12, configuredSteps)) : 12;
   const outputs: { member: AgentMember; conversationId: string; initialOutput: string; output: string; critiques: string[] }[] = [];
@@ -358,11 +360,11 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
       .run(output, member.outputContractId ? 1 : null, run.id, member.id);
   }
 
-  for (let round = 2; round <= run.rounds; round++) {
+  for (let round = 2; round <= runRounds; round++) {
     const peerWork = outputs.map((o) => `Agent ${o.member.name} (${o.member.role}) :\n${o.output}`).join('\n\n');
     for (const item of outputs) {
       const convId = item.conversationId;
-      addMessage(db, { conversationId: convId, role: 'user', content: `Tour d’arbitrage ${round}/${run.rounds}. Examine de manière critique les contributions ci-dessous, y compris la tienne. Identifie les preuves, hypothèses, erreurs possibles, accords et désaccords. Ne transforme jamais un consensus en preuve.\n\n${peerWork}` });
+      addMessage(db, { conversationId: convId, role: 'user', content: `Tour d’arbitrage ${round}/${runRounds}. Examine de manière critique les contributions ci-dessous, y compris la tienne. Identifie les preuves, hypothèses, erreurs possibles, accords et désaccords. Ne transforme jamais un consensus en preuve.\n\n${peerWork}` });
       const model = item.member.model ?? getSettings(db).defaultModel;
       const allowed = new Set(team.allowedTools.filter((name) => item.member.tools.includes(name)));
       const status = await runBudgetedAgent({ db, client, conversationId: convId, model, tools: safeTools.filter((tool) => allowed.has(tool.name)),
