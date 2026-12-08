@@ -80,7 +80,7 @@ export async function runImprovementBenchmark(
   }
   const afterRunScheduler = getImprovementSchedulerStatus(db, now);
   if (!afterRunScheduler.canRun) return afterRunScheduler.killSwitch ? 'Kill switch activé pendant le benchmark ; résultat non enregistré.' : afterRunScheduler.paused ? 'Ordonnanceur mis en pause pendant le benchmark ; résultat non enregistré.' : 'Budget global épuisé pendant le benchmark ; résultat non enregistré.';
-  const current = db.prepare(\"SELECT artifact_json,status FROM improvement_candidates WHERE id=?\").get(experiment.candidate_id) as any;
+  const current = db.prepare("SELECT artifact_json,status FROM improvement_candidates WHERE id=?").get(experiment.candidate_id) as any;
   if (!current || current.status !== 'proposed' || createHash('sha256').update(current.artifact_json, 'utf8').digest('hex') !== candidateSha256) {
     return 'Le candidat a changé pendant le benchmark ; résultat rejeté.';
   }
