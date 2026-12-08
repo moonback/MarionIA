@@ -134,7 +134,7 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX agent_run_members_run ON agent_run_members(run_id,id);`,
   `ALTER TABLE agent_runs ADD COLUMN category TEXT NOT NULL DEFAULT 'team' CHECK(category IN ('team','arbitration'));
   UPDATE agent_runs SET category='arbitration' WHERE rounds > 1;
-  CREATE INDEX agent_runs_category_queue ON agent_runs(category,status,priority DESC,created_at);`,,
+  CREATE INDEX agent_runs_category_queue ON agent_runs(category,status,priority DESC,created_at);`,
   `CREATE TABLE autonomous_objectives (\n    id TEXT PRIMARY KEY, title TEXT NOT NULL, goal TEXT NOT NULL,\n    status TEXT NOT NULL CHECK(status IN ('draft','planned','queued','running','paused','completed','failed','cancelled')),\n    plan_json TEXT NOT NULL DEFAULT '[]', budget REAL NOT NULL DEFAULT 0.5,\n    created_at TEXT NOT NULL, updated_at TEXT NOT NULL, finished_at TEXT, error TEXT);\n  CREATE INDEX autonomous_objectives_queue ON autonomous_objectives(status,created_at);\n  CREATE TABLE autonomous_objective_steps (\n    id TEXT PRIMARY KEY, objective_id TEXT NOT NULL REFERENCES autonomous_objectives(id) ON DELETE CASCADE,\n    position INTEGER NOT NULL, title TEXT NOT NULL, instructions TEXT NOT NULL, success_criteria TEXT NOT NULL,\n    status TEXT NOT NULL CHECK(status IN ('pending','running','completed','failed')),\n    attempts INTEGER NOT NULL DEFAULT 0, conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL,\n    result TEXT, error TEXT, UNIQUE(objective_id,position));\n  CREATE INDEX autonomous_objective_steps_order ON autonomous_objective_steps(objective_id,position);`,
 ];
 
