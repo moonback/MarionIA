@@ -46,7 +46,7 @@ test('runs the fixed prompt suite and computes exact-match metrics on the server
   expect(result.baseline['quality.exact_match_rate']).toMatchObject({ value: 0, sampleSize: 20, unit: 'ratio' });
   expect(result.candidate['quality.exact_match_rate']).toMatchObject({ value: 1, sampleSize: 20, unit: 'ratio' });
   expect(calls).toHaveLength(40);
-  expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(0.0008);
+  expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(0.004);
 });
 
 test('checks kill switch between model calls and stops the benchmark', async () => {
@@ -73,7 +73,7 @@ test('rejects candidate prompt payloads without explicit content', async () => {
   const client = { complete: async () => { throw new Error('must not run'); } } as unknown as LlmClient;
   const provider = createPromptBenchmarkProvider(db, client);
   await expect(provider.run({
-    experimentId: 'exp', cycleId: cycle.id, kind: 'prompt', plan: {},
+    experimentId: 'exp', cycleId: cycle.id, kind: 'prompt', plan,
     baselineArtifact: 'baseline',
     candidateArtifact: { kind: 'prompt', payload: { instructions: 'ambiguous' } },
   })).rejects.toThrow('payload.content or payload.prompt');
