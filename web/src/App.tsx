@@ -24,6 +24,7 @@ import { HomePage } from './pages/Home.tsx';
 import { BrowserPage } from './pages/Browser.tsx';
 import { ProjectsPage } from './pages/Projects.tsx';
 import { AgentsPage } from './pages/Agents.tsx';
+import { AutonomyPage } from './pages/Autonomy.tsx';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -269,6 +270,7 @@ export function App() {
               </aside>}
             </div>
           : page === 'agents' ? <AgentsPage />
+          : page === 'autonomy' ? <AutonomyPage onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'projects' ? <ProjectsPage onOpenConversation={(c) => { setConvs((list) => [c, ...list.filter(x => x.id !== c.id)]); setActiveId(c.id); setPage('chat'); }} />
           : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
           : page === 'memory' ? <MemoryPage />
@@ -295,7 +297,7 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  home: 'Accueil', chat: 'Conversation', projects: 'Projets', agents: 'Équipes d’agents', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', projects: 'Projets', agents: 'Équipes d’agents', autonomy: 'Autonomie', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
 };
 
 /** Same wording as the Telegram settings panel, for the topbar badge. */
