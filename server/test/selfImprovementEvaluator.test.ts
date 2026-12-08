@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
@@ -17,6 +18,9 @@ function seed(db: ReturnType<typeof openDb>, criteria = [{
     (id,cycle_id,kind,status,input_json,cost_usd,created_at,updated_at)
     VALUES ('exp-eval',?,'strategy','completed',?,0,?,?)`)
     .run(cycle.id, JSON.stringify({ plan: { successCriteria: criteria } }), at, at);
+  const artifact = JSON.stringify({ kind: 'strategy', payload: { approach: 'candidate-under-test' } });
+  db.prepare(`INSERT INTO improvement_candidates (id,experiment_id,version,artifact_json,status,created_at,updated_at)
+    VALUES ('candidate-eval','exp-eval','1.0',?,'proposed',?,?)`).run(artifact, at, at);
   return cycle;
 }
 
@@ -75,4 +79,14 @@ test('evaluates a completed experiment while its diagnostic cycle remains paused
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(true);
   expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get('exp-eval')).toMatchObject({ status: 'completed' });
+});
+
+test('binds evaluation to the exact immutable candidate artifact', () => {
+  const db = makeDb(); seed(db);
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  if (typeof result === 'string') throw new Error(result);
+  const row = db.prepare('SELECT candidate_sha256 FROM improvement_evaluations WHERE experiment_id=?').get('exp-eval') as { candidate_sha256: string };
+  const artifact = db.prepare('SELECT artifact_json FROM improvement_candidates WHERE id=?').get('candidate-eval') as { artifact_json: string };
+  expect(row.candidate_sha256).toBe(createHash('sha256').update(artifact.artifact_json, 'utf8').digest('hex'));
+  expect(() => db.prepare('UPDATE improvement_candidates SET artifact_json=? WHERE id=?').run('{}', 'candidate-eval')).toThrow(/immutable/);
 });
