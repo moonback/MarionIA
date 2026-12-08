@@ -5,6 +5,7 @@ import { monthlyCapReached } from '../budget.ts';
 import type { LlmClient } from '../types.ts';
 import { getTeam } from '../agentOrchestration.ts';
 import { appendImprovementAudit, getImprovementCycle, recordImprovementSpend } from './repository.ts';
+import { getImprovementSchedulerStatus } from './scheduler.ts';
 
 export type ImprovementPlan = {
   title: string;
@@ -70,6 +71,8 @@ export async function createImprovementPlan(
   input: { cycleId: string; objectiveId: string; teamId: string },
   now = new Date(),
 ): Promise<{ experimentId: string; plan: ImprovementPlan; teamId: string } | string> {
+  const scheduler = getImprovementSchedulerStatus(db, now);
+  if (!scheduler.canRun) return scheduler.killSwitch ? 'Kill switch actif : planification interdite.' : scheduler.paused ? 'Ordonnanceur en pause : planification interdite.' : 'Budget global épuisé : planification interdite.';
   const cycle = getImprovementCycle(db, input.cycleId);
   if (!cycle || !['queued','running','paused'].includes(cycle.status)) return 'Cycle absent ou inactif.';
   const objective = db.prepare("SELECT id,title,description,success_criteria_json,status FROM improvement_objectives WHERE id=? AND cycle_id=?")
