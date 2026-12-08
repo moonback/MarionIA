@@ -193,3 +193,9 @@ Chaque fonctionnalité est livrée avec :
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
 | 82 | En cours — Navigateur intégré et recherche approfondie | Navigateur Electron isolé pilotable par Marion, outils de navigation dans les conversations Desktop, reprise d'un onglet depuis le message d'origine dans un panneau latéral, recherche multi-requêtes avec déduplication, corroboration et consultation des sources. Restent à livrer : progression et annulation propagée, workflow commun chat/voix, ouverture contrôlée des sources sélectionnées et durcissement sécurité/performance. | P1 | L |
+
+## 13. Telegram et pilotage mobile
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 83 | En cours — Menu Telegram interactif | Tableau de bord par boutons inline : nouvelle conversation, reprise des conversations récentes, état de la session, dépenses, interruption et aide. Enregistrement des commandes natives Telegram ; actions réservées à la discussion privée appairée. | P1 | M |
