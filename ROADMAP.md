@@ -213,4 +213,5 @@ Chaque fonctionnalité est livrée avec :
 - 84.3 — Diagnostic : comparaison de fenêtres temporelles, détection à seuils explicites et création d’objectifs mesurables. Tests ajoutés, exécution encore à effectuer.
 - 84.4 — Planification orchestrée : génération de plans structurés à partir des objectifs mesurables et des rôles d’une équipe existante ; aucun outil n’est exposé et aucune exécution n’est déclenchée. Les critères sont recollés côté serveur aux métriques de l’objectif et les coûts sont imputés au budget du cycle.
 - Tests ajoutés pour le plan structuré, les sorties invalides, les critères falsifiés, le budget et l’absence d’exécution d’agents. Exécution encore à effectuer.
-- Prochaine étape : 84.5 — laboratoire isolé pour exécuter les expériences avec permissions minimales et contrôles de ressources.
+- 84.5 — Contrat du laboratoire et refus sûr : limites de ressources plafonnées, validation des entrées, contrat de capacités du fournisseur OS et exécuteur fail-closed. Aucun runtime OS n’étant configuré/vérifié, aucune exécution de code n’est autorisée à ce stade. Tests ajoutés, exécution encore à effectuer.
+- Prochaine étape : 84.6 — évaluation comparative des expériences, sans activation implicite de l’exécution de code.
