@@ -17,14 +17,12 @@ export type SelfImprovementTickResult =
 export function recoverInterruptedImprovementCycles(db: DatabaseSync, now = new Date()): number {
   const rows = db.prepare("SELECT id FROM improvement_cycles WHERE status='running' ORDER BY created_at,id").all() as { id: string }[];
   if (!rows.length) return 0;
-  db.exec('BEGIN');
-  try {
-    for (const row of rows) {
-      transitionImprovementCycle(db, row.id, 'paused', now, 'Redémarrage du serveur : cycle suspendu et à reprendre explicitement.');
-      appendImprovementAudit(db, row.id, 'cycle.recovered_after_restart', { automaticResume: false }, now);
-    }
-    db.exec('COMMIT');
-    return rows.length;
+  for (const row of rows) {
+    const result = transitionImprovementCycle(db, row.id, 'paused', now, 'Redémarrage du serveur : cycle suspendu et à reprendre explicitement.');
+    if (typeof result === 'string') throw new Error(result);
+    appendImprovementAudit(db, row.id, 'cycle.recovered_after_restart', { automaticResume: false }, now);
+  }
+  return rows.length;
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
