@@ -211,4 +211,6 @@ Chaque fonctionnalité est livrée avec :
 - 84.1 — Fondations persistantes : schéma SQLite, cycles, transitions, budgets et journal d’audit immuable.
 - 84.2 — Observabilité : agrégation des erreurs, durées, usages, coûts et résultats d’orchestration, sans lecture des contenus privés.
 - 84.3 — Diagnostic : comparaison de fenêtres temporelles, détection à seuils explicites et création d’objectifs mesurables. Tests ajoutés, exécution encore à effectuer.
-- Prochaine étape : 84.4 — relier le diagnostic aux équipes d’agents existantes et préparer des plans d’expérimentation structurés.
+- 84.4 — Planification orchestrée : génération de plans structurés à partir des objectifs mesurables et des rôles d’une équipe existante ; aucun outil n’est exposé et aucune exécution n’est déclenchée. Les critères sont recollés côté serveur aux métriques de l’objectif et les coûts sont imputés au budget du cycle.
+- Tests ajoutés pour le plan structuré, les sorties invalides, les critères falsifiés, le budget et l’absence d’exécution d’agents. Exécution encore à effectuer.
+- Prochaine étape : 84.5 — laboratoire isolé pour exécuter les expériences avec permissions minimales et contrôles de ressources.
