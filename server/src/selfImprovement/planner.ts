@@ -6,6 +6,7 @@ import type { LlmClient } from '../types.ts';
 import { getTeam } from '../agentOrchestration.ts';
 import { appendImprovementAudit, getImprovementCycle, recordImprovementSpend } from './repository.ts';
 import { getImprovementSchedulerStatus } from './scheduler.ts';
+import { STRATEGY_BENCHMARK_CRITERIA } from './strategyBenchmarkProvider.ts';
 
 export type ImprovementPlan = {
   title: string;
@@ -38,8 +39,9 @@ const parsePlan = (content: string, objectiveCriteria: unknown[]): ImprovementPl
     typeof (step as any).validation === 'string' && (step as any).validation.length > 0 && (step as any).validation.length <= 500)) {
     return 'Une étape du plan est invalide.';
   }
+  const kind = p.kind as ImprovementPlan['kind'];
   const criteria = p.successCriteria as unknown[];
-  const allowedCriteria = objectiveCriteria.filter((item: any) => item && typeof item.metric === 'string' &&
+  const allowedCriteria = kind === 'strategy' ? STRATEGY_BENCHMARK_CRITERIA : objectiveCriteria.filter((item: any) => item && typeof item.metric === 'string' &&
     typeof item.target === 'number' && Number.isFinite(item.target));
   if (!criteria.every(c => !!c && typeof c === 'object' && !Array.isArray(c) &&
     typeof (c as any).metric === 'string' && allowedCriteria.some((item: any) => item.metric === (c as any).metric)) ||
@@ -53,7 +55,6 @@ const parsePlan = (content: string, objectiveCriteria: unknown[]): ImprovementPl
     target: item.target,
     minSampleSize: Number.isInteger(item.minSampleSize) && item.minSampleSize > 0 ? item.minSampleSize : 1,
   }));
-  const kind = p.kind as ImprovementPlan['kind'];
   return {
     title: p.title.trim(), hypothesis: p.hypothesis.trim(), kind,
     steps: steps as ImprovementPlan['steps'], successCriteria: canonicalCriteria,
