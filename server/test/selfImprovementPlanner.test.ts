@@ -51,6 +51,8 @@ test('creates a structured plan using existing team roles without running agents
 test('rejects invalid model output and never stores an experiment', async () => {
   const db = makeDb(), cycle = seed(db);
   const result = await createImprovementPlan(db, fakeClient('not json'), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof result).toBe('string');
+  if (typeof result !== 'string') throw new Error('Un plan invalide ne doit pas être accepté.');
   expect(result).toContain('JSON valide');
   expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 0 });
 });
@@ -66,7 +68,13 @@ test('rejects code plans from execution and marks sandbox requirement', async ()
 
 test('rejects planning when cycle is missing, inactive or objective/team are unknown', async () => {
   const db = makeDb(), cycle = seed(db);
-  expect(await createImprovementPlan(db, fakeClient(), { cycleId: 'missing', objectiveId: 'obj-1', teamId: 'team-1' })).toContain('Cycle absent');
+  const missing = await createImprovementPlan(db, fakeClient(), { cycleId: 'missing', objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof missing).toBe('string');
+  if (typeof missing !== 'string') throw new Error('Cycle absent accepté.');
+  expect(missing).toContain('Cycle absent');
   db.prepare("UPDATE improvement_cycles SET status='completed' WHERE id=?").run(cycle.id);
-  expect(await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' })).toContain('Cycle absent');
+  const inactive = await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof inactive).toBe('string');
+  if (typeof inactive !== 'string') throw new Error('Cycle inactif accepté.');
+  expect(inactive).toContain('Cycle absent');
 });
