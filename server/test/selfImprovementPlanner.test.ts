@@ -78,3 +78,19 @@ test('rejects planning when cycle is missing, inactive or objective/team are unk
   if (typeof inactive !== 'string') throw new Error('Cycle inactif accepté.');
   expect(inactive).toContain('Cycle absent');
 });
+
+test('does not allow a model to weaken or replace objective success metrics', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const tampered = { ...plan, successCriteria: [{ metric: 'invented.metric', operator: 'less_than_or_equal', target: 999, minSampleSize: 1 }] };
+  const result = await createImprovementPlan(db, fakeClient(JSON.stringify(tampered)), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof result).toBe('string');
+  expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 0 });
+});
+
+test('rejects a plan whose model cost exceeds the remaining cycle budget', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const result = await createImprovementPlan(db, fakeClient(JSON.stringify(plan), 2), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof result).toBe('string');
+  expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 0 });
+  expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0 });
+});
