@@ -15,6 +15,7 @@ import { createTelegramService } from './telegram/index.ts';
 import { createUpdateService, readAppVersion, type UpdaterHooks } from './update.ts';
 import { startAgentQueue } from './agentOrchestration.ts';
 import { startObjectiveQueue } from './autonomousObjectives.ts';
+import { startSelfImprovementQueue } from './selfImprovement/engine.ts';
 
 export async function startServer(options: { browserHost?: BrowserHost; updater?: UpdaterHooks } = {}) {
   const cfg = loadConfig();
@@ -51,7 +52,8 @@ export async function startServer(options: { browserHost?: BrowserHost; updater?
   }, logger);
   const stopAgentQueue = startAgentQueue({ db, client, bus, workspaceDir: cfg.workspaceDir });
   const stopObjectiveQueue = startObjectiveQueue({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
-  app.addHook('onClose', async () => { stopAgentQueue(); stopObjectiveQueue(); });
+  const stopSelfImprovementQueue = startSelfImprovementQueue({ db, now: () => new Date() });
+  app.addHook('onClose', async () => { stopAgentQueue(); stopObjectiveQueue(); stopSelfImprovementQueue(); });
   await app.listen({ host: cfg.host, port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });
