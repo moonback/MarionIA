@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { appendImprovementAudit } from './repository.ts';
 
@@ -45,15 +45,24 @@ export function evaluateImprovementExperiment(
   if (!validSnapshot(input.baseline) || !validSnapshot(input.candidate)) {
     return 'Les mesures doivent être des objets contenant des valeurs finies et des tailles d’échantillon entières.';
   }
-  const experiment = db.prepare(`SELECT e.id,e.cycle_id,e.status,e.input_json,c.status AS cycle_status
-    FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id WHERE e.id=?`)
-    .get(input.experimentId) as any;
+  const experiment = db.prepare(`SELECT e.id,e.cycle_id,e.status,e.input_json,c.status AS cycle_status,
+      candidate.id AS candidate_id,candidate.artifact_json
+    FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id
+    LEFT JOIN improvement_candidates candidate ON candidate.experiment_id=e.id AND candidate.status='proposed'
+    WHERE e.id=?`).get(input.experimentId) as any;
   if (!experiment || experiment.status !== 'completed' || !['queued','running','paused'].includes(experiment.cycle_status)) {
     return 'Expérience terminée et cycle non terminal requis pour l’évaluation.';
   }
   if (db.prepare('SELECT 1 FROM improvement_evaluations WHERE experiment_id=?').get(input.experimentId)) {
     return 'Cette expérience possède déjà une évaluation ; les résultats sont immuables.';
   }
+  if (!experiment.candidate_id || typeof experiment.artifact_json !== 'string') {
+    return 'Un candidat doit être proposé et figé avant toute évaluation.';
+  }
+  const candidateCount = db.prepare(\"SELECT COUNT(*) AS count FROM improvement_candidates WHERE experiment_id=? AND status='proposed'\")
+    .get(input.experimentId) as { count: number };
+  if (candidateCount.count !== 1) return 'L’expérience doit avoir exactement un candidat proposé.';
+  const candidateSha256 = createHash('sha256').update(experiment.artifact_json, 'utf8').digest('hex');
   const payload = parseJson(experiment.input_json);
   const criteria = payload?.plan?.successCriteria;
   if (!Array.isArray(criteria) || criteria.length < 1 || criteria.length > 5) {
@@ -102,10 +111,10 @@ export function evaluateImprovementExperiment(
   db.exec('BEGIN');
   try {
     db.prepare(`INSERT INTO improvement_evaluations
-      (id,experiment_id,baseline_json,candidate_json,passed,reason,created_at)
-      VALUES (?,?,?,?,?,?,?)`).run(
+      (id,experiment_id,baseline_json,candidate_json,passed,reason,created_at,candidate_sha256)
+      VALUES (?,?,?,?,?,?,?,?)`).run(
         evaluationId, input.experimentId, JSON.stringify(input.baseline),
-        JSON.stringify(input.candidate), passed ? 1 : 0, reason, at,
+        JSON.stringify(input.candidate), passed ? 1 : 0, reason, at, candidateSha256,
       );
     db.prepare('UPDATE improvement_experiments SET status=?,updated_at=? WHERE id=? AND status=\'completed\'')
       .run(passed ? 'completed' : 'rejected', at, input.experimentId);
