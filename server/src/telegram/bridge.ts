@@ -185,9 +185,9 @@ export function createBridge(d: BridgeDeps): Bridge {
     } else if (data === 'menu:cost') {
       const s = getSettings(db);
       const spent = getCostSince(db, startOfDay(d.now()));
-      await api.editMessageText(chatId, `<b>Dépenses du jour</b>\n${money(spent)} consommés sur ${money(s.dailyCostCap)}.`, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:cost' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
+      await api.editMessageText(chatId, messageId, `<b>Dépenses du jour</b>\n${money(spent)} consommés sur ${money(s.dailyCostCap)}.`, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:cost' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
     } else if (data === 'menu:help') {
-      await api.editMessageText(chatId, HELP, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
+      await api.editMessageText(chatId, messageId, HELP, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
     } else if (data === 'menu:stop') {
       const run = runs.get(chatId);
       if (run) run.abort();
