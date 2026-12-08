@@ -73,7 +73,8 @@ const PLAN_SCHEMA = {
 };
 
 function makeScenarioTeam(scenario: typeof CASES[number]): AgentTeam {
-  const roles = [...scenario.requiredRoles, 'generalist', 'quality-reviewer', 'coordinator', 'observer', 'backup'];
+  const fillerRoles = ['generalist', 'quality-reviewer', 'coordinator', 'observer', 'backup', 'domain-specialist'];
+  const roles = [...scenario.requiredRoles, ...fillerRoles.slice(0, 8 - scenario.requiredRoles.length)];
   return {
     id: `replay-${scenario.id}`, name: `Replay ${scenario.id}`,
     description: `Équipe synthétique du domaine ${scenario.domain} ; aucune exécution.`,
