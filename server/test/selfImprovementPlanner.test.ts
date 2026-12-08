@@ -103,3 +103,15 @@ test('allows planning from a diagnosed paused cycle', async () => {
   expect(result.plan.title).toBe(plan.title);
   expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get(result.experimentId)).toMatchObject({ status: 'queued' });
 });
+
+test('prevents duplicate pending plans for the same objective without extra model spend', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const first = await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  if (typeof first === 'string') throw new Error(first);
+  const second = await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof second).toBe('string');
+  if (typeof second !== 'string') throw new Error('Un second plan en attente ne doit pas être créé.');
+  expect(second).toContain('déjà en attente');
+  expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 1 });
+  expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0.01 });
+});
