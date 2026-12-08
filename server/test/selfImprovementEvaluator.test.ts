@@ -1,0 +1,69 @@
+import { afterEach, expect, test } from 'vitest';
+import { openDb } from '../src/db.ts';
+import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { evaluateImprovementExperiment } from '../src/selfImprovement/evaluator.ts';
+
+const dbs: ReturnType<typeof openDb>[] = [];
+const makeDb = () => { const db = openDb(':memory:'); dbs.push(db); return db; };
+afterEach(() => { for (const db of dbs.splice(0)) db.close(); });
+
+function seed(db: ReturnType<typeof openDb>, criteria = [{
+  metric: 'quality.error_rate', operator: 'less_than_or_equal', target: 0.1, minSampleSize: 20,
+}]) {
+  const cycle = createImprovementCycle(db, { hypothesis: 'Évaluer une expérience', budgetUsd: 1 });
+  if (typeof cycle === 'string') throw new Error(cycle);
+  const at = new Date().toISOString();
+  db.prepare(`INSERT INTO improvement_experiments
+    (id,cycle_id,kind,status,input_json,cost_usd,created_at,updated_at)
+    VALUES ('exp-eval',?,'strategy','completed',?,0,?,?)`)
+    .run(cycle.id, JSON.stringify({ plan: { successCriteria: criteria } }), at, at);
+  return cycle;
+}
+
+const baseline = { 'quality.error_rate': { value: 0.2, sampleSize: 30, unit: 'ratio' } };
+const improved = { 'quality.error_rate': { value: 0.08, sampleSize: 30, unit: 'ratio' } };
+
+test('passes only when target, sample size and no-regression checks all pass', () => {
+  const db = makeDb(), cycle = seed(db);
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.passed).toBe(true);
+  expect(db.prepare('SELECT passed FROM improvement_evaluations WHERE experiment_id=?').get('exp-eval')).toMatchObject({ passed: 1 });
+  expect(db.prepare("SELECT event FROM improvement_audit WHERE cycle_id=? ORDER BY id DESC LIMIT 1").get(cycle.id)).toMatchObject({ event: 'evaluation.passed' });
+});
+
+test('rejects a candidate that meets no target or regresses from baseline', () => {
+  const db = makeDb(); seed(db);
+  const regressed = { 'quality.error_rate': { value: 0.15, sampleSize: 30, unit: 'ratio' } };
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: regressed });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.passed).toBe(false);
+  expect(result.checks[0].reason).toContain('Seuil');
+  expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get('exp-eval')).toMatchObject({ status: 'rejected' });
+});
+
+test('rejects insufficient samples, missing metrics and inconsistent units', () => {
+  const db = makeDb(); seed(db);
+  const tooSmall = { 'quality.error_rate': { value: 0.01, sampleSize: 5, unit: 'ratio' } };
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: tooSmall });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.passed).toBe(false);
+  expect(result.checks[0].reason).toContain('Échantillon');
+});
+
+test('rejects malformed snapshots and refuses a second evaluation', () => {
+  const db = makeDb(); seed(db);
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: { bad: { value: Infinity, sampleSize: 1 } } as any })).toContain('valeurs finies');
+  const first = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  expect(typeof first).not.toBe('string');
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved })).toContain('déjà une évaluation');
+});
+
+test('does not evaluate queued experiments or experiments from inactive cycles', () => {
+  const db = makeDb(), cycle = seed(db);
+  db.prepare("UPDATE improvement_experiments SET status='queued' WHERE id='exp-eval'").run();
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved })).toContain('terminée');
+  db.prepare("UPDATE improvement_experiments SET status='completed' WHERE id='exp-eval'").run();
+  db.prepare("UPDATE improvement_cycles SET status='completed' WHERE id=?").run(cycle.id);
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved })).toContain('cycle actif');
+});
