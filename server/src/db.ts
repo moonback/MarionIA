@@ -254,6 +254,11 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX improvement_benchmark_runs_candidate ON improvement_benchmark_runs(candidate_sha256);`,
 
 
+  // Benchmark execution provenance: model and baseline identity are independent of suite data.
+  `ALTER TABLE improvement_benchmark_runs ADD COLUMN model_id TEXT NOT NULL DEFAULT '';
+   ALTER TABLE improvement_benchmark_runs ADD COLUMN baseline_sha256 TEXT NOT NULL DEFAULT '';`,
+
+
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
