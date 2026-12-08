@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { createImprovementPlan } from '../selfImprovement/planner.ts';
+import { listTeams } from '../agentOrchestration.ts';
 import { createImprovementCycle, getImprovementCycle, listImprovementCycles, listImprovementAudit } from '../selfImprovement/repository.ts';
 import { activateImprovementKillSwitch, getImprovementSchedulerStatus, resetImprovementKillSwitch, updateImprovementSchedulerSettings } from '../selfImprovement/scheduler.ts';
 import { tickSelfImprovementQueue } from '../selfImprovement/engine.ts';
@@ -23,6 +24,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       FROM improvement_metrics GROUP BY name,unit ORDER BY name LIMIT 100`).all();
     return {
       scheduler: getImprovementSchedulerStatus(deps.db, deps.now?.() ?? new Date()),
+      teams: listTeams(deps.db).map(team => ({ id: team.id, name: team.name, memberCount: team.members.length })),
       cycles, objectives, experiments, candidates, deployments, metrics,
       audit: listImprovementAudit(deps.db, null, 100),
     };
