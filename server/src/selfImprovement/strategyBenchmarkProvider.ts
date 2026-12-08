@@ -6,11 +6,12 @@ import {
   type AgentTeam, type OrchestrationPolicy,
 } from '../agentOrchestration.ts';
 
-const SUITE_ID = 'marion-orchestration-policy-replay-v1';
+const SUITE_ID = 'marion-orchestration-policy-replay-v2';
 export const STRATEGY_BENCHMARK_CRITERIA = [
   { metric: 'orchestration.task_success_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 18 },
   { metric: 'orchestration.resource_capacity_units', operator: 'less_than_or_equal', target: 104, minSampleSize: 18 },
   { metric: 'orchestration.scenario_contract_validation_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 18 },
+  { metric: 'orchestration.order_stability_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 3 },
 ] as const;
 
 
@@ -87,11 +88,11 @@ function makeScenarioTeam(scenario: typeof CASES[number]): AgentTeam {
   };
 }
 
-function measure(policy: Policy): EvaluationSnapshot {
+function measureOnce(policy: Policy, scenarios: readonly typeof CASES[number][]): EvaluationSnapshot {
   let successful = 0;
   let resourceCost = 0;
   let validatedScenarios = 0;
-  for (const scenario of CASES) {
+  for (const scenario of scenarios) {
     const scenarioValid = typeof scenario.id === 'string' && scenario.id.length > 0 &&
       typeof scenario.domain === 'string' && scenario.domain.length > 0 &&
       typeof scenario.task === 'string' && scenario.task.length > 0 && scenario.task.length <= 500 &&
@@ -122,13 +123,36 @@ function measure(policy: Policy): EvaluationSnapshot {
   }
   return {
     'orchestration.task_success_rate': {
-      value: successful / CASES.length, sampleSize: CASES.length, unit: 'ratio',
+      value: successful / CASES.length, sampleSize: scenarios.length, unit: 'ratio',
     },
     'orchestration.resource_capacity_units': {
-      value: resourceCost / CASES.length, sampleSize: CASES.length, unit: 'capacity_units_per_scenario',
+      value: resourceCost / CASES.length, sampleSize: scenarios.length, unit: 'capacity_units_per_scenario',
     },
     'orchestration.scenario_contract_validation_rate': {
       value: validatedScenarios / CASES.length, sampleSize: CASES.length, unit: 'ratio',
+    },
+  };
+}
+
+function measure(policy: Policy): EvaluationSnapshot {
+  const canonical = measureOnce(policy, CASES);
+  // Three deterministic permutations test sensitivity to scenario ordering only.
+  // They are not independent stochastic samples and must not be interpreted as confidence intervals.
+  const permutations = [
+    [...CASES.slice(6), ...CASES.slice(0, 6)],
+    [...CASES.slice(12), ...CASES.slice(0, 12)],
+    [...CASES].reverse(),
+  ];
+  const stable = permutations.filter(order => {
+    const replay = measureOnce(policy, order);
+    return Object.keys(canonical).every(metric => replay[metric]?.value === canonical[metric]?.value);
+  }).length;
+  return {
+    ...canonical,
+    'orchestration.order_stability_rate': {
+      value: stable / permutations.length,
+      sampleSize: permutations.length,
+      unit: 'ratio',
     },
   };
 }
