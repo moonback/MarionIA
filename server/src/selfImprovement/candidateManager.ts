@@ -36,8 +36,8 @@ export function proposeImprovementCandidate(
 ): { candidateId: string; version: string; kind: CandidateKind } | string {
   const experiment = db.prepare('SELECT id,cycle_id,kind,status FROM improvement_experiments WHERE id=?')
     .get(input.experimentId) as any;
-  if (!experiment || (experiment.status !== 'completed' && !(experiment.kind === 'prompt' && experiment.status === 'queued'))) {
-    return 'Une expérience terminée, ou un plan prompt en attente, est obligatoire pour préparer son candidat.';
+  if (!experiment || (experiment.status !== 'completed' && !(['prompt','strategy'].includes(experiment.kind) && experiment.status === 'queued'))) {
+    return 'Une expérience terminée, ou un plan prompt/stratégie en attente, est obligatoire pour préparer son candidat.';
   }
   const scheduler = getImprovementSchedulerStatus(db, now);
   if (!scheduler.canRun) return scheduler.killSwitch ? 'Kill switch actif : proposition de candidat interdite.' : scheduler.paused ? 'Ordonnanceur en pause : proposition de candidat interdite.' : 'Budget global épuisé : proposition de candidat interdite.';
