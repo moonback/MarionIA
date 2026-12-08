@@ -21,6 +21,12 @@ function seed(db: ReturnType<typeof openDb>, criteria = [{
   const artifact = JSON.stringify({ kind: 'strategy', payload: { approach: 'candidate-under-test' } });
   db.prepare(`INSERT INTO improvement_candidates (id,experiment_id,version,artifact_json,status,created_at,updated_at)
     VALUES ('candidate-eval','exp-eval','1.0',?,'proposed',?,?)`).run(artifact, at, at);
+  const hash = createHash('sha256').update(artifact, 'utf8').digest('hex');
+  db.prepare(`INSERT INTO improvement_benchmark_runs
+    (id,experiment_id,candidate_sha256,suite_id,dataset_sha256,provider_id,baseline_json,candidate_json,completed_at)
+    VALUES ('benchmark-eval','exp-eval',?,'fixture-suite',?,'test-provider',?,?,?)`).run(
+      hash, 'a'.repeat(64), JSON.stringify(baseline), JSON.stringify(improved), at,
+    );
   return cycle;
 }
 
@@ -29,7 +35,7 @@ const improved = { 'quality.error_rate': { value: 0.08, sampleSize: 30, unit: 'r
 
 test('passes only when target, sample size and no-regression checks all pass', () => {
   const db = makeDb(), cycle = seed(db);
-  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(true);
   expect(db.prepare('SELECT passed FROM improvement_evaluations WHERE experiment_id=?').get('exp-eval')).toMatchObject({ passed: 1 });
@@ -39,7 +45,7 @@ test('passes only when target, sample size and no-regression checks all pass', (
 test('rejects a candidate that meets no target or regresses from baseline', () => {
   const db = makeDb(); seed(db);
   const regressed = { 'quality.error_rate': { value: 0.15, sampleSize: 30, unit: 'ratio' } };
-  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: regressed });
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(false);
   expect(result.checks[0].reason).toContain('Seuil');
@@ -49,7 +55,7 @@ test('rejects a candidate that meets no target or regresses from baseline', () =
 test('rejects insufficient samples, missing metrics and inconsistent units', () => {
   const db = makeDb(); seed(db);
   const tooSmall = { 'quality.error_rate': { value: 0.01, sampleSize: 5, unit: 'ratio' } };
-  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: tooSmall });
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(false);
   expect(result.checks[0].reason).toContain('Échantillon');
@@ -58,24 +64,24 @@ test('rejects insufficient samples, missing metrics and inconsistent units', () 
 test('rejects malformed snapshots and refuses a second evaluation', () => {
   const db = makeDb(); seed(db);
   expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: { bad: { value: Infinity, sampleSize: 1 } } as any })).toContain('valeurs finies');
-  const first = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  const first = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   expect(typeof first).not.toBe('string');
-  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved })).toContain('déjà une évaluation');
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('déjà une évaluation');
 });
 
 test('does not evaluate queued experiments or experiments from inactive cycles', () => {
   const db = makeDb(), cycle = seed(db);
   db.prepare("UPDATE improvement_experiments SET status='queued' WHERE id='exp-eval'").run();
-  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved })).toContain('terminée');
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('terminée');
   db.prepare("UPDATE improvement_experiments SET status='completed' WHERE id='exp-eval'").run();
   db.prepare("UPDATE improvement_cycles SET status='completed' WHERE id=?").run(cycle.id);
-  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved })).toContain('cycle actif');
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('cycle actif');
 });
 
 test('evaluates a completed experiment while its diagnostic cycle remains paused', () => {
   const db = makeDb(), cycle = seed(db);
   db.prepare("UPDATE improvement_cycles SET status='paused' WHERE id=?").run(cycle.id);
-  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(true);
   expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get('exp-eval')).toMatchObject({ status: 'completed' });
@@ -83,7 +89,7 @@ test('evaluates a completed experiment while its diagnostic cycle remains paused
 
 test('binds evaluation to the exact immutable candidate artifact', () => {
   const db = makeDb(); seed(db);
-  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   const row = db.prepare('SELECT candidate_sha256 FROM improvement_evaluations WHERE experiment_id=?').get('exp-eval') as { candidate_sha256: string };
   const artifact = db.prepare('SELECT artifact_json FROM improvement_candidates WHERE id=?').get('candidate-eval') as { artifact_json: string };
@@ -95,6 +101,13 @@ test('binds evaluation to the exact immutable candidate artifact', () => {
 test('refuses evaluation until exactly one candidate artifact is frozen', () => {
   const db = makeDb(); seed(db);
   db.prepare('DELETE FROM improvement_candidates WHERE id=?').run('candidate-eval');
-  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved }))
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' }))
     .toContain('doit être proposé et figé');
+});
+
+test('refuses caller-supplied metrics when no server benchmark evidence exists', () => {
+  const db = makeDb(); seed(db);
+  db.prepare('DELETE FROM improvement_benchmark_runs WHERE experiment_id=?').run('exp-eval');
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' }))
+    .toContain('benchmark serveur correspondant exactement');
 });
