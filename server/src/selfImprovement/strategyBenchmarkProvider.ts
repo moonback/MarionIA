@@ -31,7 +31,11 @@ const CASES = [
 const DATASET_SHA256 = createHash('sha256').update(JSON.stringify(CASES), 'utf8').digest('hex');
 const BASELINE_SHA256 = createHash('sha256').update(JSON.stringify(DEFAULT_POLICY), 'utf8').digest('hex');
 
-type Policy = typeof DEFAULT_POLICY;
+type Policy = {
+  maxMembers: number;
+  maxArbitrationRounds: number;
+  maxStepsPerAgent: number;
+};
 
 function parsePolicy(value: unknown): Policy | string {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return 'La stratégie doit être un objet JSON.';
