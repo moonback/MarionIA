@@ -92,3 +92,14 @@ test('refuses staging when the evaluated artifact hash does not match the stored
     .run(JSON.stringify({ kind: 'strategy', payload: { approach: 'changed-after-evaluation' } }), candidate.candidateId);
   expect(adoptImprovementCandidate(db, candidate.candidateId)).toContain('ne correspond plus');
 });
+
+test('blocks candidate creation while scheduler is paused or kill switch is active', () => {
+  const db = makeDb(); seed(db);
+  updateImprovementSchedulerSettings(db, { paused: true });
+  expect(proposeImprovementCandidate(db, { experimentId: 'exp-candidate', artifact: { kind: 'strategy', payload: {} } }))
+    .toContain('proposition de candidat interdite');
+  updateImprovementSchedulerSettings(db, { paused: false });
+  activateImprovementKillSwitch(db);
+  expect(proposeImprovementCandidate(db, { experimentId: 'exp-candidate', artifact: { kind: 'strategy', payload: {} } }))
+    .toContain('Kill switch');
+});
