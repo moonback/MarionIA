@@ -1,8 +1,8 @@
 # Roadmap de Marion
 
-Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **82 fonctionnalités** (les 51 premières, dont Telegram, puis 31 ajouts dans les sections 8 à 12), regroupées par thème et réparties en cinq phases.
+Marion est un agent IA personnel **local** (React + Fastify, Node 24, SQLite, OpenRouter). Cette roadmap liste **84 fonctionnalités** : les 51 premières, 31 ajouts (52 à 82), puis les fonctionnalités 83 et 84 ajoutées dans les sections 13 et 14.
 
-**Avancement : 32 / 81 livrées** (marquées ✅ dans les tableaux). Dernières livraisons : **45** budgets mensuels global et par modèle, **67** mémoire par persona.
+**Avancement : 32 / 84 livrées** (marquées ✅ dans les tableaux). Dernières livraisons : **45** budgets mensuels global et par modèle, **67** mémoire par persona.
 
 Les principes restent ceux du projet : tout tourne en local, écoute sur `127.0.0.1` uniquement, coût maîtrisé, aucune donnée envoyée ailleurs qu'au modèle choisi.
 
@@ -201,3 +201,9 @@ Chaque fonctionnalité est livrée avec :
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
 | 83 | En cours — Menu Telegram interactif | Tableau de bord par boutons inline : nouvelle conversation, reprise des conversations récentes, état de la session, dépenses, interruption et aide. Enregistrement des commandes natives Telegram ; actions réservées à la discussion privée appairée. | P1 | M |
+
+## 14. Auto-amélioration
+
+| # | Fonctionnalité | Description | Prio | Effort |
+|---|---|---|---|---|
+| 84 | En cours — Auto-amélioration récursive et évolution autonome | Boucle autonome d’observation, diagnostic, expérimentation isolée, évaluation, adoption contrôlée, rollback et apprentissage récursif. Autonomie FULL sans validation humaine ordinaire ; contrôles automatiques, budgets, sandbox, audit et kill switch invariants. | P1 | L |
