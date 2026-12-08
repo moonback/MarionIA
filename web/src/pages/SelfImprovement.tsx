@@ -92,6 +92,14 @@ export function SelfImprovementPage() {
     </section>
 
     <section className="panel">
+      <h2>Objectifs diagnostiqués</h2>
+      {data.objectives.length===0 ? <p className="empty">Aucun objectif détecté sur les fenêtres observées.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Objectif</th><th>État</th><th>Créé</th></tr></thead><tbody>
+        {data.objectives.map(o=><tr key={o.id}><td><strong>{o.title}</strong><small>{o.description}</small><small>Cycle : {o.cycle_id}</small></td><td><span className={'status-pill status-'+o.status}>{statusLabel[o.status]??o.status}</span></td><td>{dateLabel(o.created_at)}</td></tr>)}
+      </tbody></table></div>}
+      <p className="si-note">Les objectifs sont issus de mesures agrégées. Leur planification peut être demandée via l’API ; l’exécution des expériences reste désactivée en attente du runtime isolé.</p>
+    </section>
+
+    <section className="panel">
       <h2>Expériences et candidats</h2>
       {data.experiments.length===0 ? <p className="empty">Aucune expérience pour le moment.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Type</th><th>État</th><th>Coût</th><th>Créée</th></tr></thead><tbody>
         {data.experiments.map(e=><tr key={e.id}><td>{e.kind}</td><td><span className={'status-pill status-'+e.status}>{statusLabel[e.status]??e.status}</span></td><td>{money(e.cost_usd)}</td><td>{dateLabel(e.created_at)}</td></tr>)}
