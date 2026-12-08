@@ -29,8 +29,9 @@ import { register as browser } from './routes/browser.ts';
 import { register as update } from './routes/update.ts';
 import { register as projects } from './routes/projects.ts';
 import { register as agentOrchestration } from './routes/agentOrchestration.ts';
+import { register as mail } from './routes/mail.ts';
 
-export type AppDeps = { db: DatabaseSync; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager; update?: UpdateService };
+export type AppDeps = { db: DatabaseSync; dataDir?: string; client: LlmClient; bus: EventBus; workspaceDir: string; now?: () => Date; webDist?: string; backupDir?: string; mcp?: McpManager; geminiApiKey?: string; telegram?: TelegramService; browser?: BrowserManager; update?: UpdateService };
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 const localHostname = (v: string, isUrl: boolean): boolean => {
@@ -46,7 +47,7 @@ export function buildApp(deps: AppDeps, loggerOpts: FastifyServerOptions['logger
     if (!localHostname(req.headers.host ?? '', false) || (!safe && origin !== undefined && !localHostname(origin, true)))
       return reply.code(403).send({ error: 'Forbidden' });
   });
-  for (const register of [projects, conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser, update, agentOrchestration]) register(app, deps);
+  for (const register of [projects, conversations, chat, models, settings, memories, tasks, jobs, usage, activity, dashboard, events, backups, prompts, personas, files, voice, telegram, knowledge, browser, update, agentOrchestration, mail]) register(app, deps);
   if (deps.webDist) app.register(fastifyStatic, { root: deps.webDist });
   app.setNotFoundHandler((req, reply) => {
     const isApi = req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?');
