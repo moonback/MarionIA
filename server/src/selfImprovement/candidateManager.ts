@@ -39,10 +39,10 @@ export function proposeImprovementCandidate(
   if (!experiment || experiment.status !== 'completed') {
     return 'Une expérience terminée est obligatoire pour préparer son candidat.';
   }
-  if (db.prepare(\"SELECT 1 FROM improvement_evaluations WHERE experiment_id=?\").get(input.experimentId)) {
+  if (db.prepare("SELECT 1 FROM improvement_evaluations WHERE experiment_id=?").get(input.experimentId)) {
     return 'Le candidat doit être figé avant son évaluation ; cette expérience a déjà été évaluée.';
   }
-  if (db.prepare(\"SELECT 1 FROM improvement_candidates WHERE experiment_id=? AND status='proposed'\").get(input.experimentId)) {
+  if (db.prepare("SELECT 1 FROM improvement_candidates WHERE experiment_id=? AND status='proposed'").get(input.experimentId)) {
     return 'Un candidat est déjà proposé pour cette expérience.';
   }
   const validated = validateArtifact(input.artifact, experiment.kind);
