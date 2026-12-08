@@ -128,6 +128,14 @@ export function SelfImprovementPage() {
     </section>
 
     <section className="panel">
+      <h2>Preuves de benchmark</h2>
+      {data.benchmarks.length===0 ? <p className="empty">Aucune preuve de benchmark serveur. Sans fournisseur audité installé par l’hôte, les évaluations restent bloquées.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Suite</th><th>Fournisseur</th><th>Jeu de données (SHA-256)</th><th>Date</th></tr></thead><tbody>
+        {data.benchmarks.map(b=><tr key={b.id}><td>{b.suite_id}</td><td>{b.provider_id}</td><td><code>{b.dataset_sha256.slice(0,16)}…</code></td><td>{dateLabel(b.completed_at)}</td></tr>)}
+      </tbody></table></div>}
+      <p className="si-note">Les métriques ne peuvent plus être envoyées par le client pour faire valider un candidat. Elles doivent être produites par un fournisseur de benchmark configuré et contrôlé par l’hôte.</p>
+    </section>
+
+    <section className="panel">
       <h2>Déploiements en staging</h2>
       {data.deployments.length===0 ? <p className="empty">Aucun déploiement.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Version</th><th>Type</th><th>État</th><th>Date</th><th></th></tr></thead><tbody>
         {data.deployments.map(d=><tr key={d.id}><td>{d.version}</td><td>{d.kind}</td><td>{statusLabel[d.status]??d.status}</td><td>{dateLabel(d.deployed_at)}</td><td>{d.status==='active'&&<button className="secondary" disabled={busy} onClick={()=>void action(()=>api.rollbackSelfImprovementDeployment(d.id))}>Rollback</button>}</td></tr>)}
