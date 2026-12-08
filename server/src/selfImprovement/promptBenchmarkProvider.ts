@@ -46,14 +46,14 @@ export function createPromptBenchmarkProvider(db: DatabaseSync, client: LlmClien
     id: 'marion-host-prompt-runner-v1',
     async run(input) {
       if (input.kind !== 'prompt' || typeof input.baselineArtifact !== 'string' ||
-          !input.baselineArtifact.trim() || !input.candidateArtifact ||
+          !input.baselineArtifact.trim() || input.baselineArtifact.length > 8_000 || !input.candidateArtifact ||
           typeof input.candidateArtifact !== 'object' || Array.isArray(input.candidateArtifact)) {
         throw new Error('Prompt benchmark requires a baseline persona and prompt candidate.');
       }
       const payload = (input.candidateArtifact as { payload?: unknown }).payload;
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Prompt payload invalid.');
       const candidatePrompt = (payload as Record<string, unknown>).content ?? (payload as Record<string, unknown>).prompt;
-      if (typeof candidatePrompt !== 'string' || !candidatePrompt.trim() || candidatePrompt.length > 20_000) {
+      if ((input.candidateArtifact as any).kind !== 'prompt' || typeof candidatePrompt !== 'string' || !candidatePrompt.trim() || candidatePrompt.length > 8_000) {
         throw new Error('Candidate prompt must contain payload.content or payload.prompt.');
       }
       const criteria = (input.plan as any)?.successCriteria;
@@ -82,7 +82,7 @@ export function createPromptBenchmarkProvider(db: DatabaseSync, client: LlmClien
         if (!response.usage || !Number.isFinite(response.usage.cost) || response.usage.cost < 0 ||
             !Number.isFinite(response.usage.promptTokens) || response.usage.promptTokens < 0 ||
             !Number.isFinite(response.usage.completionTokens) || response.usage.completionTokens < 0 ||
-            typeof response.content !== 'string') throw new Error('Invalid model response or usage.');
+            typeof response.content !== 'string' || response.content.length > 2_000) throw new Error('Invalid or oversized model response or usage.');
         recordUsage(db, { conversationId: null, model, ...response.usage });
         if (!recordImprovementSpend(db, input.cycleId, response.usage.cost)) {
           appendImprovementAudit(db, input.cycleId, 'benchmark.cost_overrun', { costUsd: response.usage.cost, model }, new Date());
