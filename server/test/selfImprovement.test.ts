@@ -1,0 +1,44 @@
+import { afterEach, expect, test } from 'vitest';
+import { openDb } from '../src/db.ts';
+import { createImprovementCycle, getImprovementCycle, listImprovementAudit, listImprovementCycles, transitionImprovementCycle } from '../src/selfImprovement/repository.ts';
+
+const dbs: ReturnType<typeof openDb>[] = [];
+const makeDb = () => { const db = openDb(':memory:'); dbs.push(db); return db; };
+afterEach(() => { for (const db of dbs.splice(0)) db.close(); });
+
+test('persists a queued cycle and an immutable audit trail', () => {
+  const db = makeDb();
+  const cycle = createImprovementCycle(db, { hypothesis: 'Réduire les erreurs de planification', baseline: { errorRate: 0.12 }, budgetUsd: 2 });
+  expect(typeof cycle).not.toBe('string');
+  if (typeof cycle === 'string') return;
+  expect(cycle).toMatchObject({ status: 'queued', budgetUsd: 2, spentUsd: 0, baseline: { errorRate: 0.12 } });
+  expect(getImprovementCycle(db, cycle.id)?.id).toBe(cycle.id);
+  expect(listImprovementCycles(db)).toHaveLength(1);
+  expect(listImprovementAudit(db, cycle.id).map(event => event.event)).toEqual(['cycle.queued']);
+  expect(() => db.prepare('UPDATE improvement_audit SET event=? WHERE id=1').run('tampered')).toThrow(/immutable/);
+  expect(() => db.prepare('DELETE FROM improvement_audit WHERE id=1').run()).toThrow(/immutable/);
+});
+
+test('enforces one active cycle and valid lifecycle transitions', () => {
+  const db = makeDb();
+  const first = createImprovementCycle(db, { hypothesis: 'Test A', budgetUsd: 1 });
+  if (typeof first === 'string') throw new Error(first);
+  expect(createImprovementCycle(db, { hypothesis: 'Test B', budgetUsd: 1 })).toContain('déjà actif');
+  const running = transitionImprovementCycle(db, first.id, 'running');
+  expect(typeof running).not.toBe('string');
+  expect(transitionImprovementCycle(db, first.id, 'queued')).toContain('Transition interdite');
+  const paused = transitionImprovementCycle(db, first.id, 'paused');
+  expect(typeof paused).not.toBe('string');
+  const queued = transitionImprovementCycle(db, first.id, 'queued');
+  expect(typeof queued).not.toBe('string');
+  const completed = transitionImprovementCycle(db, first.id, 'running');
+  if (typeof completed === 'string') throw new Error(completed);
+  expect(transitionImprovementCycle(db, first.id, 'completed')).toMatchObject({ status: 'completed', finishedAt: expect.any(String) });
+  expect(transitionImprovementCycle(db, first.id, 'queued')).toContain('Transition interdite');
+});
+
+test('validates hypothesis and budget', () => {
+  const db = makeDb();
+  expect(createImprovementCycle(db, { hypothesis: ' ', budgetUsd: 1 })).toContain('hypothèse');
+  expect(createImprovementCycle(db, { hypothesis: 'ok', budgetUsd: 0 })).toContain('budget');
+});
