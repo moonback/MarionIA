@@ -55,12 +55,23 @@ test('replays a bounded strategy against the fixed orchestration scenarios', asy
   expect(result.modelId).toBe('deterministic-no-model-v1');
   expect(result.datasetSha256).toMatch(/^[a-f0-9]{64}$/);
   expect(result.baselineSha256).toMatch(/^[a-f0-9]{64}$/);
-  expect(result.baseline['orchestration.task_success_rate']).toMatchObject({ value: 1, sampleSize: 12, unit: 'ratio' });
-  expect(result.candidate['orchestration.task_success_rate']).toMatchObject({ value: 1, sampleSize: 12, unit: 'ratio' });
+  expect(result.baseline['orchestration.task_success_rate']).toMatchObject({ value: 1, sampleSize: 18, unit: 'ratio' });
+  expect(result.candidate['orchestration.task_success_rate']).toMatchObject({ value: 1, sampleSize: 18, unit: 'ratio' });
   expect(result.candidate['orchestration.resource_capacity_units'].value)
     .toBeLessThan(result.baseline['orchestration.resource_capacity_units'].value);
   expect(result.candidate['orchestration.scenario_contract_validation_rate'])
-    .toMatchObject({ value: 1, sampleSize: 12, unit: 'ratio' });
+    .toMatchObject({ value: 1, sampleSize: 18, unit: 'ratio' });
+});
+
+test('detects missing domain roles even when the plan schema remains valid', async () => {
+  const result = await provider.run(input({
+    maxMembers: 2,
+    maxArbitrationRounds: 3,
+    maxStepsPerAgent: 6,
+  }));
+  expect(result['orchestration.scenario_contract_validation_rate']).toMatchObject({ value: 1, sampleSize: 18 });
+  expect(result['orchestration.task_success_rate'].value).toBeLessThan(1);
+  expect(result['orchestration.task_success_rate'].sampleSize).toBe(18);
 });
 
 test('rejects attempts to weaken mandatory orchestration contracts or exceed host limits', async () => {
