@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { createImprovementPlan } from '../selfImprovement/planner.ts';
 import { createImprovementCycle, getImprovementCycle, listImprovementCycles, listImprovementAudit } from '../selfImprovement/repository.ts';
-import { activateImprovementKillSwitch, claimNextImprovementCycle, getImprovementSchedulerStatus, resetImprovementKillSwitch, updateImprovementSchedulerSettings } from '../selfImprovement/scheduler.ts';
+import { activateImprovementKillSwitch, getImprovementSchedulerStatus, resetImprovementKillSwitch, updateImprovementSchedulerSettings } from '../selfImprovement/scheduler.ts';
+import { tickSelfImprovementQueue } from '../selfImprovement/engine.ts';
 import { adoptImprovementCandidate, proposeImprovementCandidate, rollbackImprovementDeployment } from '../selfImprovement/candidateManager.ts';
 
 export function register(app: FastifyInstance, deps: AppDeps): void {
@@ -51,8 +52,8 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
   app.post('/api/self-improvement/kill-switch/reset', async () => resetImprovementKillSwitch(deps.db, deps.now?.() ?? new Date()));
 
   app.post('/api/self-improvement/scheduler/tick', async (req, reply) => {
-    const result = claimNextImprovementCycle(deps.db, deps.now?.() ?? new Date());
-    return typeof result === 'string' ? reply.code(409).send({ error: result }) : reply.code(200).send({ claimed: result });
+    const result = tickSelfImprovementQueue(deps.db, deps.now?.() ?? new Date());
+    return result.status === 'blocked' ? reply.code(409).send({ error: result.reason }) : reply.code(200).send(result);
   });
 
   app.post('/api/self-improvement/objectives/:id/plan', async (req, reply) => {
