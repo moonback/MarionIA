@@ -39,6 +39,10 @@ test('uses the production orchestration plan builder and applies all candidate b
   expect(plan.maxMembers).toBe(3);
   expect(plan.maxStepsPerAgent).toBe(4);
   expect(plan.teamSnapshot.members.every(member => member.model === 'test-model')).toBe(true);
+  expect(() => buildOrchestrationPlan({
+    team, task: 'Invalid replay', priority: 1, rounds: 3, defaultModel: 'test-model',
+    policy: { maxMembers: 9, maxArbitrationRounds: 2, maxStepsPerAgent: 4 },
+  })).toThrow('hors limites hôte');
 });
 
 test('replays a bounded strategy against the fixed orchestration scenarios', async () => {
