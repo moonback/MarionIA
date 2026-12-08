@@ -34,19 +34,15 @@ const validSnapshot = (snapshot: unknown): snapshot is EvaluationSnapshot => {
 const parseJson = (raw: string): any => { try { return JSON.parse(raw); } catch { return null; } };
 
 /**
- * Compares supplied snapshots against server-owned plan criteria and binds the result
- * to the exact pre-frozen candidate artifact. Snapshot provenance is not yet attested;
- * callers must not treat a passing result as a trusted benchmark until the server-side
- * benchmark provider is implemented. No LLM, code execution or adoption occurs here.
+ * Evaluates only persisted measurements produced by the host-installed benchmark provider.
+ * HTTP callers cannot submit metric snapshots. The evidence is bound to the exact frozen
+ * candidate artifact and its dataset hash. No LLM, code execution or adoption occurs here.
  */
 export function evaluateImprovementExperiment(
   db: DatabaseSync,
-  input: { experimentId: string; baseline: EvaluationSnapshot; candidate: EvaluationSnapshot },
+  input: { experimentId: string },
   now = new Date(),
 ): ImprovementEvaluation | string {
-  if (!validSnapshot(input.baseline) || !validSnapshot(input.candidate)) {
-    return 'Les mesures doivent être des objets contenant des valeurs finies et des tailles d’échantillon entières.';
-  }
   const experiment = db.prepare(`SELECT e.id,e.cycle_id,e.status,e.input_json,c.status AS cycle_status,
       candidate.id AS candidate_id,candidate.artifact_json
     FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id
@@ -65,6 +61,13 @@ export function evaluateImprovementExperiment(
     .get(input.experimentId) as { count: number };
   if (candidateCount.count !== 1) return 'L’expérience doit avoir exactement un candidat proposé.';
   const candidateSha256 = createHash('sha256').update(experiment.artifact_json, 'utf8').digest('hex');
+  const benchmark = db.prepare('SELECT candidate_sha256,baseline_json,candidate_json FROM improvement_benchmark_runs WHERE experiment_id=?')
+    .get(input.experimentId) as any;
+  if (!benchmark || benchmark.candidate_sha256 !== candidateSha256) {
+    return 'Un benchmark serveur correspondant exactement au candidat est obligatoire avant évaluation.';
+  }
+  const baseline = parseJson(benchmark.baseline_json), candidate = parseJson(benchmark.candidate_json);
+  if (!validSnapshot(baseline) || !validSnapshot(candidate)) return 'Les mesures du benchmark enregistré sont invalides.';
   const payload = parseJson(experiment.input_json);
   const criteria = payload?.plan?.successCriteria;
   if (!Array.isArray(criteria) || criteria.length < 1 || criteria.length > 5) {
@@ -78,7 +81,7 @@ export function evaluateImprovementExperiment(
         !Number.isInteger(criterion.minSampleSize) || criterion.minSampleSize < 1) {
       return 'Un critère enregistré est invalide ; évaluation interrompue.';
     }
-    const before = input.baseline[criterion.metric], after = input.candidate[criterion.metric];
+    const before = baseline[criterion.metric], after = candidate[criterion.metric];
     if (!before || !after || (before.unit ?? '') !== (after.unit ?? '')) {
       checks.push({
         metric: criterion.metric, passed: false, baseline: before?.value ?? NaN,
@@ -115,8 +118,8 @@ export function evaluateImprovementExperiment(
     db.prepare(`INSERT INTO improvement_evaluations
       (id,experiment_id,baseline_json,candidate_json,passed,reason,created_at,candidate_sha256)
       VALUES (?,?,?,?,?,?,?,?)`).run(
-        evaluationId, input.experimentId, JSON.stringify(input.baseline),
-        JSON.stringify(input.candidate), passed ? 1 : 0, reason, at, candidateSha256,
+        evaluationId, input.experimentId, JSON.stringify(baseline),
+        JSON.stringify(candidate), passed ? 1 : 0, reason, at, candidateSha256,
       );
     db.prepare('UPDATE improvement_experiments SET status=?,updated_at=? WHERE id=? AND status=\'completed\'')
       .run(passed ? 'completed' : 'rejected', at, input.experimentId);
