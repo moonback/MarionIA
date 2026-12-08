@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { getSettings, recordUsage } from '../db.ts';
 import { monthlyCapReached } from '../budget.ts';
 import type { LlmClient } from '../types.ts';
-import { appendImprovementAudit, getImprovementCycle, recordImprovementSpend } from './repository.ts';
+import { appendImprovementAudit, getImprovementCycle, recordImprovementOverrun, recordImprovementSpend } from './repository.ts';
 import { getImprovementSchedulerStatus } from './scheduler.ts';
 import type { EvaluationSnapshot } from './evaluator.ts';
 import type { ImprovementBenchmarkProvider } from './benchmark.ts';
@@ -86,7 +86,8 @@ export function createPromptBenchmarkProvider(db: DatabaseSync, client: LlmClien
         }
         recordUsage(db, { conversationId: null, model, ...response.usage });
         if (!recordImprovementSpend(db, input.cycleId, response.usage.cost)) {
-          appendImprovementAudit(db, input.cycleId, 'benchmark.cost_overrun', { costUsd: response.usage.cost, model }, new Date());
+          const overrunRecorded = recordImprovementOverrun(db, input.cycleId, response.usage.cost);
+          if (!overrunRecorded) appendImprovementAudit(db, input.cycleId, 'benchmark.cost_overrun', { costUsd: response.usage.cost, model }, new Date());
           throw new Error('Cycle budget exhausted after model response; incurred cost was audited.');
         }
         if (typeof response.content !== 'string' || response.content.length > 2_000) throw new Error('Invalid or oversized model response.');
