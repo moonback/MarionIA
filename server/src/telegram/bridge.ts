@@ -178,7 +178,7 @@ export function createBridge(d: BridgeDeps): Bridge {
         '<b>État de MarionIA</b>',
         `• Telegram : opérationnel`,
         `• Exécution : ${runs.has(chatId) ? 'en cours' : 'au repos'}`,
-        `• Modèle : ${escapeHtml(conv?.model ?? getSettings(db).telegramModel || getSettings(db).defaultModel)}`,
+        `• Modèle : ${escapeHtml(conv?.model ?? (getSettings(db).telegramModel || getSettings(db).defaultModel))}`,
         `• Conversation : ${escapeHtml(conv?.title ?? 'aucune')}`,
       ].join('\\n');
       await api.editMessageText(chatId, messageId, body, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:status' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
@@ -472,7 +472,7 @@ export function createBridge(d: BridgeDeps): Bridge {
       if (name !== 'start' || !cmd?.[2]) return;
       const r = pairing.redeem({ id: chatId, name: chatName(msg) }, cmd[2]);
       const reply = {
-        ok: `Appairage réussi ✅\n\n${HELP}`,
+        ok: `Appairage réussi ✅`,
         invalid: 'Code incorrect.',
         expired: 'Code expiré : génères-en un nouveau dans Réglages → Telegram.',
         locked: 'Trop d’essais : génères-en un nouveau dans Réglages → Telegram.',
