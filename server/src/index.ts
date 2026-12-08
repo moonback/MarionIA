@@ -42,7 +42,7 @@ export async function startServer(options: { browserHost?: BrowserHost; updater?
   });
   const browser = options.browserHost ? new BrowserManager(options.browserHost) : undefined;
   const app = buildApp({
-    db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram, browser,
+    db, client, bus, dataDir: cfg.dataDir, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram, browser,
     webDist: existsSync(webDist) ? webDist : undefined,
     update: createUpdateService({ currentVersion: readAppVersion(), updater: options.updater }),
   }, logger);
