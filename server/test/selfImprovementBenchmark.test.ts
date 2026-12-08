@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
-import { updateImprovementSchedulerSettings } from '../src/selfImprovement/scheduler.ts';
+import { activateImprovementKillSwitch, updateImprovementSchedulerSettings } from '../src/selfImprovement/scheduler.ts';
 import { runImprovementBenchmark } from '../src/selfImprovement/benchmark.ts';
 
 const dbs: ReturnType<typeof openDb>[] = [];
@@ -66,4 +66,20 @@ test('rejects invalid provider output and refuses while scheduler is paused', as
   expect(await runImprovementBenchmark(db, 'exp-benchmark', provider)).toContain('Résultat du benchmark invalide');
   updateImprovementSchedulerSettings(db, { paused: true });
   expect(await runImprovementBenchmark(db, 'exp-benchmark', provider)).toContain('Ordonnanceur en pause');
+});
+
+test('does not persist results if kill switch activates while provider is running', async () => {
+  const db = makeDb(); seed(db);
+  const provider = {
+    id: 'slow-provider',
+    run: async () => {
+      activateImprovementKillSwitch(db);
+      return {
+        suiteId: 'fixed-suite-v1', datasetSha256: 'c'.repeat(64),
+        baseline: metrics.baseline, candidate: metrics.candidate,
+      };
+    },
+  };
+  expect(await runImprovementBenchmark(db, 'exp-benchmark', provider)).toContain('Kill switch');
+  expect(db.prepare('SELECT COUNT(*) AS count FROM improvement_benchmark_runs').get()).toMatchObject({ count: 0 });
 });
