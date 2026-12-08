@@ -47,25 +47,38 @@ export function transitionImprovementCycle(db: DatabaseSync, id: string, next: I
   const at = now.toISOString();
   const startedAt = next === 'running' ? (current.startedAt ?? at) : current.startedAt;
   const finishedAt = ['completed','failed','cancelled'].includes(next) ? at : null;
+  db.exec('BEGIN');
   try {
     db.prepare('UPDATE improvement_cycles SET status=?,updated_at=?,started_at=?,finished_at=?,error=? WHERE id=?')
       .run(next, at, startedAt, finishedAt, error, id);
+    appendImprovementAudit(db, id, 'cycle.transition', { from: current.status, to: next, error }, now);
+    db.exec('COMMIT');
   } catch (cause) {
+    db.exec('ROLLBACK');
     if (String(cause).includes('improvement_one_active_cycle')) return 'Un autre cycle est déjà actif.';
     throw cause;
   }
-  appendImprovementAudit(db, id, 'cycle.transition', { from: current.status, to: next, error }, now);
   return getImprovementCycle(db, id)!;
 }
 
 /** Charge an experiment against its cycle budget atomically; the caller must stop when it returns false. */
 export function recordImprovementSpend(db: DatabaseSync, id: string, costUsd: number, now = new Date()): boolean {
   if (!Number.isFinite(costUsd) || costUsd < 0) return false;
-  const result = db.prepare('UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN (\'queued\',\'running\') AND spent_usd+?<=budget_usd')
-    .run(costUsd, now.toISOString(), id, costUsd);
-  if (Number(result.changes) !== 1) return false;
-  appendImprovementAudit(db, id, 'cycle.spend', { costUsd }, now);
-  return true;
+  db.exec('BEGIN');
+  try {
+    const result = db.prepare('UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN (\'queued\',\'running\') AND spent_usd+?<=budget_usd')
+      .run(costUsd, now.toISOString(), id, costUsd);
+    if (Number(result.changes) !== 1) {
+      db.exec('ROLLBACK');
+      return false;
+    }
+    appendImprovementAudit(db, id, 'cycle.spend', { costUsd }, now);
+    db.exec('COMMIT');
+    return true;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 export function appendImprovementAudit(db: DatabaseSync, cycleId: string | null, event: string, details: Record<string, unknown> = {}, now = new Date()): void {
