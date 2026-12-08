@@ -9,6 +9,7 @@ import { Knowledge } from '../components/Knowledge.tsx';
 import { Dialog } from '../components/Dialog.tsx';
 import { McpServers } from '../components/McpServers.tsx';
 import { TelegramSettings } from '../components/TelegramSettings.tsx';
+import { MailSettings } from '../components/MailSettings.tsx';
 import { loadSpeechPrefs, saveSpeechPrefs, SPEECH_LANGS, type SpeechPrefs } from '../speech.ts';
 import { runningIds, subscribeRunning } from '../runs.ts';
 import { useTheme, type Theme } from '../hooks/useTheme.ts';
@@ -19,6 +20,7 @@ const SECTIONS = [
   ['settings-voice', 'Voix'],
   ['settings-speech', 'Lecture'],
   ['settings-telegram', 'Telegram'],
+  ['settings-mail', 'Messagerie'],
   ['settings-advanced', 'Modèles et coûts'],
   ['settings-knowledge', 'Base de connaissances'],
   ['settings-integrations', 'Outils et intégrations'],
@@ -272,7 +274,10 @@ export function SettingsPage({ onConversationsCleared }: { onConversationsCleare
             <TelegramSettings version={version} />
           </Section>
 
-          <Section id="settings-advanced" title="Modèles et coûts" intro="Recherche dans la mémoire, créativité des réponses, budget quotidien et budgets mensuels.">
+          <Section id="settings-mail" title="Messagerie" intro="Connecte les boîtes mail de Marion avec IMAP et SMTP.">
+          <MailSettings />
+        </Section>
+        <Section id="settings-advanced" title="Modèles et coûts" intro="Recherche dans la mémoire, créativité des réponses, budget quotidien et budgets mensuels.">
             <Row title="Modèle d'embeddings" help="Recherche par le sens dans la mémoire. Vide = recherche par mots-clés seulement. Les souvenirs sont envoyés à ce modèle pour être indexés.">
               <input value={s.embeddingModel} onChange={(e) => set('embeddingModel', e.target.value.trim())} list="embedding-models"
                 placeholder="vide = mots-clés seulement" aria-invalid={!!errors.embeddingModel} />
