@@ -44,15 +44,17 @@ export async function startServer(options: { browserHost?: BrowserHost; updater?
   const app = buildApp({
     db, client, bus, workspaceDir: cfg.workspaceDir, backupDir, mcp, geminiApiKey: cfg.geminiApiKey, telegram, browser,
     webDist: existsSync(webDist) ? webDist : undefined,
+    accessToken: cfg.accessToken,
+    allowedHosts: cfg.allowedHosts,
     update: createUpdateService({ currentVersion: readAppVersion(), updater: options.updater }),
   }, logger);
   const stopAgentQueue = startAgentQueue({ db, client, bus, workspaceDir: cfg.workspaceDir });
   app.addHook('onClose', async () => { stopAgentQueue(); });
-  await app.listen({ host: '127.0.0.1', port: cfg.port });
+  await app.listen({ host: cfg.host, port: cfg.port });
   startScheduler({ db, client, bus, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   startAutoBackup(db, { dir: backupDir, workspaceDir: cfg.workspaceDir, now: () => new Date() });
   void telegram.restart();
-  console.log(`Marion écoute sur http://127.0.0.1:${cfg.port}`);
+  console.log(`Marion écoute sur http://${cfg.host}:${cfg.port}`);
   return app;
 }
 
