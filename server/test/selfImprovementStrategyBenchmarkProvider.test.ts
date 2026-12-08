@@ -56,6 +56,7 @@ test('replays a bounded strategy against the fixed orchestration scenarios', asy
   expect(result.datasetSha256).toMatch(/^[a-f0-9]{64}$/);
   expect(result.baselineSha256).toMatch(/^[a-f0-9]{64}$/);
   expect(result.baseline['orchestration.task_success_rate']).toMatchObject({ value: 1, sampleSize: 18, unit: 'ratio' });
+  expect(result.baseline['orchestration.resource_capacity_units'].value).toBe(104);
   expect(result.candidate['orchestration.task_success_rate']).toMatchObject({ value: 1, sampleSize: 18, unit: 'ratio' });
   expect(result.candidate['orchestration.resource_capacity_units'].value)
     .toBeLessThan(result.baseline['orchestration.resource_capacity_units'].value);
