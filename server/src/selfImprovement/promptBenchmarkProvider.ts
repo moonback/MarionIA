@@ -81,13 +81,15 @@ export function createPromptBenchmarkProvider(db: DatabaseSync, client: LlmClien
         });
         if (!response.usage || !Number.isFinite(response.usage.cost) || response.usage.cost < 0 ||
             !Number.isFinite(response.usage.promptTokens) || response.usage.promptTokens < 0 ||
-            !Number.isFinite(response.usage.completionTokens) || response.usage.completionTokens < 0 ||
-            typeof response.content !== 'string' || response.content.length > 2_000) throw new Error('Invalid or oversized model response or usage.');
+            !Number.isFinite(response.usage.completionTokens) || response.usage.completionTokens < 0) {
+          throw new Error('Invalid model usage metrics.');
+        }
         recordUsage(db, { conversationId: null, model, ...response.usage });
         if (!recordImprovementSpend(db, input.cycleId, response.usage.cost)) {
           appendImprovementAudit(db, input.cycleId, 'benchmark.cost_overrun', { costUsd: response.usage.cost, model }, new Date());
           throw new Error('Cycle budget exhausted after model response; incurred cost was audited.');
         }
+        if (typeof response.content !== 'string' || response.content.length > 2_000) throw new Error('Invalid or oversized model response.');
         return response.content.trim();
       };
       const baselineOutputs: string[] = [], candidateOutputs: string[] = [];
