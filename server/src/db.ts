@@ -238,6 +238,22 @@ export const MIGRATIONS: string[] = [
     BEGIN SELECT RAISE(ABORT,'evaluated candidate artifacts cannot be deleted'); END;`,
 
 
+  // Server-hosted benchmark evidence; never accept metric snapshots from HTTP input.
+  `CREATE TABLE improvement_benchmark_runs (
+    id TEXT PRIMARY KEY,
+    experiment_id TEXT NOT NULL REFERENCES improvement_experiments(id) ON DELETE CASCADE,
+    candidate_sha256 TEXT NOT NULL,
+    suite_id TEXT NOT NULL,
+    dataset_sha256 TEXT NOT NULL,
+    provider_id TEXT NOT NULL,
+    baseline_json TEXT NOT NULL,
+    candidate_json TEXT NOT NULL,
+    completed_at TEXT NOT NULL,
+    UNIQUE(experiment_id)
+  );
+  CREATE INDEX improvement_benchmark_runs_candidate ON improvement_benchmark_runs(candidate_sha256);`,
+
+
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
