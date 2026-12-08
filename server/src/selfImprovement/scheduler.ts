@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { appendImprovementAudit, getImprovementCycle, transitionImprovementCycle } from './repository.ts';
+import { appendImprovementAudit, getImprovementCycle, recordImprovementSpend } from './repository.ts';
 import type { ImprovementCycle } from './types.ts';
 
 export type ImprovementSchedulerSettings = {
@@ -44,9 +44,9 @@ export function getImprovementSchedulerStatus(db: DatabaseSync, now = new Date()
   const settings = readSettings(db);
   const day = new Date(now); day.setHours(0, 0, 0, 0);
   const month = new Date(now.getFullYear(), now.getMonth(), 1);
-  const daily = db.prepare('SELECT COALESCE(SUM(spent_usd),0) AS spent FROM improvement_cycles WHERE created_at>=?')
+  const daily = db.prepare("SELECT COALESCE(SUM(json_extract(details_json,'$.costUsd')),0) AS spent FROM improvement_audit WHERE event='cycle.spend' AND created_at>=?")
     .get(day.toISOString()) as { spent: number };
-  const monthly = db.prepare('SELECT COALESCE(SUM(spent_usd),0) AS spent FROM improvement_cycles WHERE created_at>=?')
+  const monthly = db.prepare("SELECT COALESCE(SUM(json_extract(details_json,'$.costUsd')),0) AS spent FROM improvement_audit WHERE event='cycle.spend' AND created_at>=?")
     .get(month.toISOString()) as { spent: number };
   const active = db.prepare("SELECT COUNT(*) AS count FROM improvement_cycles WHERE status IN ('queued','running')")
     .get() as { count: number };
@@ -111,14 +111,39 @@ export function resetImprovementKillSwitch(db: DatabaseSync, now = new Date()): 
  * executor: the host must explicitly invoke it and then run the separately guarded pipeline.
  */
 export function claimNextImprovementCycle(db: DatabaseSync, now = new Date()): ImprovementCycle | string | null {
-  const status = getImprovementSchedulerStatus(db, now);
-  if (status.paused || status.killSwitch) return 'Ordonnanceur en pause ou kill switch actif.';
-  if (status.dailyRemainingUsd <= 0 || status.monthlyRemainingUsd <= 0) return 'Budget global journalier ou mensuel épuisé.';
-  const row = db.prepare("SELECT id FROM improvement_cycles WHERE status='queued' ORDER BY created_at,id LIMIT 1").get() as { id: string } | undefined;
-  if (!row) return null;
-  const cycle = getImprovementCycle(db, row.id);
-  if (!cycle || cycle.budgetUsd - cycle.spentUsd <= 0) return 'Le budget du cycle est épuisé.';
-  // Transition validates status and relies on the partial unique index for single-cycle concurrency.
-  const result = transitionImprovementCycle(db, row.id, 'running', now);
-  return typeof result === 'string' ? result : result;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const status = getImprovementSchedulerStatus(db, now);
+    if (status.paused || status.killSwitch) {
+      db.exec('ROLLBACK');
+      return 'Ordonnanceur en pause ou kill switch actif.';
+    }
+    if (status.dailyRemainingUsd <= 0 || status.monthlyRemainingUsd <= 0) {
+      db.exec('ROLLBACK');
+      return 'Budget global journalier ou mensuel épuisé.';
+    }
+    const row = db.prepare("SELECT id FROM improvement_cycles WHERE status='queued' ORDER BY created_at,id LIMIT 1").get() as { id: string } | undefined;
+    if (!row) {
+      db.exec('ROLLBACK');
+      return null;
+    }
+    const cycle = getImprovementCycle(db, row.id);
+    if (!cycle || cycle.budgetUsd - cycle.spentUsd <= 0) {
+      db.exec('ROLLBACK');
+      return 'Le budget du cycle est épuisé.';
+    }
+    const at = now.toISOString();
+    const update = db.prepare("UPDATE improvement_cycles SET status='running',updated_at=?,started_at=COALESCE(started_at,?),finished_at=NULL,error=NULL WHERE id=? AND status='queued'")
+      .run(at, at, row.id);
+    if (Number(update.changes) !== 1) {
+      db.exec('ROLLBACK');
+      return 'Le cycle a déjà été pris en charge par un autre ordonnanceur.';
+    }
+    appendImprovementAudit(db, row.id, 'cycle.transition', { from: 'queued', to: 'running', scheduler: true }, now);
+    db.exec('COMMIT');
+    return getImprovementCycle(db, row.id);
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
