@@ -221,6 +221,7 @@ export const resumeAutonomousObjective=(id:string)=>fetch('/api/autonomous-objec
 export const cancelAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/cancel',send('POST')).then(r=>json<AutonomousObjective>(r));
 
 export type SelfImprovementOverview = {
+  teams: { id:string; name:string; memberCount:number }[];
   scheduler: { paused:boolean; killSwitch:boolean; dailyBudgetUsd:number; monthlyBudgetUsd:number; dailySpentUsd:number; monthlySpentUsd:number; dailyRemainingUsd:number; monthlyRemainingUsd:number; activeCycles:number; canRun:boolean };
   cycles: { id:string; status:string; hypothesis:string; budgetUsd:number; spentUsd:number; createdAt:string; updatedAt:string; startedAt:string|null; finishedAt:string|null; error:string|null }[];
   objectives: { id:string; cycle_id:string; title:string; description:string; success_criteria_json:string; status:string; created_at:string; updated_at:string }[];
@@ -239,3 +240,5 @@ export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/s
 export const rollbackSelfImprovementDeployment = (id:string) => fetch('/api/self-improvement/deployments/'+encodeURIComponent(id)+'/rollback',send('POST')).then(r=>json<unknown>(r));
 
 export const adoptSelfImprovementCandidate = (id:string) => fetch('/api/self-improvement/candidates/'+encodeURIComponent(id)+'/adopt',send('POST')).then(r=>json<unknown>(r));
+
+export const planSelfImprovementObjective = (objectiveId:string,cycleId:string,teamId:string) => fetch('/api/self-improvement/objectives/'+encodeURIComponent(objectiveId)+'/plan',send('POST',{cycleId,teamId})).then(r=>json<{experimentId:string;plan:{title:string;hypothesis:string;kind:string;steps:{title:string;description:string;validation:string}[];risks:string[];requiresSandbox:boolean};teamId:string}>(r));
