@@ -205,6 +205,18 @@ export const MIGRATIONS: string[] = [
   CREATE TRIGGER improvement_audit_no_delete BEFORE DELETE ON improvement_audit BEGIN
     SELECT RAISE(ABORT,'improvement audit is immutable');
   END;`,
+  // Enforce one pending experiment per objective. Preserve historical duplicates as rejected rows.
+  `WITH ranked AS (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY objective_id ORDER BY created_at,id) AS position
+    FROM improvement_experiments
+    WHERE objective_id IS NOT NULL AND status IN ('queued','running')
+  )
+  UPDATE improvement_experiments SET status='rejected',updated_at=CURRENT_TIMESTAMP
+    WHERE id IN (SELECT id FROM ranked WHERE position>1);
+  CREATE UNIQUE INDEX improvement_one_pending_experiment_per_objective
+    ON improvement_experiments(objective_id)
+    WHERE objective_id IS NOT NULL AND status IN ('queued','running');`,
+
 
 ];
 
