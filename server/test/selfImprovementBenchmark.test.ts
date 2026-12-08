@@ -41,7 +41,7 @@ test('persists same-suite evidence bound to the exact candidate hash', async () 
   const provider = {
     id: 'audited-fixture-provider',
     run: async () => ({
-      suiteId: 'fixed-suite-v1', datasetSha256: 'b'.repeat(64),
+      suiteId: 'fixed-suite-v1', datasetSha256: 'b'.repeat(64), modelId: 'test-model', baselineSha256: 'c'.repeat(64),
       baseline: metrics.baseline, candidate: metrics.candidate,
     }),
   };
@@ -93,7 +93,7 @@ test('prevents duplicate concurrent benchmark executions for one experiment', as
   await Promise.resolve();
   expect(await runImprovementBenchmark(db, 'exp-benchmark', provider)).toContain('déjà en cours');
   release({
-    suiteId: 'fixed-suite-v1', datasetSha256: 'd'.repeat(64),
+    suiteId: 'fixed-suite-v1', datasetSha256: 'd'.repeat(64), modelId: 'test-model', baselineSha256: 'e'.repeat(64),
     baseline: metrics.baseline, candidate: metrics.candidate,
   });
   const result = await first;
