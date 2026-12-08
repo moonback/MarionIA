@@ -5,7 +5,7 @@ import { IMPROVEMENT_CYCLE_TRANSITIONS, type CreateImprovementCycleInput, type I
 const parse = <T>(value: string, fallback: T): T => { try { return JSON.parse(value) as T; } catch { return fallback; } };
 const mapCycle = (row: any): ImprovementCycle => ({
   id: row.id, status: row.status, hypothesis: row.hypothesis, baseline: parse(row.baseline_json, {}),
-  budgetUsd: row.budget_usd, spentUsd: row.spent_usd, createdAt: row.created_at, updatedAt: row.updated_at,
+  budgetUsd: row.budget_usd, spentUsd: row.spent_usd + (row.overrun_usd ?? 0), createdAt: row.created_at, updatedAt: row.updated_at,
   startedAt: row.started_at, finishedAt: row.finished_at, error: row.error,
 });
 
@@ -66,7 +66,7 @@ export function recordImprovementSpend(db: DatabaseSync, id: string, costUsd: nu
   if (!Number.isFinite(costUsd) || costUsd < 0) return false;
   db.exec('BEGIN');
   try {
-    const result = db.prepare('UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN (\'queued\',\'running\',\'paused\') AND spent_usd+?<=budget_usd')
+    const result = db.prepare('UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN (\'queued\',\'running\',\'paused\') AND spent_usd+overrun_usd+?<=budget_usd')
       .run(costUsd, now.toISOString(), id, costUsd);
     if (Number(result.changes) !== 1) {
       db.exec('ROLLBACK');
@@ -85,7 +85,7 @@ export function recordImprovementOverrun(db: DatabaseSync, id: string, costUsd: 
   if (!Number.isFinite(costUsd) || costUsd < 0) return false;
   db.exec('BEGIN');
   try {
-    const result = db.prepare("UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN ('queued','running','paused')")
+    const result = db.prepare("UPDATE improvement_cycles SET overrun_usd=overrun_usd+?,updated_at=? WHERE id=? AND status IN ('queued','running','paused')")
       .run(costUsd, now.toISOString(), id);
     if (Number(result.changes) !== 1) { db.exec('ROLLBACK'); return false; }
     appendImprovementAudit(db, id, 'cycle.spend', { costUsd, overBudget: true }, now);
