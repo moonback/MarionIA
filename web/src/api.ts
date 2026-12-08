@@ -234,7 +234,7 @@ export const createSelfImprovementCycle = (hypothesis:string,budgetUsd:number) =
 export const updateSelfImprovementScheduler = (patch:{paused?:boolean;dailyBudgetUsd?:number;monthlyBudgetUsd?:number}) => fetch('/api/self-improvement/scheduler',send('PATCH',patch)).then(r=>json<unknown>(r));
 export const selfImprovementKillSwitch = () => fetch('/api/self-improvement/kill-switch',send('POST')).then(r=>json<unknown>(r));
 export const resetSelfImprovementKillSwitch = () => fetch('/api/self-improvement/kill-switch/reset',send('POST')).then(r=>json<unknown>(r));
-export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/scheduler/tick',send('POST')).then(r=>json<{claimed:unknown}>(r));
+export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/scheduler/tick',send('POST')).then(r=>json<{status:'idle'|'blocked'|'processed';reason?:string;cycleId?:string;findings?:number;next?:string}>(r));
 export const rollbackSelfImprovementDeployment = (id:string) => fetch('/api/self-improvement/deployments/'+encodeURIComponent(id)+'/rollback',send('POST')).then(r=>json<unknown>(r));
 
 export const adoptSelfImprovementCandidate = (id:string) => fetch('/api/self-improvement/candidates/'+encodeURIComponent(id)+'/adopt',send('POST')).then(r=>json<unknown>(r));
