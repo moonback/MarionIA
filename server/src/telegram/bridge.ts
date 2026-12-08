@@ -483,7 +483,8 @@ export function createBridge(d: BridgeDeps): Bridge {
       return;
     }
 
-    if (name === 'start' || name === 'menu') { await showMenu(chatId); return; }\n    if (name === 'aide' || name === 'help') { await api.sendMessage(chatId, HELP, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] }); return; }
+    if (name === 'start' || name === 'menu') { await showMenu(chatId); return; }
+    if (name === 'aide' || name === 'help') { await api.sendMessage(chatId, HELP, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] }); return; }
     if (name === 'stop') {
       const run = runs.get(chatId);
       if (run) run.abort();
