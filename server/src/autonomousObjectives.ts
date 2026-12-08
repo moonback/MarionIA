@@ -110,7 +110,7 @@ async function executeOne(deps:Deps, goal:Objective, step:ObjectiveStep, signal:
     {role:'user',content:`Étape : ${step.title}\nCritères de réussite : ${step.successCriteria}\nRésultat à vérifier :\n${output}`}
   ]});
   recordUsage(db,{conversationId,model,...verification.usage});
-  const raw=verification.content.trim().replace(/^\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\x60{3}$/,'');
+  const raw=verification.content.trim().replace(/^\x60{3}(?:json)?\s*/i,'').replace(/\s*\x60{3}$/,'');
   let verdict:any; try{verdict=JSON.parse(raw);}catch{throw new Error('Le vérificateur a retourné un résultat JSON invalide.');}
   if(verdict?.passed!==true) throw new Error(`Vérification non validée : ${typeof verdict?.reason==='string'?verdict.reason.slice(0,1000):'critères de réussite non démontrés'}`);
   db.prepare("UPDATE autonomous_objective_steps SET status='completed',result=?,error=NULL WHERE id=?").run(output,step.id);
