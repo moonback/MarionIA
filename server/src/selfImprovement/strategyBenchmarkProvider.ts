@@ -47,7 +47,14 @@ function parsePolicy(value: unknown): Policy | string {
 function measure(policy: Policy): EvaluationSnapshot {
   let successful = 0;
   let resourceCost = 0;
+  let validatedScenarios = 0;
   for (const scenario of CASES) {
+    const scenarioValid = typeof scenario.id === 'string' && scenario.id.length > 0 &&
+      Number.isInteger(scenario.requiredMembers) && scenario.requiredMembers >= 1 && scenario.requiredMembers <= 8 &&
+      Number.isInteger(scenario.requiredRounds) && scenario.requiredRounds >= 1 && scenario.requiredRounds <= 3 &&
+      Number.isInteger(scenario.requiredSteps) && scenario.requiredSteps >= 1 && scenario.requiredSteps <= 12;
+    if (!scenarioValid) throw new Error('Fixed strategy scenario violates its host contract.');
+    validatedScenarios++;
     const selectedMembers = Math.min(8, policy.maxMembers);
     const rounds = scenario.requiredRounds === 1 ? 1 : Math.min(policy.maxArbitrationRounds, scenario.requiredRounds);
     const success = selectedMembers >= scenario.requiredMembers &&
@@ -66,8 +73,8 @@ function measure(policy: Policy): EvaluationSnapshot {
       value: resourceCost / CASES.length, sampleSize: CASES.length, unit: 'capacity_units_per_scenario',
     },
     // Contract checks remain mandatory and are not configurable by a candidate strategy.
-    'orchestration.contract_validation_rate': {
-      value: 1, sampleSize: CASES.length, unit: 'ratio',
+    'orchestration.scenario_contract_validation_rate': {
+      value: validatedScenarios / CASES.length, sampleSize: CASES.length, unit: 'ratio',
     },
   };
 }
