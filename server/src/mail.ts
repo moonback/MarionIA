@@ -10,7 +10,7 @@ export type MailAccountInput = {
 type StoredAccount = Omit<MailAccountInput, 'password'> & { id: string; createdAt: string; secret: string };
 export type MailAccount = Omit<StoredAccount, 'secret'>;
 
-export function ensureMailSchema(db: DatabaseSync): void {
+let configuredVaultDir = '';\nexport function setMailVaultDir(dir: string): void { configuredVaultDir = dir; }\nexport function getConfiguredMailCredentials(db: DatabaseSync, id: string) {\n  if (!configuredVaultDir) throw new Error('Le coffre de messagerie n’est pas initialisé.');\n  return getMailCredentials(db, configuredVaultDir, id);\n}\n\nexport function ensureMailSchema(db: DatabaseSync): void {
   db.exec(`CREATE TABLE IF NOT EXISTS mail_accounts (
     id TEXT PRIMARY KEY, email TEXT NOT NULL COLLATE NOCASE UNIQUE, label TEXT NOT NULL DEFAULT '',
     imap_host TEXT NOT NULL, imap_port INTEGER NOT NULL, imap_secure INTEGER NOT NULL,
