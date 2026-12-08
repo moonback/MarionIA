@@ -236,3 +236,5 @@ export const selfImprovementKillSwitch = () => fetch('/api/self-improvement/kill
 export const resetSelfImprovementKillSwitch = () => fetch('/api/self-improvement/kill-switch/reset',send('POST')).then(r=>json<unknown>(r));
 export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/scheduler/tick',send('POST')).then(r=>json<{claimed:unknown}>(r));
 export const rollbackSelfImprovementDeployment = (id:string) => fetch('/api/self-improvement/deployments/'+encodeURIComponent(id)+'/rollback',send('POST')).then(r=>json<unknown>(r));
+
+export const adoptSelfImprovementCandidate = (id:string) => fetch('/api/self-improvement/candidates/'+encodeURIComponent(id)+'/adopt',send('POST')).then(r=>json<unknown>(r));
