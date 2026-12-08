@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { activateImprovementKillSwitch, updateImprovementSchedulerSettings } from '../src/selfImprovement/scheduler.ts';
 import { createImprovementPlan } from '../src/selfImprovement/planner.ts';
 import type { LlmClient } from '../src/types.ts';
 
@@ -33,6 +34,7 @@ function seed(db: ReturnType<typeof openDb>) {
       { id:'m1',name:'Analyste',role:'Analyse',instructions:'Analyse les métriques.',model:null,tools:[],inputContractId:null,outputContractId:null },
       { id:'m2',name:'Critique',role:'Contre-analyse',instructions:'Cherche les risques.',model:null,tools:[],inputContractId:null,outputContractId:null },
     ]), new Date().toISOString(), new Date().toISOString());
+  updateImprovementSchedulerSettings(db, { paused: false });
   return cycle;
 }
 
@@ -114,4 +116,20 @@ test('prevents duplicate pending plans for the same objective without extra mode
   expect(second).toContain('déjà en attente');
   expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 1 });
   expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0.01 });
+});
+
+test('scheduler pause and kill switch block objective planning before model invocation', async () => {
+  const db = makeDb(), cycle = seed(db);
+  updateImprovementSchedulerSettings(db, { paused: true });
+  const paused = await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof paused).toBe('string');
+  if (typeof paused !== 'string') throw new Error('La planification ne doit pas passer lorsque l’ordonnanceur est en pause.');
+  expect(paused).toContain('Ordonnanceur en pause');
+  updateImprovementSchedulerSettings(db, { paused: false });
+  activateImprovementKillSwitch(db);
+  const killed = await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(typeof killed).toBe('string');
+  if (typeof killed !== 'string') throw new Error('La planification ne doit pas passer avec le kill switch.');
+  expect(killed).toContain('Kill switch');
+  expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 0 });
 });
