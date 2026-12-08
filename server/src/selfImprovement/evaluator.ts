@@ -1,0 +1,120 @@
+import { randomUUID } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import { appendImprovementAudit } from './repository.ts';
+
+export type EvaluationMetric = { value: number; sampleSize: number; unit?: string };
+export type EvaluationSnapshot = Record<string, EvaluationMetric>;
+export type ImprovementEvaluation = {
+  evaluationId: string;
+  experimentId: string;
+  passed: boolean;
+  checks: Array<{
+    metric: string;
+    passed: boolean;
+    baseline: number;
+    candidate: number;
+    target: number;
+    operator: 'less_than_or_equal' | 'greater_than_or_equal';
+    sampleSize: number;
+    minSampleSize: number;
+    reason: string;
+  }>;
+  reason: string;
+};
+
+const validSnapshot = (snapshot: unknown): snapshot is EvaluationSnapshot => {
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
+  return Object.entries(snapshot as Record<string, unknown>).every(([name, raw]) =>
+    name.length > 0 && name.length <= 120 && !!raw && typeof raw === 'object' && !Array.isArray(raw) &&
+    typeof (raw as any).value === 'number' && Number.isFinite((raw as any).value) &&
+    Number.isInteger((raw as any).sampleSize) && (raw as any).sampleSize >= 0 &&
+    ((raw as any).unit === undefined || (typeof (raw as any).unit === 'string' && (raw as any).unit.length <= 32)));
+};
+
+const parseJson = (raw: string): any => { try { return JSON.parse(raw); } catch { return null; } };
+
+/**
+ * Compares trusted measurements against server-owned plan criteria.
+ * This function does not call an LLM, execute code, or adopt a candidate.
+ */
+export function evaluateImprovementExperiment(
+  db: DatabaseSync,
+  input: { experimentId: string; baseline: EvaluationSnapshot; candidate: EvaluationSnapshot },
+  now = new Date(),
+): ImprovementEvaluation | string {
+  if (!validSnapshot(input.baseline) || !validSnapshot(input.candidate)) {
+    return 'Les mesures doivent être des objets contenant des valeurs finies et des tailles d’échantillon entières.';
+  }
+  const experiment = db.prepare(`SELECT e.id,e.cycle_id,e.status,e.input_json,c.status AS cycle_status
+    FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id WHERE e.id=?`)
+    .get(input.experimentId) as any;
+  if (!experiment || experiment.status !== 'completed' || !['queued','running'].includes(experiment.cycle_status)) {
+    return 'Expérience terminée et cycle actif requis pour l’évaluation.';
+  }
+  if (db.prepare('SELECT 1 FROM improvement_evaluations WHERE experiment_id=?').get(input.experimentId)) {
+    return 'Cette expérience possède déjà une évaluation ; les résultats sont immuables.';
+  }
+  const payload = parseJson(experiment.input_json);
+  const criteria = payload?.plan?.successCriteria;
+  if (!Array.isArray(criteria) || criteria.length < 1 || criteria.length > 5) {
+    return 'Les critères de réussite enregistrés sont absents ou invalides.';
+  }
+  const checks: ImprovementEvaluation['checks'] = [];
+  for (const criterion of criteria) {
+    if (!criterion || typeof criterion.metric !== 'string' ||
+        !['less_than_or_equal','greater_than_or_equal'].includes(criterion.operator) ||
+        typeof criterion.target !== 'number' || !Number.isFinite(criterion.target) ||
+        !Number.isInteger(criterion.minSampleSize) || criterion.minSampleSize < 1) {
+      return 'Un critère enregistré est invalide ; évaluation interrompue.';
+    }
+    const before = input.baseline[criterion.metric], after = input.candidate[criterion.metric];
+    if (!before || !after || (before.unit ?? '') !== (after.unit ?? '')) {
+      checks.push({
+        metric: criterion.metric, passed: false, baseline: before?.value ?? NaN,
+        candidate: after?.value ?? NaN, target: criterion.target, operator: criterion.operator,
+        sampleSize: after?.sampleSize ?? 0, minSampleSize: criterion.minSampleSize,
+        reason: 'Mesure absente ou unité incohérente.',
+      });
+      continue;
+    }
+    const enoughSamples = before.sampleSize >= criterion.minSampleSize && after.sampleSize >= criterion.minSampleSize;
+    const targetMet = criterion.operator === 'less_than_or_equal'
+      ? after.value <= criterion.target : after.value >= criterion.target;
+    const noRegression = criterion.operator === 'less_than_or_equal'
+      ? after.value <= before.value : after.value >= before.value;
+    const passed = enoughSamples && targetMet && noRegression;
+    const reason = !enoughSamples ? 'Échantillon insuffisant.'
+      : !targetMet ? 'Seuil de l’objectif non atteint.'
+      : !noRegression ? 'Régression détectée par rapport à la baseline.'
+      : 'Seuil atteint sans régression.';
+    checks.push({
+      metric: criterion.metric, passed, baseline: before.value, candidate: after.value,
+      target: criterion.target, operator: criterion.operator, sampleSize: after.sampleSize,
+      minSampleSize: criterion.minSampleSize, reason,
+    });
+  }
+  const passed = checks.length === criteria.length && checks.every(check => check.passed);
+  const reason = passed
+    ? 'Tous les critères mesurables sont satisfaits sans régression.'
+    : checks.filter(check => !check.passed).map(check => `${check.metric}: ${check.reason}`).join(' ');
+  const evaluationId = randomUUID(), at = now.toISOString();
+  db.exec('BEGIN');
+  try {
+    db.prepare(`INSERT INTO improvement_evaluations
+      (id,experiment_id,baseline_json,candidate_json,passed,reason,created_at)
+      VALUES (?,?,?,?,?,?,?)`).run(
+        evaluationId, input.experimentId, JSON.stringify(input.baseline),
+        JSON.stringify(input.candidate), passed ? 1 : 0, reason, at,
+      );
+    db.prepare('UPDATE improvement_experiments SET status=?,updated_at=? WHERE id=? AND status=\'completed\'')
+      .run(passed ? 'completed' : 'rejected', at, input.experimentId);
+    appendImprovementAudit(db, experiment.cycle_id, passed ? 'evaluation.passed' : 'evaluation.rejected', {
+      experimentId: input.experimentId, evaluationId, checks: checks.map(({ metric, passed: ok, reason: why }) => ({ metric, passed: ok, reason: why })),
+    }, now);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  return { evaluationId, experimentId: input.experimentId, passed, checks, reason };
+}
