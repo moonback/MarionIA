@@ -3,12 +3,7 @@ import { diagnoseImprovementCycle } from './diagnostic.ts';
 import { appendImprovementAudit, transitionImprovementCycle } from './repository.ts';
 import { claimNextImprovementCycle, getImprovementSchedulerStatus } from './scheduler.ts';
 
-export type SelfImprovementQueueDeps = {
-  db: DatabaseSync;
-  now?: () => Date;
-  intervalMs?: number;
-};
-
+export type SelfImprovementQueueDeps = { db: DatabaseSync; now?: () => Date; intervalMs?: number };
 export type SelfImprovementTickResult =
   | { status: 'idle' }
   | { status: 'blocked'; reason: string }
@@ -16,17 +11,12 @@ export type SelfImprovementTickResult =
 
 export function recoverInterruptedImprovementCycles(db: DatabaseSync, now = new Date()): number {
   const rows = db.prepare("SELECT id FROM improvement_cycles WHERE status='running' ORDER BY created_at,id").all() as { id: string }[];
-  if (!rows.length) return 0;
   for (const row of rows) {
     const result = transitionImprovementCycle(db, row.id, 'paused', now, 'Redémarrage du serveur : cycle suspendu et à reprendre explicitement.');
     if (typeof result === 'string') throw new Error(result);
     appendImprovementAudit(db, row.id, 'cycle.recovered_after_restart', { automaticResume: false }, now);
   }
   return rows.length;
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
-  }
 }
 
 /**
@@ -43,9 +33,8 @@ export function tickSelfImprovementQueue(db: DatabaseSync, now = new Date()): Se
   if (typeof cycle === 'string') return { status: 'blocked', reason: cycle };
 
   try {
-    const until = now;
-    const since = new Date(until.getTime() - 24 * 60 * 60 * 1000);
-    const diagnostic = diagnoseImprovementCycle(db, cycle.id, since, until);
+    const since = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const diagnostic = diagnoseImprovementCycle(db, cycle.id, since, now);
     if (typeof diagnostic === 'string') throw new Error(diagnostic);
     const next = diagnostic.findings.length > 0 ? 'paused' : 'completed';
     const reason = next === 'paused'
@@ -77,14 +66,11 @@ export function startSelfImprovementQueue(deps: SelfImprovementQueueDeps): () =>
     busy = true;
     try {
       const result = tickSelfImprovementQueue(deps.db, now());
-      if (result.status === 'processed' || result.status === 'blocked') {
-        // Keep operational logs free of conversation content and prompts.
-        if (result.status === 'blocked' && result.reason !== 'Ordonnanceur en pause.') {
-          process.stderr.write('[self-improvement] ' + result.reason + '\\n');
-        }
+      if (result.status === 'blocked' && result.reason !== 'Ordonnanceur en pause.') {
+        process.stderr.write('[self-improvement] ' + result.reason + '\n');
       }
     } catch (error) {
-      process.stderr.write('[self-improvement] queue tick failed: ' + (error instanceof Error ? error.message : String(error)) + '\\n');
+      process.stderr.write('[self-improvement] queue tick failed: ' + (error instanceof Error ? error.message : String(error)) + '\n');
     } finally { busy = false; }
   };
   const timer = setInterval(tick, intervalMs);
