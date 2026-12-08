@@ -94,6 +94,7 @@ test('audits real model cost even when a single call exceeds the cycle remainder
     candidateArtifact: { kind: 'prompt', payload: { content: 'candidate' } },
   })).rejects.toThrow('incurred cost was audited');
   const status = (await import('../src/selfImprovement/scheduler.ts')).getImprovementSchedulerStatus(db);
+  expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(1.25);
   expect(status.dailySpentUsd).toBeCloseTo(1.25);
   expect(status.monthlySpentUsd).toBeCloseTo(1.25);
 });
