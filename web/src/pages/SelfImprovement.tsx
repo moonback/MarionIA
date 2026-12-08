@@ -1,0 +1,119 @@
+import { useCallback, useEffect, useState } from 'react';
+import * as api from '../api.ts';
+
+const statusLabel: Record<string,string> = {
+  queued:'En attente', running:'En cours', paused:'En pause', completed:'Terminé',
+  failed:'Échec', cancelled:'Annulé', proposed:'Proposé', adopted:'Mis en staging',
+  rolled_back:'Annulé', rejected:'Rejeté', active:'Actif',
+};
+const dateLabel = (value:string|null|undefined) => value ? new Date(value).toLocaleString('fr-FR') : '—';
+const money = (value:number) => value.toLocaleString('fr-FR',{style:'currency',currency:'USD'});
+
+export function SelfImprovementPage() {
+  const [data,setData] = useState<api.SelfImprovementOverview|null>(null);
+  const [error,setError] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [hypothesis,setHypothesis] = useState('');
+  const [budget,setBudget] = useState('2');
+  const [daily,setDaily] = useState('5');
+  const [monthly,setMonthly] = useState('25');
+
+  const refresh = useCallback(async () => {
+    try { const next = await api.getSelfImprovementOverview(); setData(next); setDaily(String(next.scheduler.dailyBudgetUsd)); setMonthly(String(next.scheduler.monthlyBudgetUsd)); setError(''); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Chargement impossible.'); }
+  }, []);
+  useEffect(() => { void refresh(); const timer=window.setInterval(()=>void refresh(),10000); return ()=>window.clearInterval(timer); },[refresh]);
+
+  const action = async (fn:()=>Promise<unknown>) => {
+    setBusy(true); setError('');
+    try { await fn(); await refresh(); }
+    catch(e) { setError(e instanceof Error ? e.message : 'Opération impossible.'); }
+    finally { setBusy(false); }
+  };
+  if (!data) return <div className="self-improvement-page"><p className="empty">{error || 'Chargement du tableau de bord…'}</p></div>;
+  const s=data.scheduler;
+  const create = () => {
+    const amount=Number(budget);
+    if (!hypothesis.trim() || !Number.isFinite(amount) || amount<=0 || amount>100) { setError('Indiquez une hypothèse et un budget compris entre 0 et 100 $.'); return; }
+    void action(async()=>{ await api.createSelfImprovementCycle(hypothesis.trim(),amount); setHypothesis(''); });
+  };
+  const saveBudgets = () => {
+    const d=Number(daily),m=Number(monthly);
+    if(!Number.isFinite(d)||!Number.isFinite(m)||d<0.1||m<0.1||d>1000||m>1000){setError('Les budgets doivent être compris entre 0,1 et 1 000 $.');return;}
+    void action(()=>api.updateSelfImprovementScheduler({dailyBudgetUsd:d,monthlyBudgetUsd:m}));
+  };
+
+  return <div className="self-improvement-page">
+    <header className="page-intro">
+      <h1>Auto-amélioration</h1>
+      <p>Supervision des cycles, expériences, évaluations et versions candidates. Les protections restent indépendantes du moteur.</p>
+    </header>
+    {error && <div className="banner" role="alert">{error}</div>}
+    <section className="si-alert" aria-live="polite">
+      <div><strong>{s.killSwitch ? 'Kill switch activé' : s.paused ? 'Ordonnanceur en pause' : 'Ordonnanceur activé'}</strong>
+        <p>{s.killSwitch ? 'Toute réservation de cycle est bloquée.' : 'Le tick réserve un cycle ; il ne lance pas encore le pipeline expérimental.'}</p>
+      </div>
+      <div className="si-actions">
+        {s.killSwitch
+          ? <button className="secondary" disabled={busy} onClick={()=>void action(()=>api.resetSelfImprovementKillSwitch())}>Réinitialiser le kill switch</button>
+          : <button className="danger" disabled={busy} onClick={()=>void action(()=>api.selfImprovementKillSwitch())}>Activer le kill switch</button>}
+        <button className="secondary" disabled={busy||s.killSwitch} onClick={()=>void action(()=>api.updateSelfImprovementScheduler({paused:!s.paused}))}>{s.paused?'Reprendre l’ordonnanceur':'Mettre en pause'}</button>
+        <button className="primary" disabled={busy||!s.canRun} onClick={()=>void action(()=>api.tickSelfImprovementScheduler())}>Réserver le prochain cycle</button>
+      </div>
+    </section>
+
+    <section className="si-stats" aria-label="Budgets et état">
+      <article className="panel"><span>Cycles actifs</span><strong>{s.activeCycles}</strong><small>{data.cycles.length} cycles enregistrés</small></article>
+      <article className="panel"><span>Budget journalier</span><strong>{money(s.dailySpentUsd)} / {money(s.dailyBudgetUsd)}</strong><small>Disponible : {money(s.dailyRemainingUsd)}</small></article>
+      <article className="panel"><span>Budget mensuel</span><strong>{money(s.monthlySpentUsd)} / {money(s.monthlyBudgetUsd)}</strong><small>Disponible : {money(s.monthlyRemainingUsd)}</small></article>
+      <article className="panel"><span>Expériences</span><strong>{data.experiments.length}</strong><small>{data.candidates.length} candidats</small></article>
+    </section>
+
+    <section className="panel si-budget">
+      <div><h2>Plafonds globaux</h2><p>Les limites s’appliquent aux dépenses enregistrées dans le journal d’audit.</p></div>
+      <label>Journalier (USD)<input type="number" min="0.1" max="1000" step="0.1" value={daily} onChange={e=>setDaily(e.target.value)}/></label>
+      <label>Mensuel (USD)<input type="number" min="0.1" max="1000" step="0.1" value={monthly} onChange={e=>setMonthly(e.target.value)}/></label>
+      <button className="secondary" disabled={busy} onClick={saveBudgets}>Enregistrer les plafonds</button>
+    </section>
+
+    <section className="panel si-create">
+      <h2>Nouveau cycle</h2>
+      <label>Hypothèse d’amélioration<textarea rows={2} maxLength={4000} value={hypothesis} onChange={e=>setHypothesis(e.target.value)} placeholder="Ex. Réduire le taux d’échec des plans d’agents."/></label>
+      <label>Budget du cycle (USD)<input type="number" min="0.1" max="100" step="0.1" value={budget} onChange={e=>setBudget(e.target.value)}/></label>
+      <button className="primary" disabled={busy||!hypothesis.trim()} onClick={create}>Créer le cycle</button>
+    </section>
+
+    <section className="panel">
+      <h2>Cycles récents</h2>
+      {data.cycles.length===0 ? <p className="empty">Aucun cycle enregistré.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Hypothèse</th><th>État</th><th>Budget</th><th>Créé</th></tr></thead><tbody>
+        {data.cycles.map(c=><tr key={c.id}><td><strong>{c.hypothesis}</strong>{c.error&&<small className="si-error">{c.error}</small>}</td><td><span className={'status-pill status-'+c.status}>{statusLabel[c.status]??c.status}</span></td><td>{money(c.spentUsd)} / {money(c.budgetUsd)}</td><td>{dateLabel(c.createdAt)}</td></tr>)}
+      </tbody></table></div>}
+    </section>
+
+    <section className="panel">
+      <h2>Expériences et candidats</h2>
+      {data.experiments.length===0 ? <p className="empty">Aucune expérience pour le moment.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Type</th><th>État</th><th>Coût</th><th>Créée</th></tr></thead><tbody>
+        {data.experiments.map(e=><tr key={e.id}><td>{e.kind}</td><td><span className={'status-pill status-'+e.status}>{statusLabel[e.status]??e.status}</span></td><td>{money(e.cost_usd)}</td><td>{dateLabel(e.created_at)}</td></tr>)}
+      </tbody></table></div>}
+      {data.candidates.length>0&&<div className="si-candidates">{data.candidates.map(c=><div key={c.id}><span><strong>{c.kind}</strong> · {c.version}<small>{statusLabel[c.status]??c.status}</small></span>{c.status==='proposed'&&<button className="secondary" disabled={busy||c.kind==='code'} title={c.kind==='code'?'Adoption du code désactivée sans sandbox auditée.':'Placer en staging isolé'} onClick={()=>void action(()=>api.adoptSelfImprovementCandidate(c.id))}>Mettre en staging</button>}</div>)}</div>}
+    </section>
+
+    <section className="panel">
+      <h2>Déploiements en staging</h2>
+      {data.deployments.length===0 ? <p className="empty">Aucun déploiement.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Version</th><th>Type</th><th>État</th><th>Date</th><th></th></tr></thead><tbody>
+        {data.deployments.map(d=><tr key={d.id}><td>{d.version}</td><td>{d.kind}</td><td>{statusLabel[d.status]??d.status}</td><td>{dateLabel(d.deployed_at)}</td><td>{d.status==='active'&&<button className="secondary" disabled={busy} onClick={()=>void action(()=>api.rollbackSelfImprovementDeployment(d.id))}>Rollback</button>}</td></tr>)}
+      </tbody></table></div>}
+      <p className="si-note">Le staging reste isolé dans SQLite : aucun prompt, paramètre applicatif ou comportement de production n’est modifié.</p>
+    </section>
+
+    <section className="panel">
+      <h2>Métriques agrégées</h2>
+      {data.metrics.length===0 ? <p className="empty">Aucune métrique enregistrée.</p> : <div className="si-metrics">{data.metrics.map(m=><div key={m.name+'-'+m.unit}><strong>{m.name}</strong><span>{m.value.toFixed(3)} {m.unit}</span><small>{m.samples} mesures · {dateLabel(m.recordedAt)}</small></div>)}</div>}
+    </section>
+
+    <section className="panel">
+      <h2>Journal d’audit récent</h2>
+      <div className="si-audit">{data.audit.slice(0,30).map(a=><div key={a.id}><strong>{a.event}</strong><span>{dateLabel(a.createdAt)}</span><small>{a.cycleId??'Système'}</small></div>)}</div>
+    </section>
+  </div>;
+}
