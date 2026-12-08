@@ -79,7 +79,7 @@ test('persists strategy replay evidence and evaluates it through the immutable b
   const plan = { successCriteria: STRATEGY_BENCHMARK_CRITERIA };
   db.prepare(`INSERT INTO improvement_experiments
     (id,cycle_id,kind,status,input_json,cost_usd,created_at,updated_at)
-    VALUES ('strategy-e2e',?,'strategy','completed',?,0,?,?)`)
+    VALUES ('strategy-e2e',?,'strategy','queued',?,0,?,?)`)
     .run(cycle.id, JSON.stringify({ plan }), at, at);
   const artifact = JSON.stringify({
     kind: 'strategy',
@@ -92,6 +92,7 @@ test('persists strategy replay evidence and evaluates it through the immutable b
   const benchmark = await runImprovementBenchmark(db, 'strategy-e2e', provider);
   if (typeof benchmark === 'string') throw new Error(benchmark);
   expect(benchmark.suiteId).toBe('marion-orchestration-policy-replay-v1');
+  expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get('strategy-e2e')).toMatchObject({ status: 'completed' });
   const evaluation = evaluateImprovementExperiment(db, { experimentId: 'strategy-e2e' });
   if (typeof evaluation === 'string') throw new Error(evaluation);
   expect(evaluation.passed).toBe(true);
