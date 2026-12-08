@@ -12,8 +12,7 @@ export const mailTools: ToolDef[] = [
     async run(_args, ctx) {
       const accounts = listMailAccounts(ctx.db);
       if (!accounts.length) return 'Aucune boîte mail configurée dans Réglages → Messagerie.';
-      return accounts.map((a) => ({ id:a.id, email:a.email, label:a.label, imapHost:a.imapHost })). 
-        map((a) => `${a.id} — ${a.label || a.email} (${a.email})`).join('\n');
+      return accounts.map((a) => `${a.id} — ${a.label || a.email} (${a.email})`).join('\n');
     },
   },
   {
