@@ -223,6 +223,7 @@ export const cancelAutonomousObjective=(id:string)=>fetch('/api/autonomous-objec
 export type SelfImprovementOverview = {
   scheduler: { paused:boolean; killSwitch:boolean; dailyBudgetUsd:number; monthlyBudgetUsd:number; dailySpentUsd:number; monthlySpentUsd:number; dailyRemainingUsd:number; monthlyRemainingUsd:number; activeCycles:number; canRun:boolean };
   cycles: { id:string; status:string; hypothesis:string; budgetUsd:number; spentUsd:number; createdAt:string; updatedAt:string; startedAt:string|null; finishedAt:string|null; error:string|null }[];
+  objectives: { id:string; cycle_id:string; title:string; description:string; success_criteria_json:string; status:string; created_at:string; updated_at:string }[];
   experiments: { id:string; cycle_id:string; kind:string; status:string; cost_usd:number; created_at:string; updated_at:string }[];
   candidates: { id:string; experiment_id:string; version:string; status:string; kind:string; created_at:string }[];
   deployments: { id:string; candidate_id:string; status:string; version:string; kind:string; deployed_at:string; rolled_back_at:string|null }[];
