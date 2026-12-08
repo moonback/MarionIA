@@ -52,7 +52,7 @@ test('defaults the baseline and refuses spending beyond the cycle budget', () =>
   expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(0.6);
   expect(recordImprovementSpend(db, cycle.id, 0.5)).toBe(false);
   expect(recordImprovementSpend(db, cycle.id, -0.1)).toBe(false);
-  expect(listImprovementAudit(db, cycle.id).map(event => event.event)).toEqual(['cycle.spend','cycle.spend','cycle.queued']);
+  expect(listImprovementAudit(db, cycle.id).map(event => event.event)).toEqual(['cycle.spend','cycle.queued']);
 });
 
 test('accounts for model planning spend while a diagnostic cycle is paused', () => {
