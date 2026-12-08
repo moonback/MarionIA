@@ -66,7 +66,7 @@ export function recordImprovementSpend(db: DatabaseSync, id: string, costUsd: nu
   if (!Number.isFinite(costUsd) || costUsd < 0) return false;
   db.exec('BEGIN');
   try {
-    const result = db.prepare('UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN (\'queued\',\'running\') AND spent_usd+?<=budget_usd')
+    const result = db.prepare('UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN (\'queued\',\'running\',\'paused\') AND spent_usd+?<=budget_usd')
       .run(costUsd, now.toISOString(), id, costUsd);
     if (Number(result.changes) !== 1) {
       db.exec('ROLLBACK');
