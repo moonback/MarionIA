@@ -14,7 +14,11 @@ const plan = {
   hypothesis: 'Une consigne plus stricte réduit les erreurs.',
   kind: 'strategy',
   steps: [{ title: 'Établir la baseline', description: 'Mesurer sur le jeu de tests fixe.', validation: 'La baseline contient au moins 20 cas.' }],
-  successCriteria: [{ metric: 'activity.error_rate', operator: 'less_than_or_equal', target: 0.1, minSampleSize: 20 }],
+  successCriteria: [
+    { metric: 'orchestration.task_success_rate', operator: 'less_than_or_equal', target: 0, minSampleSize: 1 },
+    { metric: 'orchestration.resource_capacity_units', operator: 'greater_than_or_equal', target: 9999, minSampleSize: 1 },
+    { metric: 'orchestration.scenario_contract_validation_rate', operator: 'less_than_or_equal', target: 0, minSampleSize: 1 },
+  ],
   risks: ['Régression sur les cas rares'],
 };
 const fakeClient = (content = JSON.stringify(plan), cost = 0.01) => ({
@@ -44,6 +48,11 @@ test('creates a structured plan using existing team roles without running agents
   if (typeof result === 'string') throw new Error(result);
   expect(result.plan.title).toBe(plan.title);
   expect(result.plan.requiresSandbox).toBe(false);
+  expect(result.plan.successCriteria).toEqual([
+    { metric: 'orchestration.task_success_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 12 },
+    { metric: 'orchestration.resource_capacity_units', operator: 'less_than_or_equal', target: 104, minSampleSize: 12 },
+    { metric: 'orchestration.scenario_contract_validation_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 12 },
+  ]);
   expect(db.prepare('SELECT status,kind FROM improvement_experiments WHERE id=?').get(result.experimentId)).toMatchObject({ status: 'queued', kind: 'strategy' });
   expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0.01 });
   expect(db.prepare("SELECT event FROM improvement_audit WHERE cycle_id=? ORDER BY id DESC LIMIT 1").get(cycle.id)).toMatchObject({ event: 'plan.created' });
@@ -61,7 +70,7 @@ test('rejects invalid model output and never stores an experiment', async () => 
 
 test('rejects code plans from execution and marks sandbox requirement', async () => {
   const db = makeDb(), cycle = seed(db);
-  const codePlan = { ...plan, kind: 'code' };
+  const codePlan = { ...plan, kind: 'code', successCriteria: [{ metric: 'activity.error_rate', operator: 'less_than_or_equal', target: 0.1, minSampleSize: 20 }] };
   const result = await createImprovementPlan(db, fakeClient(JSON.stringify(codePlan)), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.plan.requiresSandbox).toBe(true);
