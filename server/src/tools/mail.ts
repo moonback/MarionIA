@@ -24,7 +24,9 @@ export const mailTools: ToolDef[] = [
     async run(args, ctx) {
       const account = getConfiguredMailCredentials(ctx.db, String(args.accountId ?? ''));
       if (!account) throw new Error('Compte mail introuvable.');
-      const messages = await listInbox(account, Number(args.count ?? 10));
+      const count = args.count === undefined ? 10 : Number(args.count);
+      if (!Number.isInteger(count) || count < 1 || count > 30) throw new Error('Le nombre de messages doit être compris entre 1 et 30.');
+      const messages = await listInbox(account, count);
       return messages.length ? messages.map((m) => `UID ${m.uid}\nDe : ${m.from}\nDate : ${m.date}\nObjet : ${m.subject}\nExtrait : ${m.snippet}`).join('\n\n---\n\n') : 'La boîte de réception est vide.';
     },
   },
