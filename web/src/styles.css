@@ -1925,3 +1925,53 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
 .home-missions-empty { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
 .home-missions-empty .home-empty { margin:0; padding:0; text-align:left; background:transparent; }
 .home-missions-live { margin:0; color:var(--accent-text); font-size:11.5px; }
+
+
+/* Recursive self-improvement supervision */
+.self-improvement-page { width:min(1180px,100%); margin:0 auto; padding:28px clamp(16px,3vw,36px) 48px; display:grid; gap:18px; overflow-y:auto; height:100%; }
+.self-improvement-page .page-intro { margin:0; }
+.self-improvement-page .page-intro h1 { margin:0 0 8px; font-size:25px; }
+.self-improvement-page .page-intro p { margin:0; color:var(--muted); max-width:780px; }
+.self-improvement-page .panel { min-width:0; padding:18px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
+.self-improvement-page .panel h2 { margin:0 0 12px; font-size:17px; }
+.si-alert { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; padding:16px 18px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
+.si-alert strong { font-size:15px; }
+.si-alert p,.si-budget p { margin:5px 0 0; color:var(--muted); font-size:12px; }
+.si-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.si-actions button,.si-budget button,.si-create button,.si-table button,.si-candidates button { min-height:36px; }
+.self-improvement-page .danger { border:1px solid var(--danger); color:var(--danger); background:transparent; border-radius:8px; padding:8px 12px; cursor:pointer; }
+.si-stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.si-stats .panel { display:grid; gap:6px; }
+.si-stats span,.si-stats small { color:var(--muted); font-size:12px; }
+.si-stats strong { font-size:20px; overflow-wrap:anywhere; }
+.si-budget { display:flex; align-items:end; flex-wrap:wrap; gap:12px; }
+.si-budget>div { flex:1 1 220px; }
+.si-budget label,.si-create label { display:grid; gap:6px; color:var(--muted); font-size:12px; }
+.si-budget input,.si-create input,.si-create textarea { width:100%; min-width:110px; border:1px solid var(--line-strong); border-radius:8px; background:var(--bg); color:var(--text); padding:9px 10px; }
+.si-create { display:grid; gap:12px; }
+.si-create label:first-of-type { grid-column:1/-1; }
+.si-create button { justify-self:start; }
+.si-table-wrap { width:100%; overflow-x:auto; }
+.si-table { width:100%; border-collapse:collapse; text-align:left; font-size:12px; }
+.si-table th { color:var(--muted); font-weight:500; white-space:nowrap; }
+.si-table th,.si-table td { padding:10px 9px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.si-table td:first-child { min-width:190px; max-width:430px; overflow-wrap:anywhere; }
+.si-table td strong { display:block; font-weight:550; }
+.si-table td small { display:block; margin-top:4px; color:var(--muted); }
+.si-error { color:var(--danger)!important; }
+.si-candidates { display:grid; gap:8px; margin-top:12px; }
+.si-candidates>div { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px; border:1px solid var(--line); border-radius:8px; }
+.si-candidates span { display:grid; gap:3px; font-size:12px; }
+.si-candidates small,.si-note { color:var(--muted); font-size:11px; }
+.si-note { margin:12px 0 0; }
+.si-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; }
+.si-metrics>div { display:grid; gap:4px; padding:11px; border:1px solid var(--line); border-radius:8px; }
+.si-metrics strong { font-size:12px; }
+.si-metrics span { font-size:17px; }
+.si-metrics small { color:var(--muted); font-size:10px; }
+.si-audit { display:grid; }
+.si-audit>div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:9px 0; border-bottom:1px solid var(--line); font-size:12px; }
+.si-audit span,.si-audit small { color:var(--muted); font-size:10px; }
+.si-audit small { grid-column:1/-1; overflow-wrap:anywhere; }
+@media(max-width:800px) { .si-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .si-budget { align-items:stretch; } .si-budget label { flex:1 1 130px; } }
+@media(max-width:480px) { .si-stats { grid-template-columns:1fr 1fr; } .si-stats strong { font-size:16px; } .si-alert { align-items:flex-start; } .si-actions { width:100%; } .si-actions button { flex:1 1 130px; } .si-audit>div { grid-template-columns:1fr; } }
