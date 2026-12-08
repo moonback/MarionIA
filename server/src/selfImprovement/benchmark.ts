@@ -53,8 +53,9 @@ export async function runImprovementBenchmark(
     FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id
     JOIN improvement_candidates candidate ON candidate.experiment_id=e.id AND candidate.status='proposed'
     WHERE e.id=?`).get(experimentId) as any;
-  if (!experiment || experiment.status !== 'completed' || !['queued','running','paused'].includes(experiment.cycle_status)) {
-    return 'Expérience terminée, cycle non terminal et candidat proposé obligatoires.';
+  if (!experiment || (experiment.status !== 'completed' && !(experiment.kind === 'prompt' && experiment.status === 'queued')) ||
+      !['queued','running','paused'].includes(experiment.cycle_status)) {
+    return 'Expérience terminée, ou plan prompt en attente, cycle non terminal et candidat proposé obligatoires.';
   }
   if (!['prompt','configuration','strategy'].includes(experiment.kind)) {
     return 'Le benchmark automatique est limité aux expériences non-code.';
@@ -110,6 +111,7 @@ export async function runImprovementBenchmark(
         provider.id, JSON.stringify(result.baseline), JSON.stringify(result.candidate), at,
         result.modelId, result.baselineSha256,
       );
+    db.prepare("UPDATE improvement_experiments SET status='completed',updated_at=? WHERE id=? AND status='queued'").run(at, experimentId);
     appendImprovementAudit(db, experiment.cycle_id, 'benchmark.completed', {
       experimentId, benchmarkId, suiteId: result.suiteId, datasetSha256: result.datasetSha256.toLowerCase(),
       providerId: provider.id, candidateSha256, modelId: result.modelId,
