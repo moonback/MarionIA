@@ -48,7 +48,7 @@ test('stages an approved non-code candidate and rollback restores prior isolated
 });
 
 test('never auto-adopts code candidates and rejects duplicate active deployment per kind', () => {
-  const db = makeDb(); seed(db);
+  const db = makeDb(); seed(db, 'code');
   const code = proposeImprovementCandidate(db, { experimentId: 'exp-candidate', artifact: { kind: 'code', payload: { patch: 'diff' } } });
   if (typeof code === 'string') throw new Error(code);
   expect(adoptImprovementCandidate(db, code.candidateId)).toContain('code');
