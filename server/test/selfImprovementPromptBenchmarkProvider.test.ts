@@ -17,7 +17,7 @@ function seed(db: ReturnType<typeof openDb>) {
 }
 
 const EXPECTED = ['PING','42','Bonjour','SAFE','17','81','Paris','3','ROUGE','2026','8','64','lundi','OUI','0','15','Tokyo','5','FIN','12'];
-const expectedFor = (input: string) => EXPECTED[Number(input.match(/CAS (\\d+)/)?.[1]) - 1];
+const expectedFor = (input: string) => EXPECTED[Number(input.match(/CAS (\d+)/)?.[1]) - 1];
 const plan = { successCriteria: [{ metric: 'quality.exact_match_rate' }] };
 
 test('runs the fixed prompt suite and computes exact-match metrics on the server', async () => {
