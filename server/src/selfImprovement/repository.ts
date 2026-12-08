@@ -13,16 +13,20 @@ export function createImprovementCycle(db: DatabaseSync, input: CreateImprovemen
   const hypothesis = input.hypothesis.trim();
   if (!hypothesis || hypothesis.length > 4000) return 'L’hypothèse est obligatoire et limitée à 4 000 caractères.';
   if (!Number.isFinite(input.budgetUsd) || input.budgetUsd <= 0 || input.budgetUsd > 100) return 'Le budget doit être compris entre 0 et 100 $.';
-  if (!input.baseline || typeof input.baseline !== 'object' || Array.isArray(input.baseline)) return 'La baseline doit être un objet JSON.';
+  const baseline = input.baseline ?? {};
+  if (typeof baseline !== 'object' || Array.isArray(baseline)) return 'La baseline doit être un objet JSON.';
   const id = randomUUID(), at = now.toISOString();
+  db.exec('BEGIN');
   try {
     db.prepare("INSERT INTO improvement_cycles (id,status,hypothesis,baseline_json,budget_usd,created_at,updated_at) VALUES (?,'queued',?,?,?,?,?)")
-      .run(id, hypothesis, JSON.stringify(input.baseline), input.budgetUsd, at, at);
+      .run(id, hypothesis, JSON.stringify(baseline), input.budgetUsd, at, at);
+    appendImprovementAudit(db, id, 'cycle.queued', { budgetUsd: input.budgetUsd }, now);
+    db.exec('COMMIT');
   } catch (error) {
+    db.exec('ROLLBACK');
     if (String(error).includes('improvement_one_active_cycle')) return 'Un cycle d’amélioration est déjà actif.';
     throw error;
   }
-  appendImprovementAudit(db, id, 'cycle.queued', { budgetUsd: input.budgetUsd }, now);
   return getImprovementCycle(db, id)!;
 }
 
@@ -52,6 +56,16 @@ export function transitionImprovementCycle(db: DatabaseSync, id: string, next: I
   }
   appendImprovementAudit(db, id, 'cycle.transition', { from: current.status, to: next, error }, now);
   return getImprovementCycle(db, id)!;
+}
+
+/** Charge an experiment against its cycle budget atomically; the caller must stop when it returns false. */
+export function recordImprovementSpend(db: DatabaseSync, id: string, costUsd: number, now = new Date()): boolean {
+  if (!Number.isFinite(costUsd) || costUsd < 0) return false;
+  const result = db.prepare('UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN (\'queued\',\'running\') AND spent_usd+?<=budget_usd')
+    .run(costUsd, now.toISOString(), id, costUsd);
+  if (Number(result.changes) !== 1) return false;
+  appendImprovementAudit(db, id, 'cycle.spend', { costUsd }, now);
+  return true;
 }
 
 export function appendImprovementAudit(db: DatabaseSync, cycleId: string | null, event: string, details: Record<string, unknown> = {}, now = new Date()): void {
