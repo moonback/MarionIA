@@ -25,7 +25,8 @@ export type ImprovementEvaluation = {
 
 const validSnapshot = (snapshot: unknown): snapshot is EvaluationSnapshot => {
   if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return false;
-  return Object.entries(snapshot as Record<string, unknown>).every(([name, raw]) =>
+  const entries = Object.entries(snapshot as Record<string, unknown>);
+  return entries.length > 0 && entries.length <= 100 && entries.every(([name, raw]) =>
     name.length > 0 && name.length <= 120 && !!raw && typeof raw === 'object' && !Array.isArray(raw) &&
     typeof (raw as any).value === 'number' && Number.isFinite((raw as any).value) &&
     Number.isInteger((raw as any).sampleSize) && (raw as any).sampleSize >= 0 &&
@@ -63,9 +64,12 @@ export function evaluateImprovementExperiment(
     .get(input.experimentId) as { count: number };
   if (candidateCount.count !== 1) return 'L’expérience doit avoir exactement un candidat proposé.';
   const candidateSha256 = createHash('sha256').update(experiment.artifact_json, 'utf8').digest('hex');
-  const benchmark = db.prepare('SELECT candidate_sha256,baseline_json,candidate_json FROM improvement_benchmark_runs WHERE experiment_id=?')
+  const benchmark = db.prepare('SELECT candidate_sha256,baseline_json,candidate_json,suite_id,dataset_sha256,provider_id FROM improvement_benchmark_runs WHERE experiment_id=?')
     .get(input.experimentId) as any;
-  if (!benchmark || benchmark.candidate_sha256 !== candidateSha256) {
+  if (!benchmark || benchmark.candidate_sha256 !== candidateSha256 ||
+      typeof benchmark.suite_id !== 'string' || !benchmark.suite_id.trim() ||
+      typeof benchmark.provider_id !== 'string' || !benchmark.provider_id.trim() ||
+      !/^[a-f0-9]{64}$/i.test(benchmark.dataset_sha256)) {
     return 'Un benchmark serveur correspondant exactement au candidat est obligatoire avant évaluation.';
   }
   const baseline = parseJson(benchmark.baseline_json), candidate = parseJson(benchmark.candidate_json);
