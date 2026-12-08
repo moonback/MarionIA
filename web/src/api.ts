@@ -227,6 +227,7 @@ export type SelfImprovementOverview = {
   objectives: { id:string; cycle_id:string; title:string; description:string; success_criteria_json:string; status:string; created_at:string; updated_at:string }[];
   experiments: { id:string; cycle_id:string; kind:string; status:string; cost_usd:number; created_at:string; updated_at:string }[];
   benchmarks: { id:string; experiment_id:string; suite_id:string; dataset_sha256:string; provider_id:string; model_id:string; baseline_sha256:string; completed_at:string }[];
+  evaluations: { id:string; experiment_id:string; passed:number; reason:string; created_at:string }[];
   candidates: { id:string; experiment_id:string; version:string; status:string; kind:string; created_at:string }[];
   deployments: { id:string; candidate_id:string; status:string; version:string; kind:string; deployed_at:string; rolled_back_at:string|null }[];
   metrics: { name:string; value:number; unit:string; samples:number; recordedAt:string }[];
@@ -241,5 +242,7 @@ export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/s
 export const rollbackSelfImprovementDeployment = (id:string) => fetch('/api/self-improvement/deployments/'+encodeURIComponent(id)+'/rollback',send('POST')).then(r=>json<unknown>(r));
 
 export const adoptSelfImprovementCandidate = (id:string) => fetch('/api/self-improvement/candidates/'+encodeURIComponent(id)+'/adopt',send('POST')).then(r=>json<unknown>(r));
+export const benchmarkSelfImprovementExperiment = (id:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/benchmark',send('POST')).then(r=>json<{benchmarkId:string;experimentId:string;suiteId:string;datasetSha256:string}>(r));
+export const evaluateSelfImprovementExperiment = (id:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/evaluate',send('POST')).then(r=>json<{evaluationId:string;experimentId:string;passed:boolean;reason:string}>(r));
 
 export const planSelfImprovementObjective = (objectiveId:string,cycleId:string,teamId:string) => fetch('/api/self-improvement/objectives/'+encodeURIComponent(objectiveId)+'/plan',send('POST',{cycleId,teamId})).then(r=>json<{experimentId:string;plan:{title:string;hypothesis:string;kind:string;steps:{title:string;description:string;validation:string}[];risks:string[];requiresSandbox:boolean};teamId:string}>(r));
