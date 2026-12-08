@@ -129,10 +129,10 @@ export function SelfImprovementPage() {
 
     <section className="panel">
       <h2>Preuves de benchmark</h2>
-      {data.benchmarks.length===0 ? <p className="empty">Aucune preuve de benchmark serveur. Sans fournisseur audité installé par l’hôte, les évaluations restent bloquées.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Suite</th><th>Fournisseur</th><th>Jeu de données (SHA-256)</th><th>Date</th></tr></thead><tbody>
-        {data.benchmarks.map(b=><tr key={b.id}><td>{b.suite_id}</td><td>{b.provider_id}</td><td><code>{b.dataset_sha256.slice(0,16)}…</code></td><td>{dateLabel(b.completed_at)}</td></tr>)}
+      {data.benchmarks.length===0 ? <p className="empty">Aucune preuve de benchmark serveur n’a encore été enregistrée.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Suite</th><th>Fournisseur</th><th>Modèle</th><th>Dataset SHA-256</th><th>Baseline SHA-256</th><th>Date</th></tr></thead><tbody>
+        {data.benchmarks.map(b=><tr key={b.id}><td>{b.suite_id}</td><td>{b.provider_id}</td><td>{b.model_id||'—'}</td><td><code>{b.dataset_sha256.slice(0,12)}…</code></td><td><code>{b.baseline_sha256?b.baseline_sha256.slice(0,12)+'…':'—'}</code></td><td>{dateLabel(b.completed_at)}</td></tr>)}
       </tbody></table></div>}
-      <p className="si-note">Les métriques ne peuvent plus être envoyées par le client pour faire valider un candidat. Elles doivent être produites par un fournisseur de benchmark configuré et contrôlé par l’hôte.</p>
+      <p className="si-note">Les métriques sont calculées par le runner hôte sur une suite fixe. Le modèle, le hash du dataset, le hash de la baseline et le hash du candidat sont conservés avec la preuve.</p>
     </section>
 
     <section className="panel">
