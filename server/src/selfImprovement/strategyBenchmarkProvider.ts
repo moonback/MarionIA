@@ -122,8 +122,9 @@ function measure(policy: Policy): EvaluationSnapshot {
 }
 
 /**
- * Deterministic contract-level replay for bounded orchestration policy candidates.
- * It does not execute agents, call models, invoke tools, or alter the live orchestrator.
+ * Deterministic replay through the production orchestration plan builder.
+ * It validates the exact plan contract but does not execute agents, call models, invoke tools,
+ * or alter the live orchestrator.
  */
 export function createStrategyBenchmarkProvider(): ImprovementBenchmarkProvider {
   return {
