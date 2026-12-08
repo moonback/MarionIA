@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { addMailAccount, ensureMailSchema, listMailAccounts, removeMailAccount, type MailAccountInput } from '../mail.ts';
+import { addMailAccount, ensureMailSchema, listMailAccounts, removeMailAccount, type MailAccountInput, setMailVaultDir } from '../mail.ts';
 
 export function register(app: FastifyInstance, { db, dataDir, workspaceDir }: AppDeps): void {
   ensureMailSchema(db);
   const vaultDir = dataDir ?? workspaceDir;
+  setMailVaultDir(vaultDir);
   app.get('/api/mail/accounts', async () => listMailAccounts(db));
   app.post('/api/mail/accounts', async (req, reply) => {
     const b = req.body as Partial<MailAccountInput> | null;
