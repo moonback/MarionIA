@@ -103,6 +103,7 @@ export async function createImprovementPlan(
       'Si kind vaut code, décris les changements attendus sans inclure de code exécutable ; requiresSandbox sera imposé par le serveur.',
       'Schéma : {"title":string,"hypothesis":string,"kind":"prompt"|"configuration"|"strategy"|"code","steps":[{"title":string,"description":string,"validation":string}],"successCriteria":[{"metric":string,"operator":"less_than_or_equal"|"greater_than_or_equal","target":number,"minSampleSize":integer}],"risks":string[]}.',
       'Entre 1 et 6 étapes, 1 à 5 critères, au maximum 8 risques.',
+      'Pour kind=strategy, successCriteria doit inclure exactement orchestration.task_success_rate, orchestration.resource_capacity_units et orchestration.scenario_contract_validation_rate ; le serveur impose les opérateurs, seuils et tailles d’échantillon.',
     ].join('\n') },
     { role: 'user', content: JSON.stringify({
       objective: { title: objective.title, description: objective.description, successCriteria: criteria },
