@@ -484,7 +484,7 @@ export function createBridge(d: BridgeDeps): Bridge {
         locked: 'Trop d’essais : génères-en un nouveau dans Réglages → Telegram.',
         none: null,
       }[r];
-      if (reply) await api.sendMessage(chatId, reply, { html: r === 'ok' });
+      if (reply) { if (r === 'ok') await showMenu(chatId, undefined, 'Appairage réussi ✅ — Centre de contrôle <b>MarionIA</b>'); else await api.sendMessage(chatId, reply); }
       if (r === 'ok') log(`Telegram : discussion ${chatId} appairée.`);
       return;
     }
