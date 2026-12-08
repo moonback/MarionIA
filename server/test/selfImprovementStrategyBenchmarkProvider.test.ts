@@ -51,7 +51,7 @@ test('replays a bounded strategy against the fixed orchestration scenarios', asy
     maxArbitrationRounds: 3,
     maxStepsPerAgent: 6,
   }));
-  expect(result.suiteId).toBe('marion-orchestration-policy-replay-v1');
+  expect(result.suiteId).toBe('marion-orchestration-policy-replay-v2');
   expect(result.modelId).toBe('deterministic-no-model-v1');
   expect(result.datasetSha256).toMatch(/^[a-f0-9]{64}$/);
   expect(result.baselineSha256).toMatch(/^[a-f0-9]{64}$/);
@@ -62,6 +62,10 @@ test('replays a bounded strategy against the fixed orchestration scenarios', asy
     .toBeLessThan(result.baseline['orchestration.resource_capacity_units'].value);
   expect(result.candidate['orchestration.scenario_contract_validation_rate'])
     .toMatchObject({ value: 1, sampleSize: 18, unit: 'ratio' });
+  expect(result.baseline['orchestration.order_stability_rate'])
+    .toMatchObject({ value: 1, sampleSize: 3, unit: 'ratio' });
+  expect(result.candidate['orchestration.order_stability_rate'])
+    .toMatchObject({ value: 1, sampleSize: 3, unit: 'ratio' });
 });
 
 test('detects missing domain roles even when the plan schema remains valid', async () => {
@@ -70,9 +74,10 @@ test('detects missing domain roles even when the plan schema remains valid', asy
     maxArbitrationRounds: 3,
     maxStepsPerAgent: 6,
   }));
-  expect(result['orchestration.scenario_contract_validation_rate']).toMatchObject({ value: 1, sampleSize: 18 });
-  expect(result['orchestration.task_success_rate'].value).toBeLessThan(1);
-  expect(result['orchestration.task_success_rate'].sampleSize).toBe(18);
+  expect(result.candidate['orchestration.scenario_contract_validation_rate']).toMatchObject({ value: 1, sampleSize: 18 });
+  expect(result.candidate['orchestration.task_success_rate'].value).toBeLessThan(1);
+  expect(result.candidate['orchestration.task_success_rate'].sampleSize).toBe(18);
+  expect(result.candidate['orchestration.order_stability_rate']).toMatchObject({ value: 1, sampleSize: 3 });
 });
 
 test('rejects attempts to weaken mandatory orchestration contracts or exceed host limits', async () => {
@@ -129,11 +134,11 @@ test('persists strategy replay evidence and evaluates it through the immutable b
     .run(artifact, at, at);
   const benchmark = await runImprovementBenchmark(db, 'strategy-e2e', provider);
   if (typeof benchmark === 'string') throw new Error(benchmark);
-  expect(benchmark.suiteId).toBe('marion-orchestration-policy-replay-v1');
+  expect(benchmark.suiteId).toBe('marion-orchestration-policy-replay-v2');
   expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get('strategy-e2e')).toMatchObject({ status: 'completed' });
   const evaluation = evaluateImprovementExperiment(db, { experimentId: 'strategy-e2e' });
   if (typeof evaluation === 'string') throw new Error(evaluation);
   expect(evaluation.passed).toBe(true);
-  expect(evaluation.checks).toHaveLength(3);
+  expect(evaluation.checks).toHaveLength(4);
   expect(db.prepare('SELECT COUNT(*) AS count FROM improvement_benchmark_runs').get()).toMatchObject({ count: 1 });
 });
