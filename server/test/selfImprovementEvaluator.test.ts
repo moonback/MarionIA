@@ -24,9 +24,9 @@ function seed(db: ReturnType<typeof openDb>, criteria = [{
     VALUES ('candidate-eval','exp-eval','1.0',?,'proposed',?,?)`).run(artifact, at, at);
   const hash = createHash('sha256').update(artifact, 'utf8').digest('hex');
   db.prepare(`INSERT INTO improvement_benchmark_runs
-    (id,experiment_id,candidate_sha256,suite_id,dataset_sha256,provider_id,baseline_json,candidate_json,completed_at)
-    VALUES ('benchmark-eval','exp-eval',?,'fixture-suite',?,'test-provider',?,?,?)`).run(
-      hash, 'a'.repeat(64), JSON.stringify(baseline), JSON.stringify(improved), at,
+    (id,experiment_id,candidate_sha256,suite_id,dataset_sha256,provider_id,baseline_json,candidate_json,completed_at,model_id,baseline_sha256)
+    VALUES ('benchmark-eval','exp-eval',?,'fixture-suite',?,'test-provider',?,?,?,'test-model',?)`).run(
+      hash, 'a'.repeat(64), JSON.stringify(baseline), JSON.stringify(improved), at, createHash('sha256').update('baseline persona').digest('hex'),
     );
   return cycle;
 }
