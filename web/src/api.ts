@@ -210,3 +210,9 @@ export const executeAgentRun = (id: string, approvalHash: string) => fetch(`/api
 export const cancelAgentRun = (id: string) => fetch(`/api/agent-runs/${id}/cancel`, send('POST')).then((r) => json<AgentRun>(r));
 export const listAgentRuns = (limit = 50) => fetch(`/api/agent-runs?limit=${limit}`).then((r) => json<AgentRun[]>(r));
 export const getAgentRun = (id: string) => fetch(`/api/agent-runs/${id}`).then((r) => json<AgentRunDetail>(r));
+
+export type MailAccount = { id:string; email:string; label:string; imapHost:string; imapPort:number; imapSecure:boolean; smtpHost:string; smtpPort:number; smtpSecure:boolean; username:string; createdAt:string };
+export type MailAccountInput = Omit<MailAccount,'id'|'createdAt'> & { password:string };
+export const listMailAccounts = () => fetch('/api/mail/accounts').then((r)=>json<MailAccount[]>(r));
+export const addMailAccount = (account:MailAccountInput) => fetch('/api/mail/accounts',send('POST',account)).then((r)=>json<MailAccount>(r));
+export const removeMailAccount = (id:string) => fetch('/api/mail/accounts/'+encodeURIComponent(id),send('DELETE')).then((r)=>json<void>(r));
