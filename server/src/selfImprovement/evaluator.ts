@@ -121,7 +121,7 @@ export function evaluateImprovementExperiment(
     db.prepare('UPDATE improvement_experiments SET status=?,updated_at=? WHERE id=? AND status=\'completed\'')
       .run(passed ? 'completed' : 'rejected', at, input.experimentId);
     appendImprovementAudit(db, experiment.cycle_id, passed ? 'evaluation.passed' : 'evaluation.rejected', {
-      experimentId: input.experimentId, evaluationId, checks: checks.map(({ metric, passed: ok, reason: why }) => ({ metric, passed: ok, reason: why })),
+      experimentId: input.experimentId, evaluationId, candidateSha256, checks: checks.map(({ metric, passed: ok, reason: why }) => ({ metric, passed: ok, reason: why })),
     }, now);
     db.exec('COMMIT');
   } catch (error) {
