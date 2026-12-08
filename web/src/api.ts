@@ -210,3 +210,12 @@ export const executeAgentRun = (id: string, approvalHash: string) => fetch(`/api
 export const cancelAgentRun = (id: string) => fetch(`/api/agent-runs/${id}/cancel`, send('POST')).then((r) => json<AgentRun>(r));
 export const listAgentRuns = (limit = 50) => fetch(`/api/agent-runs?limit=${limit}`).then((r) => json<AgentRun[]>(r));
 export const getAgentRun = (id: string) => fetch(`/api/agent-runs/${id}`).then((r) => json<AgentRunDetail>(r));
+
+export type AutonomousObjective = import('../../server/src/autonomousObjectives.ts').Objective;
+export const listAutonomousObjectives=()=>fetch('/api/autonomous-objectives').then(r=>json<AutonomousObjective[]>(r));
+export const getAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)).then(r=>json<AutonomousObjective>(r));
+export const createAutonomousObjective=(input:{title:string;goal:string;budget:number})=>fetch('/api/autonomous-objectives',send('POST',input)).then(r=>json<AutonomousObjective>(r));
+export const planAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/plan',send('POST')).then(r=>json<AutonomousObjective>(r));
+export const approveAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/approve',send('POST')).then(r=>json<AutonomousObjective>(r));
+export const resumeAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/resume',send('POST')).then(r=>json<AutonomousObjective>(r));
+export const cancelAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/cancel',send('POST')).then(r=>json<AutonomousObjective>(r));
