@@ -95,7 +95,8 @@ async function executeOne(deps:Deps, goal:Objective, step:ObjectiveStep, signal:
   // An autonomous mission never bypasses an approval rule: tools configured as "ask" or "deny"
   // are not exposed to the background agent and therefore cannot be called unattended.
   const tools=buildToolset('autonomous').filter(tool=>{
-    const mode=settings.toolApprovalModes[tool.name]??(tool.confirm||settings.confirmTools.includes(tool.name)?'ask':'auto');
+    const externalActions=new Set(['telegram_send','email_send','calendar_create_event']);
+    const mode=settings.toolApprovalModes[tool.name]??(tool.confirm||settings.confirmTools.includes(tool.name)||externalActions.has(tool.name)?'ask':'auto');
     return mode==='auto';
   });
   const ctx:ToolCtx={db,client,mode:'autonomous',conversationId,bus,workspaceDir,now};
