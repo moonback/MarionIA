@@ -81,6 +81,19 @@ export function recordImprovementSpend(db: DatabaseSync, id: string, costUsd: nu
   }
 }
 
+export function recordImprovementOverrun(db: DatabaseSync, id: string, costUsd: number, now = new Date()): boolean {
+  if (!Number.isFinite(costUsd) || costUsd < 0) return false;
+  db.exec('BEGIN');
+  try {
+    const result = db.prepare("UPDATE improvement_cycles SET spent_usd=spent_usd+?,updated_at=? WHERE id=? AND status IN ('queued','running','paused')")
+      .run(costUsd, now.toISOString(), id);
+    if (Number(result.changes) !== 1) { db.exec('ROLLBACK'); return false; }
+    appendImprovementAudit(db, id, 'cycle.spend', { costUsd, overBudget: true }, now);
+    db.exec('COMMIT');
+    return true;
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+}
+
 export function appendImprovementAudit(db: DatabaseSync, cycleId: string | null, event: string, details: Record<string, unknown> = {}, now = new Date()): void {
   if (!event.trim() || event.length > 120) throw new Error('Nom d’événement d’audit invalide.');
   db.prepare('INSERT INTO improvement_audit (cycle_id,event,details_json,created_at) VALUES (?,?,?,?)')
