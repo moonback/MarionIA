@@ -1,8 +1,10 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
-import { addMailAccount, listMailAccounts, removeMailAccount, type MailAccountInput } from '../mail.ts';
+import { addMailAccount, ensureMailSchema, listMailAccounts, removeMailAccount, type MailAccountInput } from '../mail.ts';
 
-export function register(app: FastifyInstance, { db, dataDir }: AppDeps): void {
+export function register(app: FastifyInstance, { db, dataDir, workspaceDir }: AppDeps): void {
+  ensureMailSchema(db);
+  const vaultDir = dataDir ?? workspaceDir;
   app.get('/api/mail/accounts', async () => listMailAccounts(db));
   app.post('/api/mail/accounts', async (req, reply) => {
     const b = req.body as Partial<MailAccountInput> | null;
@@ -13,7 +15,7 @@ export function register(app: FastifyInstance, { db, dataDir }: AppDeps): void {
       || !Number.isInteger(input.imapPort) || !Number.isInteger(input.smtpPort)
       || typeof input.imapSecure !== 'boolean' || typeof input.smtpSecure !== 'boolean')
       return reply.code(400).send({ error: 'Configuration IMAP/SMTP incomplète.' });
-    try { return reply.code(201).send(addMailAccount(db, dataDir, input)); }
+    try { return reply.code(201).send(addMailAccount(db, vaultDir, input)); }
     catch (e) { return reply.code(400).send({ error: e instanceof Error ? e.message : 'Impossible d’ajouter ce compte.' }); }
   });
   app.delete('/api/mail/accounts/:id', async (req, reply) => {
