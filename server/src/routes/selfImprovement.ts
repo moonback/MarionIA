@@ -1,11 +1,40 @@
 import type { FastifyInstance } from 'fastify';
 import type { AppDeps } from '../app.ts';
 import { createImprovementPlan } from '../selfImprovement/planner.ts';
-import { getImprovementCycle } from '../selfImprovement/repository.ts';
+import { createImprovementCycle, getImprovementCycle, listImprovementCycles, listImprovementAudit } from '../selfImprovement/repository.ts';
 import { activateImprovementKillSwitch, claimNextImprovementCycle, getImprovementSchedulerStatus, resetImprovementKillSwitch, updateImprovementSchedulerSettings } from '../selfImprovement/scheduler.ts';
 import { adoptImprovementCandidate, proposeImprovementCandidate, rollbackImprovementDeployment } from '../selfImprovement/candidateManager.ts';
 
 export function register(app: FastifyInstance, deps: AppDeps): void {
+  app.get('/api/self-improvement/overview', async () => {
+    const cycles = listImprovementCycles(deps.db, 50);
+    const experiments = deps.db.prepare(`SELECT id,cycle_id,objective_id,kind,status,cost_usd,created_at,updated_at
+      FROM improvement_experiments ORDER BY created_at DESC LIMIT 100`).all();
+    const candidates = deps.db.prepare(`SELECT c.id,c.experiment_id,c.version,c.status,c.created_at,c.updated_at,e.kind
+      FROM improvement_candidates c JOIN improvement_experiments e ON e.id=c.experiment_id
+      ORDER BY c.created_at DESC LIMIT 100`).all();
+    const deployments = deps.db.prepare(`SELECT d.id,d.candidate_id,d.status,d.deployed_at,d.rolled_back_at,c.version,e.kind
+      FROM improvement_deployments d JOIN improvement_candidates c ON c.id=d.candidate_id
+      JOIN improvement_experiments e ON e.id=c.experiment_id
+      ORDER BY d.deployed_at DESC LIMIT 100`).all();
+    const metrics = deps.db.prepare(`SELECT name,AVG(value) AS value,unit,COUNT(*) AS samples,MAX(recorded_at) AS recordedAt
+      FROM improvement_metrics GROUP BY name,unit ORDER BY name LIMIT 100`).all();
+    return {
+      scheduler: getImprovementSchedulerStatus(deps.db, deps.now?.() ?? new Date()),
+      cycles, experiments, candidates, deployments, metrics,
+      audit: listImprovementAudit(deps.db, null, 100),
+    };
+  });
+
+  app.post('/api/self-improvement/cycles', async (req, reply) => {
+    const body = (req.body ?? {}) as { hypothesis?: unknown; budgetUsd?: unknown };
+    if (typeof body.hypothesis !== 'string' || typeof body.budgetUsd !== 'number') {
+      return reply.code(400).send({ error: 'hypothesis et budgetUsd sont obligatoires.' });
+    }
+    const result = createImprovementCycle(deps.db, { hypothesis: body.hypothesis, budgetUsd: body.budgetUsd }, deps.now?.() ?? new Date());
+    return typeof result === 'string' ? reply.code(409).send({ error: result }) : reply.code(201).send(result);
+  });
+
   app.get('/api/self-improvement/scheduler', async () => getImprovementSchedulerStatus(deps.db, deps.now?.() ?? new Date()));
 
   app.patch('/api/self-improvement/scheduler', async (req, reply) => {
