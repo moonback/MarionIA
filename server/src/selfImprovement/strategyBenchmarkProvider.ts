@@ -103,6 +103,9 @@ export function createStrategyBenchmarkProvider(): ImprovementBenchmarkProvider 
         throw new Error('Strategy candidate payload is invalid.');
       }
       const candidatePayload = artifact.payload as Record<string, unknown>;
+      if (Object.keys(candidatePayload).length !== 1 || !Object.hasOwn(candidatePayload, 'policy')) {
+        throw new Error('Strategy payload must contain only the bounded policy object.');
+      }
       const candidatePolicy = parsePolicy(candidatePayload.policy);
       if (typeof candidatePolicy === 'string') throw new Error(candidatePolicy);
       const baselinePolicy = parsePolicy(DEFAULT_POLICY);
