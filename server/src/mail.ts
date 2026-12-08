@@ -51,9 +51,9 @@ export function listMailAccounts(db: DatabaseSync): MailAccount[] {
 }
 export function addMailAccount(db: DatabaseSync, dataDir: string, input: MailAccountInput): MailAccount {
   const email = input.email.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Adresse email invalide.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Adresse email invalide.');
   for (const [name, host] of [['IMAP', input.imapHost], ['SMTP', input.smtpHost]] as const)
-    if (!host.trim() || host.length > 255 || /[\\s/]/.test(host)) throw new Error(`Hôte ${name} invalide.`);
+    if (!host.trim() || host.length > 255 || /[\s/]/.test(host)) throw new Error(`Hôte ${name} invalide.`);
   for (const port of [input.imapPort, input.smtpPort])
     if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Port invalide.');
   if (!input.username.trim() || !input.password) throw new Error('Identifiant et mot de passe requis.');
