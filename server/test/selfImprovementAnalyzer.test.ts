@@ -15,6 +15,7 @@ test('collects aggregate signals without reading conversation content', () => {
   const end = new Date('2026-01-02T00:00:00.000Z');
   const conv = createConversation(db, { kind: 'chat', model: 'model-a', title: 'Private title' });
   recordUsage(db, { conversationId: conv.id, model: 'model-a', promptTokens: 100, completionTokens: 50, cost: 0.02 });
+  db.prepare("UPDATE usage SET created_at=?").run('2026-01-01T12:00:00.000Z');
   db.prepare("UPDATE activity SET created_at=?,duration_ms=? WHERE kind='model'").run('2026-01-01T12:00:00.000Z', 120);
   logActivity(db, { conversationId: null, kind: 'tool', name: 'tool-x', status: 'error', durationMs: 80, input: 'SECRET PROMPT', output: 'SECRET RESULT' });
   db.prepare("UPDATE activity SET created_at=? WHERE status='error'").run('2026-01-01T12:01:00.000Z');
