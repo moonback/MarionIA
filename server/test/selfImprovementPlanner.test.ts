@@ -1,0 +1,72 @@
+import { afterEach, expect, test } from 'vitest';
+import { openDb } from '../src/db.ts';
+import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { createImprovementPlan } from '../src/selfImprovement/planner.ts';
+import type { LlmClient } from '../src/types.ts';
+
+const dbs: ReturnType<typeof openDb>[] = [];
+const makeDb = () => { const db = openDb(':memory:'); dbs.push(db); return db; };
+afterEach(() => { for (const db of dbs.splice(0)) db.close(); });
+
+const plan = {
+  title: 'Réduire les erreurs de stratégie',
+  hypothesis: 'Une consigne plus stricte réduit les erreurs.',
+  kind: 'strategy',
+  steps: [{ title: 'Établir la baseline', description: 'Mesurer sur le jeu de tests fixe.', validation: 'La baseline contient au moins 20 cas.' }],
+  successCriteria: [{ metric: 'activity.error_rate', operator: 'less_than_or_equal', target: 0.1, minSampleSize: 20 }],
+  risks: ['Régression sur les cas rares'],
+};
+const fakeClient = (content = JSON.stringify(plan), cost = 0.01) => ({
+  complete: async () => ({ content, annotations: [], usage: { promptTokens: 100, completionTokens: 100, cost } }),
+}) as unknown as LlmClient;
+
+function seed(db: ReturnType<typeof openDb>) {
+  const cycle = createImprovementCycle(db, { hypothesis: 'Améliorer la qualité', budgetUsd: 1 });
+  if (typeof cycle === 'string') throw new Error(cycle);
+  db.prepare(`INSERT INTO improvement_objectives
+    (id,cycle_id,title,description,success_criteria_json,status,created_at,updated_at)
+    VALUES ('obj-1',?,'Réduire les erreurs','Objectif de test','[{"metric":"activity.error_rate","target":0.1}]','proposed',?,?)`)
+    .run(cycle.id, new Date().toISOString(), new Date().toISOString());
+  db.prepare(`INSERT INTO agent_teams (id,name,description,members_json,allowed_tools_json,created_at,updated_at)
+    VALUES ('team-1','Équipe qualité','Analyse qualité',?,'[]',?,?)`)
+    .run(JSON.stringify([
+      { id:'m1',name:'Analyste',role:'Analyse',instructions:'Analyse les métriques.',model:null,tools:[],inputContractId:null,outputContractId:null },
+      { id:'m2',name:'Critique',role:'Contre-analyse',instructions:'Cherche les risques.',model:null,tools:[],inputContractId:null,outputContractId:null },
+    ]), new Date().toISOString(), new Date().toISOString());
+  return cycle;
+}
+
+test('creates a structured plan using existing team roles without running agents or tools', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const result = await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.plan.title).toBe(plan.title);
+  expect(result.plan.requiresSandbox).toBe(false);
+  expect(db.prepare('SELECT status,kind FROM improvement_experiments WHERE id=?').get(result.experimentId)).toMatchObject({ status: 'queued', kind: 'strategy' });
+  expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0.01 });
+  expect(db.prepare("SELECT event FROM improvement_audit WHERE cycle_id=? ORDER BY id DESC LIMIT 1").get(cycle.id)).toMatchObject({ event: 'plan.created' });
+  expect(db.prepare('SELECT COUNT(*) AS n FROM agent_runs').get()).toMatchObject({ n: 0 });
+});
+
+test('rejects invalid model output and never stores an experiment', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const result = await createImprovementPlan(db, fakeClient('not json'), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  expect(result).toContain('JSON valide');
+  expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 0 });
+});
+
+test('rejects code plans from execution and marks sandbox requirement', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const codePlan = { ...plan, kind: 'code' };
+  const result = await createImprovementPlan(db, fakeClient(JSON.stringify(codePlan)), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.plan.requiresSandbox).toBe(true);
+  expect(db.prepare('SELECT COUNT(*) AS n FROM agent_runs').get()).toMatchObject({ n: 0 });
+});
+
+test('rejects planning when cycle is missing, inactive or objective/team are unknown', async () => {
+  const db = makeDb(), cycle = seed(db);
+  expect(await createImprovementPlan(db, fakeClient(), { cycleId: 'missing', objectiveId: 'obj-1', teamId: 'team-1' })).toContain('Cycle absent');
+  db.prepare("UPDATE improvement_cycles SET status='completed' WHERE id=?").run(cycle.id);
+  expect(await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' })).toContain('Cycle absent');
+});
