@@ -6,6 +6,7 @@ import { runImprovementBenchmark } from '../src/selfImprovement/benchmark.ts';
 import { evaluateImprovementExperiment } from '../src/selfImprovement/evaluator.ts';
 import { STRATEGY_BENCHMARK_CRITERIA } from '../src/selfImprovement/strategyBenchmarkProvider.ts';
 import { createStrategyBenchmarkProvider } from '../src/selfImprovement/strategyBenchmarkProvider.ts';
+import { buildOrchestrationPlan, type AgentTeam } from '../src/agentOrchestration.ts';
 
 const provider = createStrategyBenchmarkProvider();
 const dbs: ReturnType<typeof openDb>[] = [];
@@ -17,6 +18,27 @@ const input = (policy: unknown) => ({
   plan: { successCriteria: [] },
   baselineArtifact: null,
   candidateArtifact: { kind: 'strategy', payload: { policy } },
+});
+
+test('uses the production orchestration plan builder and applies all candidate bounds', () => {
+  const team: AgentTeam = {
+    id: 'replay-team', name: 'Replay team', description: 'Fixture',
+    allowedTools: [], createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(),
+    members: Array.from({ length: 8 }, (_, index) => ({
+      id: `member-${index + 1}`, name: `Agent ${index + 1}`, role: 'Test',
+      instructions: 'Fixture only', model: null, tools: [], inputContractId: null, outputContractId: null,
+    })),
+  };
+  const plan = buildOrchestrationPlan({
+    team, task: 'Replay task', priority: 1, rounds: 3, defaultModel: 'test-model',
+    policy: { maxMembers: 3, maxArbitrationRounds: 2, maxStepsPerAgent: 4 },
+  });
+  expect(plan.teamSnapshot.members).toHaveLength(3);
+  expect(plan.steps).toHaveLength(3);
+  expect(plan.rounds).toBe(2);
+  expect(plan.maxMembers).toBe(3);
+  expect(plan.maxStepsPerAgent).toBe(4);
+  expect(plan.teamSnapshot.members.every(member => member.model === 'test-model')).toBe(true);
 });
 
 test('replays a bounded strategy against the fixed orchestration scenarios', async () => {
