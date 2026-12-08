@@ -41,7 +41,17 @@ export function createTelegramService(d: TelegramDeps): TelegramService {
   // The username is only for display: keep trying quietly while offline.
   const fetchMe = async (gen: number) => {
     if (!api || bot || gen !== generation) return;
-    try {\n      bot = { username: (await api.getMe()).username }; botError = null;\n      await api.setMyCommands([\n        { command: 'menu', description: 'Ouvrir le menu interactif' },\n        { command: 'nouveau', description: 'Nouvelle conversation' },\n        { command: 'stop', description: 'Interrompre la réponse en cours' },\n        { command: 'cout', description: 'Consulter les dépenses du jour' },\n        { command: 'aide', description: 'Afficher l’aide' },\n      ]);\n    } catch (e) {
+    try {
+      bot = { username: (await api.getMe()).username }; botError = null;\n      try {
+        await api.setMyCommands([
+          { command: 'menu', description: 'Ouvrir le menu interactif' },
+          { command: 'nouveau', description: 'Nouvelle conversation' },
+          { command: 'stop', description: 'Interrompre la réponse en cours' },
+          { command: 'cout', description: 'Consulter les dépenses du jour' },
+          { command: 'aide', description: 'Afficher l’aide' },
+        ]);
+      } catch (e) { d.log(`Telegram : impossible d’enregistrer les commandes natives : ${e instanceof Error ? e.message : String(e)}`); }
+    } catch (e) {
       botError = e instanceof Error ? e.message : String(e);
       if (gen === generation) meTimer = setTimeout(() => void fetchMe(gen), 60_000);
     }
