@@ -48,7 +48,7 @@ export function evaluateImprovementExperiment(
   const experiment = db.prepare(`SELECT e.id,e.cycle_id,e.status,e.input_json,c.status AS cycle_status
     FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id WHERE e.id=?`)
     .get(input.experimentId) as any;
-  if (!experiment || experiment.status !== 'completed' || !['queued','running'].includes(experiment.cycle_status)) {
+  if (!experiment || experiment.status !== 'completed' || !['queued','running','paused'].includes(experiment.cycle_status)) {
     return 'Expérience terminée et cycle actif requis pour l’évaluation.';
   }
   if (db.prepare('SELECT 1 FROM improvement_evaluations WHERE experiment_id=?').get(input.experimentId)) {
