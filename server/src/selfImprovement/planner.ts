@@ -71,7 +71,7 @@ export async function createImprovementPlan(
   now = new Date(),
 ): Promise<{ experimentId: string; plan: ImprovementPlan; teamId: string } | string> {
   const cycle = getImprovementCycle(db, input.cycleId);
-  if (!cycle || !['queued','running'].includes(cycle.status)) return 'Cycle absent ou inactif.';
+  if (!cycle || !['queued','running','paused'].includes(cycle.status)) return 'Cycle absent ou inactif.';
   const objective = db.prepare("SELECT id,title,description,success_criteria_json,status FROM improvement_objectives WHERE id=? AND cycle_id=?")
     .get(input.objectiveId, input.cycleId) as any;
   if (!objective || !['proposed','accepted'].includes(objective.status)) return 'Objectif introuvable ou non planifiable.';
