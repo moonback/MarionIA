@@ -83,3 +83,19 @@ test('does not persist results if kill switch activates while provider is runnin
   expect(await runImprovementBenchmark(db, 'exp-benchmark', provider)).toContain('Kill switch');
   expect(db.prepare('SELECT COUNT(*) AS count FROM improvement_benchmark_runs').get()).toMatchObject({ count: 0 });
 });
+
+test('prevents duplicate concurrent benchmark executions for one experiment', async () => {
+  const db = makeDb(); seed(db);
+  let release!: (value: any) => void;
+  const pending = new Promise<any>(resolve => { release = resolve; });
+  const provider = { id: 'slow-provider', run: async () => pending };
+  const first = runImprovementBenchmark(db, 'exp-benchmark', provider);
+  await Promise.resolve();
+  expect(await runImprovementBenchmark(db, 'exp-benchmark', provider)).toContain('déjà en cours');
+  release({
+    suiteId: 'fixed-suite-v1', datasetSha256: 'd'.repeat(64),
+    baseline: metrics.baseline, candidate: metrics.candidate,
+  });
+  const result = await first;
+  expect(typeof result).not.toBe('string');
+});
