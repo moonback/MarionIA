@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
 import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { activateImprovementKillSwitch, updateImprovementSchedulerSettings } from '../src/selfImprovement/scheduler.ts';
 import { adoptImprovementCandidate, proposeImprovementCandidate, rollbackImprovementDeployment } from '../src/selfImprovement/candidateManager.ts';
 
 const dbs: ReturnType<typeof openDb>[] = [];
@@ -17,6 +18,7 @@ function seed(db: ReturnType<typeof openDb>, kind = 'strategy') {
   db.prepare(`INSERT INTO improvement_evaluations
     (id,experiment_id,baseline_json,candidate_json,passed,reason,created_at)
     VALUES ('eval-candidate','exp-candidate','{}','{}',1,'ok',?)`).run(at);
+  updateImprovementSchedulerSettings(db, { paused: false });
   return cycle;
 }
 
@@ -52,4 +54,16 @@ test('never auto-adopts code candidates and rejects duplicate active deployment 
   const code = proposeImprovementCandidate(db, { experimentId: 'exp-candidate', artifact: { kind: 'code', payload: { patch: 'diff' } } });
   if (typeof code === 'string') throw new Error(code);
   expect(adoptImprovementCandidate(db, code.candidateId)).toContain('code');
+});
+
+test('blocks candidate staging while scheduler is paused or kill switch is active', () => {
+  const db = makeDb(); seed(db);
+  const candidate = proposeImprovementCandidate(db, { experimentId: 'exp-candidate', artifact: { kind: 'strategy', payload: { approach: 'guarded' } } });
+  if (typeof candidate === 'string') throw new Error(candidate);
+  updateImprovementSchedulerSettings(db, { paused: true });
+  expect(adoptImprovementCandidate(db, candidate.candidateId)).toContain('Ordonnanceur en pause');
+  updateImprovementSchedulerSettings(db, { paused: false });
+  activateImprovementKillSwitch(db);
+  expect(adoptImprovementCandidate(db, candidate.candidateId)).toContain('Kill switch');
+  expect(db.prepare('SELECT status FROM improvement_candidates WHERE id=?').get(candidate.candidateId)).toMatchObject({ status: 'proposed' });
 });
