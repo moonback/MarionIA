@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { appendImprovementAudit } from './repository.ts';
+import { getImprovementSchedulerStatus } from './scheduler.ts';
 
 type CandidateKind = 'prompt' | 'configuration' | 'strategy' | 'code';
 type Artifact = { kind: CandidateKind; payload: Record<string, unknown> };
@@ -66,6 +67,8 @@ export function proposeImprovementCandidate(
 export function adoptImprovementCandidate(
   db: DatabaseSync, candidateId: string, now = new Date(),
 ): { deploymentId: string; candidateId: string; stagedKey: string } | string {
+  const scheduler = getImprovementSchedulerStatus(db, now);
+  if (!scheduler.canRun) return scheduler.killSwitch ? 'Kill switch actif : staging interdit.' : scheduler.paused ? 'Ordonnanceur en pause : staging interdit.' : 'Budget global épuisé : staging interdit.';
   const candidate = db.prepare(`SELECT c.id,c.experiment_id,c.version,c.artifact_json,c.status,
       e.cycle_id,e.kind,ev.passed
     FROM improvement_candidates c
