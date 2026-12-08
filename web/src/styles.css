@@ -704,6 +704,9 @@ mark { background: var(--accent-soft); color: var(--accent-text); border-radius:
   box-shadow: none !important; resize: none; font-size: 15.5px; line-height: 1.55; field-sizing: content; overflow-y: auto;
 }
 .composer textarea:focus-visible, .palette-input input:focus-visible, .edit-box textarea:focus-visible { outline: none; }
+.composer textarea::placeholder { transition: opacity .25s ease; }
+.composer textarea[data-ph-hidden]::placeholder { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .composer textarea::placeholder { transition: none; } }
 .composer .icon {
   width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 99px; background: transparent; color: var(--muted);
 }

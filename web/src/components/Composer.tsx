@@ -24,9 +24,27 @@ const usd = (n: number) => `$${n.toFixed(n >= 1 ? 2 : 4)}`;
 
 const ACCEPT = 'image/*,.pdf,.docx,.txt,.md,.csv,.tsv,.json,.xml,.html,.log,.yaml,.yml,text/*';
 const list = (fs: File[]) => fs.map((f) => `« ${f.name} »`).join(', ');
-
+const PLACEHOLDER_IDEAS = [
+  'Comment puis-je vous aider ? (/ prompt · @ document · image=description)',
+  'Résume ce document en trois points…',
+  'image=un chat astronaute sur la lune, style aquarelle',
+  'Tape / pour retrouver un prompt enregistré',
+  'Tape @ pour citer un document, # pour invoquer un projet',
+];
 export function Composer({ busy, vision, voice, onSend, onStop, estimate, suggestImage }: Props) {
   const [text, setText] = useState('');
+  // Placeholder animé : rotation des suggestions tant que le champ est vide (fondu géré en CSS via data-ph-hidden).
+  const [phIndex, setPhIndex] = useState(0);
+  const [phShown, setPhShown] = useState(true);
+  useEffect(() => {
+    if (text) return;
+    let hide: number | undefined;
+    const rotate = window.setInterval(() => {
+      setPhShown(false);
+      hide = window.setTimeout(() => { setPhIndex((i) => (i + 1) % PLACEHOLDER_IDEAS.length); setPhShown(true); }, 250);
+    }, 5000);
+    return () => { window.clearInterval(rotate); if (hide !== undefined) window.clearTimeout(hide); };
+  }, [text]);
   // Estimate once typing pauses; the latest estimate function is read from a ref so parent re-renders don't restart the wait.
   const [est, setEst] = useState<Estimate | null>(null);
   const estimateRef = useRef(estimate);
@@ -258,7 +276,8 @@ export function Composer({ busy, vision, voice, onSend, onStop, estimate, sugges
         </ul>
       )}
       <textarea
-        ref={area} rows={1} value={text} placeholder="Écris à Marion…  ( / prompt · @ document · # projet · image=description pour générer une image )" aria-label="Message"
+        ref={area} rows={1} value={text} placeholder={text ? '' : PLACEHOLDER_IDEAS[phIndex]} aria-label="Message" enterKeyHint="send" autoComplete="off"
+        data-ph-hidden={!phShown || undefined}
         role="combobox" aria-autocomplete="list" aria-expanded={menuOpen || mentionOpen || projectMentionOpen}
         aria-controls={menuOpen ? 'slash-menu' : mentionOpen ? 'mention-menu' : projectMentionOpen ? 'project-mention-menu' : undefined}
         aria-activedescendant={matches[active] ? `slash-${matches[active].id}` : mentionMatches[active] ? `mention-${active}` : projectMatches[active] ? `project-mention-${projectMatches[active].id}` : undefined}
