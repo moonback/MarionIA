@@ -9,13 +9,13 @@ const dbs: ReturnType<typeof openDb>[] = [];
 const makeDb = () => { const db = openDb(':memory:'); dbs.push(db); return db; };
 afterEach(() => { for (const db of dbs.splice(0)) db.close(); });
 
-function seed(db: ReturnType<typeof openDb>, kind = 'strategy') {
+function seed(db: ReturnType<typeof openDb>, kind = 'strategy', status = 'completed') {
   const cycle = createImprovementCycle(db, { hypothesis: 'Tester adoption contrôlée', budgetUsd: 1 });
   if (typeof cycle === 'string') throw new Error(cycle);
   const at = new Date().toISOString();
   db.prepare(`INSERT INTO improvement_experiments
     (id,cycle_id,kind,status,input_json,cost_usd,created_at,updated_at)
-    VALUES ('exp-candidate',?,?,'completed','{}',0,?,?)`).run(cycle.id, kind, at, at);
+    VALUES ('exp-candidate',?,?, '{}',0,?,?)`).run(cycle.id, kind, status, at, at);
   updateImprovementSchedulerSettings(db, { paused: false });
   return cycle;
 }
@@ -102,4 +102,12 @@ test('blocks candidate creation while scheduler is paused or kill switch is acti
   activateImprovementKillSwitch(db);
   expect(proposeImprovementCandidate(db, { experimentId: 'exp-candidate', artifact: { kind: 'strategy', payload: {} } }))
     .toContain('Kill switch');
+});
+
+test('allows freezing a prompt candidate directly from a queued plan', () => {
+  const db = makeDb(); seed(db, 'prompt', 'queued');
+  const result = proposeImprovementCandidate(db, {
+    experimentId: 'exp-candidate', artifact: { kind: 'prompt', payload: { content: 'Réponds précisément.' } },
+  });
+  expect(result).toMatchObject({ kind: 'prompt' });
 });
