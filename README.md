@@ -250,10 +250,13 @@ Seules les discussions privées appairées sont servies ; tout autre message est
 
 | Commande | Effet |
 |---|---|
+| `/menu` | Ouvre le tableau de bord interactif |
 | `/nouveau` | Nouvelle conversation |
 | `/stop` | Interrompt la réponse en cours |
 | `/cout` | Dépense du jour |
-| `/aide` | Liste des commandes |
+| `/aide` | Aide et commandes |
+
+Le menu interactif est également proposé après l’appairage et via le bouton de menu Telegram. Il permet de créer une conversation, reprendre une conversation récente, consulter l’état de la session et les dépenses du jour, interrompre une exécution et afficher l’aide. Les boutons sont réservés à la discussion privée appairée.
 
 - **Photos** : jusqu'à 4 par message, 5 Mo chacune, si le modèle lit les images.
 - **Documents** : PDF, DOCX et fichiers texte jusqu'à 10 Mo ; le texte est extrait sur ton PC.
