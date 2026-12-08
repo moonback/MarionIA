@@ -75,7 +75,7 @@ test('does not persist results if kill switch activates while provider is runnin
     run: async () => {
       activateImprovementKillSwitch(db);
       return {
-        suiteId: 'fixed-suite-v1', datasetSha256: 'c'.repeat(64),
+        suiteId: 'fixed-suite-v1', datasetSha256: 'c'.repeat(64), modelId: 'test-model', baselineSha256: 'e'.repeat(64),
         baseline: metrics.baseline, candidate: metrics.candidate,
       };
     },
