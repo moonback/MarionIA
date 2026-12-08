@@ -231,7 +231,11 @@ export const MIGRATIONS: string[] = [
   CREATE TRIGGER improvement_candidate_artifact_immutable
     BEFORE UPDATE OF artifact_json ON improvement_candidates
     WHEN EXISTS (SELECT 1 FROM improvement_evaluations WHERE experiment_id=OLD.experiment_id)
-    BEGIN SELECT RAISE(ABORT,'evaluated candidate artifacts are immutable'); END;`,
+    BEGIN SELECT RAISE(ABORT,'evaluated candidate artifacts are immutable'); END;
+  CREATE TRIGGER improvement_candidate_no_delete_after_evaluation
+    BEFORE DELETE ON improvement_candidates
+    WHEN EXISTS (SELECT 1 FROM improvement_evaluations WHERE experiment_id=OLD.experiment_id)
+    BEGIN SELECT RAISE(ABORT,'evaluated candidate artifacts cannot be deleted'); END;`,
 
 
 ];
