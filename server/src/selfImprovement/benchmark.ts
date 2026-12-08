@@ -22,6 +22,8 @@ export type ImprovementBenchmarkProvider = {
   }>;
 };
 
+const activeBenchmarkIds = new Set<string>();
+
 const validSnapshot = (value: unknown): value is EvaluationSnapshot => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const entries = Object.entries(value as Record<string, unknown>);
@@ -65,6 +67,8 @@ export async function runImprovementBenchmark(
   try { plan = JSON.parse(experiment.input_json)?.plan; } catch { return 'Plan expérimental invalide.'; }
   if (!plan) return 'Plan expérimental absent.';
   const candidateSha256 = createHash('sha256').update(experiment.artifact_json, 'utf8').digest('hex');
+  if (activeBenchmarkIds.has(experimentId)) return 'Un benchmark est déjà en cours pour cette expérience.';
+  activeBenchmarkIds.add(experimentId);
   let result: Awaited<ReturnType<ImprovementBenchmarkProvider['run']>>;
   try {
     result = await provider.run({
@@ -75,6 +79,8 @@ export async function runImprovementBenchmark(
   } catch {
     appendImprovementAudit(db, experiment.cycle_id, 'benchmark.failed', { experimentId, providerId: provider.id }, now);
     return 'Le fournisseur de benchmark a échoué ; aucune mesure n’a été enregistrée.';
+  } finally {
+    activeBenchmarkIds.delete(experimentId);
   }
   if (!result || typeof result.suiteId !== 'string' || !result.suiteId.trim() || result.suiteId.length > 120 ||
       !/^[a-f0-9]{64}$/i.test(result.datasetSha256) ||
