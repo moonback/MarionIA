@@ -89,6 +89,7 @@ test('binds evaluation to the exact immutable candidate artifact', () => {
   const artifact = db.prepare('SELECT artifact_json FROM improvement_candidates WHERE id=?').get('candidate-eval') as { artifact_json: string };
   expect(row.candidate_sha256).toBe(createHash('sha256').update(artifact.artifact_json, 'utf8').digest('hex'));
   expect(() => db.prepare('UPDATE improvement_candidates SET artifact_json=? WHERE id=?').run('{}', 'candidate-eval')).toThrow(/immutable/);
+  expect(() => db.prepare('DELETE FROM improvement_candidates WHERE id=?').run('candidate-eval')).toThrow(/cannot be deleted/);
 });
 
 test('refuses evaluation until exactly one candidate artifact is frozen', () => {
