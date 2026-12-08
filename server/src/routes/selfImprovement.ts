@@ -11,6 +11,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
     const cycles = listImprovementCycles(deps.db, 50);
     const experiments = deps.db.prepare(`SELECT id,cycle_id,objective_id,kind,status,cost_usd,created_at,updated_at
       FROM improvement_experiments ORDER BY created_at DESC LIMIT 100`).all();
+    const objectives = deps.db.prepare(`SELECT id,cycle_id,title,description,success_criteria_json,status,created_at,updated_at FROM improvement_objectives ORDER BY created_at DESC LIMIT 100`).all();
     const candidates = deps.db.prepare(`SELECT c.id,c.experiment_id,c.version,c.status,c.created_at,c.updated_at,e.kind
       FROM improvement_candidates c JOIN improvement_experiments e ON e.id=c.experiment_id
       ORDER BY c.created_at DESC LIMIT 100`).all();
@@ -22,7 +23,7 @@ export function register(app: FastifyInstance, deps: AppDeps): void {
       FROM improvement_metrics GROUP BY name,unit ORDER BY name LIMIT 100`).all();
     return {
       scheduler: getImprovementSchedulerStatus(deps.db, deps.now?.() ?? new Date()),
-      cycles, experiments, candidates, deployments, metrics,
+      cycles, objectives, experiments, candidates, deployments, metrics,
       audit: listImprovementAudit(deps.db, null, 100),
     };
   });
