@@ -94,3 +94,12 @@ test('rejects a plan whose model cost exceeds the remaining cycle budget', async
   expect(db.prepare('SELECT COUNT(*) AS n FROM improvement_experiments').get()).toMatchObject({ n: 0 });
   expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0 });
 });
+
+test('allows planning from a diagnosed paused cycle', async () => {
+  const db = makeDb(), cycle = seed(db);
+  db.prepare("UPDATE improvement_cycles SET status='paused' WHERE id=?").run(cycle.id);
+  const result = await createImprovementPlan(db, fakeClient(), { cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1' });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.plan.title).toBe(plan.title);
+  expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get(result.experimentId)).toMatchObject({ status: 'queued' });
+});
