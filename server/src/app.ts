@@ -8,6 +8,7 @@ import type { McpManager } from './mcp.ts';
 import type { TelegramService } from './telegram/index.ts';
 import type { BrowserManager } from './browser/browserManager.ts';
 import type { UpdateService } from './update.ts';
+import type { ImprovementBenchmarkProvider } from './selfImprovement/benchmark.ts';
 import { register as chat } from './routes/chat.ts';
 import { register as conversations } from './routes/conversations.ts';
 import { register as memories } from './routes/memories.ts';
@@ -46,6 +47,7 @@ export type AppDeps = {
   telegram?: TelegramService;
   browser?: BrowserManager;
   update?: UpdateService;
+  improvementBenchmarkProvider?: ImprovementBenchmarkProvider;
   accessToken?: string;
   allowedHosts?: string[];
 };
