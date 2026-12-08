@@ -20,6 +20,7 @@ export function SelfImprovementPage() {
   const [selectedTeam,setSelectedTeam] = useState('');
   const [lastPlan,setLastPlan] = useState<Awaited<ReturnType<typeof api.planSelfImprovementObjective>>['plan']|null>(null);
   const [candidatePrompt,setCandidatePrompt] = useState('');
+  const [candidateStrategy,setCandidateStrategy] = useState('{\n  "maxMembers": 4,\n  "maxArbitrationRounds": 3,\n  "maxStepsPerAgent": 6\n}');
   const budgetsInitialized = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -41,6 +42,13 @@ export function SelfImprovementPage() {
     if (!hypothesis.trim() || !Number.isFinite(amount) || amount<=0 || amount>100) { setError('Indiquez une hypothèse et un budget compris entre 0 et 100 $.'); return; }
     void action(async()=>{ await api.createSelfImprovementCycle(hypothesis.trim(),amount); setHypothesis(''); });
   };
+  const proposeStrategy = (experimentId:string) => {
+    let policy:unknown;
+    try { policy=JSON.parse(candidateStrategy); }
+    catch { setError('La stratégie doit être un JSON valide.'); return; }
+    if (!policy || typeof policy!=='object' || Array.isArray(policy)) { setError('La stratégie doit être un objet JSON.'); return; }
+    void action(()=>api.proposeSelfImprovementStrategyCandidate(experimentId,policy as {maxMembers:number;maxArbitrationRounds:number;maxStepsPerAgent:number}));
+  };
   const saveBudgets = () => {
     const d=Number(daily),m=Number(monthly);
     if(!Number.isFinite(d)||!Number.isFinite(m)||d<0.1||m<0.1||d>1000||m>1000){setError('Les budgets doivent être compris entre 0,1 et 1 000 $.');return;}
@@ -55,7 +63,7 @@ export function SelfImprovementPage() {
     {error && <div className="banner" role="alert">{error}</div>}
     <section className="si-alert" aria-live="polite">
       <div><strong>{s.killSwitch ? 'Kill switch activé' : s.paused ? 'Ordonnanceur en pause' : 'Ordonnanceur activé'}</strong>
-        <p>{s.killSwitch ? 'Toute réservation de cycle est bloquée.' : 'Le worker traite les diagnostics agrégés. Les candidats de prompt peuvent être évalués sur la suite fixe après leur proposition ; le staging reste isolé.'}</p>
+        <p>{s.killSwitch ? 'Toute réservation de cycle est bloquée.' : 'Le worker traite les diagnostics agrégés. Les prompts et stratégies bornées disposent de suites de benchmark hôte ; le staging reste isolé.'}</p>
       </div>
       <div className="si-actions">
         {s.killSwitch
@@ -123,9 +131,10 @@ export function SelfImprovementPage() {
     <section className="panel">
       <h2>Expériences et candidats</h2>
       <label>Contenu du candidat prompt<textarea rows={4} maxLength={8000} value={candidatePrompt} onChange={e=>setCandidatePrompt(e.target.value)} placeholder="Saisissez le prompt complet à comparer à la persona active."/></label>
-      <p className="si-note">Le contenu est figé dans un candidat. Il ne modifie pas la persona active ; il sera comparé sur la suite fixe avant toute évaluation.</p>
+      <label>Politique candidate d’orchestration (JSON)<textarea rows={5} maxLength={2000} value={candidateStrategy} onChange={e=>setCandidateStrategy(e.target.value)} spellCheck={false}/></label>
+      <p className="si-note">Les candidats sont figés avant mesure. Le replay stratégie est déterministe et limité à 12 scénarios synthétiques ; il ne modifie pas le moteur d’orchestration actif et ses unités de capacité ne sont pas des coûts réels.</p>
       {data.experiments.length===0 ? <p className="empty">Aucune expérience pour le moment.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Type</th><th>État</th><th>Coût</th><th>Créée</th><th>Actions</th></tr></thead><tbody>
-        {data.experiments.map(e=>{const candidate=data.candidates.find(c=>c.experiment_id===e.id&&c.status==='proposed');const benchmark=data.benchmarks.find(b=>b.experiment_id===e.id);const evaluation=data.evaluations.find(v=>v.experiment_id===e.id);return <tr key={e.id}><td>{e.kind}</td><td><span className={'status-pill status-'+e.status}>{statusLabel[e.status]??e.status}</span>{evaluation&&<small>{evaluation.passed?'Évaluation positive':'Évaluation négative'}</small>}</td><td>{money(e.cost_usd)}</td><td>{dateLabel(e.created_at)}</td><td>{e.kind==='prompt'&&['completed','queued'].includes(e.status)&&!candidate&&<button className="secondary" disabled={busy||!s.canRun||!candidatePrompt.trim()} onClick={()=>void action(()=>api.proposeSelfImprovementCandidate(e.id,candidatePrompt))}>Figer le candidat</button>}{e.kind==='prompt'&&['completed','queued'].includes(e.status)&&candidate&&!benchmark&&<button className="secondary" disabled={busy||!s.canRun} onClick={()=>void action(()=>api.benchmarkSelfImprovementExperiment(e.id))}>Lancer benchmark</button>}{e.kind==='prompt'&&['completed','queued'].includes(e.status)&&candidate&&benchmark&&!evaluation&&<button className="secondary" disabled={busy||s.killSwitch} onClick={()=>void action(()=>api.evaluateSelfImprovementExperiment(e.id))}>Évaluer</button>}</td></tr>})}
+        {data.experiments.map(e=>{const candidate=data.candidates.find(c=>c.experiment_id===e.id&&c.status==='proposed');const benchmark=data.benchmarks.find(b=>b.experiment_id===e.id);const evaluation=data.evaluations.find(v=>v.experiment_id===e.id);return <tr key={e.id}><td>{e.kind}</td><td><span className={'status-pill status-'+e.status}>{statusLabel[e.status]??e.status}</span>{evaluation&&<small>{evaluation.passed?'Évaluation positive':'Évaluation négative'}</small>}</td><td>{money(e.cost_usd)}</td><td>{dateLabel(e.created_at)}</td><td>{e.kind==='prompt'&&['completed','queued'].includes(e.status)&&!candidate&&<button className="secondary" disabled={busy||!s.canRun||!candidatePrompt.trim()} onClick={()=>void action(()=>api.proposeSelfImprovementCandidate(e.id,candidatePrompt))}>Figer le prompt</button>}{e.kind==='strategy'&&['completed','queued'].includes(e.status)&&!candidate&&<button className="secondary" disabled={busy||!s.canRun||!candidateStrategy.trim()} onClick={()=>proposeStrategy(e.id)}>Figer la stratégie</button>}{['prompt','strategy'].includes(e.kind)&&['completed','queued'].includes(e.status)&&candidate&&!benchmark&&<button className="secondary" disabled={busy||!s.canRun} onClick={()=>void action(()=>api.benchmarkSelfImprovementExperiment(e.id))}>Lancer benchmark</button>}{['prompt','strategy'].includes(e.kind)&&['completed','queued'].includes(e.status)&&candidate&&benchmark&&!evaluation&&<button className="secondary" disabled={busy||s.killSwitch} onClick={()=>void action(()=>api.evaluateSelfImprovementExperiment(e.id))}>Évaluer</button>}</td></tr>})}
       </tbody></table></div>}
       {data.candidates.length>0&&<div className="si-candidates">{data.candidates.map(c=><div key={c.id}><span><strong>{c.kind}</strong> · {c.version}<small>{statusLabel[c.status]??c.status}</small></span>{c.status==='proposed'&&<button className="secondary" disabled={busy||c.kind==='code'} title={c.kind==='code'?'Adoption du code désactivée sans sandbox auditée.':'Placer en staging isolé'} onClick={()=>void action(()=>api.adoptSelfImprovementCandidate(c.id))}>Mettre en staging</button>}</div>)}</div>}
     </section>
