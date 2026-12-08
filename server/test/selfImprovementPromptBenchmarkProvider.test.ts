@@ -41,7 +41,7 @@ test('runs the fixed prompt suite and computes exact-match metrics on the server
     candidateArtifact: { kind: 'prompt', payload: { content: 'candidate' } },
   });
   expect(result.suiteId).toBe('marion-prompt-following-v1');
-  expect(result.datasetSha256).toMatch(/^[a-f0-9]{64}$/);
+  expect(result.datasetSha256).toBe('524f01757ae34c184e64801348cf7a667221d392e9ad41c284499eaa74b4fda1');
   expect(result.baseline['quality.exact_match_rate']).toMatchObject({ value: 0, sampleSize: 4, unit: 'ratio' });
   expect(result.candidate['quality.exact_match_rate']).toMatchObject({ value: 1, sampleSize: 4, unit: 'ratio' });
   expect(calls).toHaveLength(8);
@@ -76,4 +76,23 @@ test('rejects candidate prompt payloads without explicit content', async () => {
     baselineArtifact: 'baseline',
     candidateArtifact: { kind: 'prompt', payload: { instructions: 'ambiguous' } },
   })).rejects.toThrow('payload.content or payload.prompt');
+});
+
+test('audits real model cost even when a single call exceeds the cycle remainder', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const client = {
+    complete: async () => ({
+      content: 'PING', annotations: [],
+      usage: { promptTokens: 10, completionTokens: 10, cost: 1.25 },
+    }),
+  } as unknown as LlmClient;
+  const provider = createPromptBenchmarkProvider(db, client);
+  await expect(provider.run({
+    experimentId: 'exp', cycleId: cycle.id, kind: 'prompt', plan: {},
+    baselineArtifact: 'baseline',
+    candidateArtifact: { kind: 'prompt', payload: { content: 'candidate' } },
+  })).rejects.toThrow('incurred cost was audited');
+  const status = (await import('../src/selfImprovement/scheduler.ts')).getImprovementSchedulerStatus(db);
+  expect(status.dailySpentUsd).toBeCloseTo(1.25);
+  expect(status.monthlySpentUsd).toBeCloseTo(1.25);
 });
