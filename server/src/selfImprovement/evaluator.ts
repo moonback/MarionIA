@@ -34,8 +34,10 @@ const validSnapshot = (snapshot: unknown): snapshot is EvaluationSnapshot => {
 const parseJson = (raw: string): any => { try { return JSON.parse(raw); } catch { return null; } };
 
 /**
- * Compares trusted measurements against server-owned plan criteria.
- * This function does not call an LLM, execute code, or adopt a candidate.
+ * Compares supplied snapshots against server-owned plan criteria and binds the result
+ * to the exact pre-frozen candidate artifact. Snapshot provenance is not yet attested;
+ * callers must not treat a passing result as a trusted benchmark until the server-side
+ * benchmark provider is implemented. No LLM, code execution or adoption occurs here.
  */
 export function evaluateImprovementExperiment(
   db: DatabaseSync,
