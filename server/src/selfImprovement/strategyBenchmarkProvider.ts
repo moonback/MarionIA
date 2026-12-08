@@ -3,6 +3,12 @@ import type { ImprovementBenchmarkProvider } from './benchmark.ts';
 import type { EvaluationSnapshot } from './evaluator.ts';
 
 const SUITE_ID = 'marion-orchestration-policy-replay-v1';
+export const STRATEGY_BENCHMARK_CRITERIA = [
+  { metric: 'orchestration.task_success_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 12 },
+  { metric: 'orchestration.resource_capacity_units', operator: 'less_than_or_equal', target: 104, minSampleSize: 12 },
+  { metric: 'orchestration.scenario_contract_validation_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 12 },
+] as const;
+
 const DEFAULT_POLICY = Object.freeze({
   maxMembers: 8,
   maxArbitrationRounds: 3,
