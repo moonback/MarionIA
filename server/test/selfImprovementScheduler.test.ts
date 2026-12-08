@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
-import { createImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { createImprovementCycle, recordImprovementSpend } from '../src/selfImprovement/repository.ts';
 import {
   activateImprovementKillSwitch, claimNextImprovementCycle, getImprovementSchedulerStatus,
   resetImprovementKillSwitch, updateImprovementSchedulerSettings,
@@ -46,8 +46,20 @@ test('global daily and monthly spend stops further claims', () => {
   const db = makeDb();
   const cycle = createImprovementCycle(db, { hypothesis: 'Budget guard', budgetUsd: 2 });
   if (typeof cycle === 'string') throw new Error(cycle);
-  db.prepare('UPDATE improvement_cycles SET spent_usd=1.5 WHERE id=?').run(cycle.id);
+  expect(recordImprovementSpend(db, cycle.id, 1.5)).toBe(true);
   updateImprovementSchedulerSettings(db, { paused: false, dailyBudgetUsd: 1, monthlyBudgetUsd: 10 });
   expect(getImprovementSchedulerStatus(db).dailyRemainingUsd).toBe(0);
   expect(claimNextImprovementCycle(db)).toContain('Budget global');
+});
+
+test('daily budget counts spend time, not the cycle creation date', () => {
+  const db = makeDb();
+  const created = new Date('2026-12-07T23:55:00.000Z');
+  const spent = new Date('2026-12-08T00:05:00.000Z');
+  const cycle = createImprovementCycle(db, { hypothesis: 'Midnight boundary', budgetUsd: 2 }, created);
+  if (typeof cycle === 'string') throw new Error(cycle);
+  expect(recordImprovementSpend(db, cycle.id, 1.2, spent)).toBe(true);
+  updateImprovementSchedulerSettings(db, { paused: false, dailyBudgetUsd: 1, monthlyBudgetUsd: 10 }, spent);
+  expect(getImprovementSchedulerStatus(db, spent).dailySpentUsd).toBeCloseTo(1.2);
+  expect(claimNextImprovementCycle(db, spent)).toContain('Budget global');
 });
