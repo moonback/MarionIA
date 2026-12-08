@@ -259,6 +259,15 @@ export const MIGRATIONS: string[] = [
    ALTER TABLE improvement_benchmark_runs ADD COLUMN baseline_sha256 TEXT NOT NULL DEFAULT '';`,
 
 
+  // Benchmark evidence is append-only after the host runner has persisted it.
+  `CREATE TRIGGER improvement_benchmark_no_update
+     BEFORE UPDATE ON improvement_benchmark_runs
+     BEGIN SELECT RAISE(ABORT,'benchmark evidence is immutable'); END;
+   CREATE TRIGGER improvement_benchmark_no_delete
+     BEFORE DELETE ON improvement_benchmark_runs
+     BEGIN SELECT RAISE(ABORT,'benchmark evidence cannot be deleted'); END;`,
+
+
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
