@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { appendImprovementAudit } from './repository.ts';
 import { getImprovementSchedulerStatus } from './scheduler.ts';
@@ -34,11 +34,16 @@ function validateArtifact(value: unknown, expectedKind: string): Artifact | stri
 export function proposeImprovementCandidate(
   db: DatabaseSync, input: { experimentId: string; artifact: unknown }, now = new Date(),
 ): { candidateId: string; version: string; kind: CandidateKind } | string {
-  const experiment = db.prepare(`SELECT e.id,e.cycle_id,e.kind,e.status,ev.passed
-    FROM improvement_experiments e LEFT JOIN improvement_evaluations ev ON ev.experiment_id=e.id
-    WHERE e.id=?`).get(input.experimentId) as any;
-  if (!experiment || experiment.status !== 'completed' || experiment.passed !== 1) {
-    return 'Une expérience terminée avec une évaluation positive est obligatoire.';
+  const experiment = db.prepare('SELECT id,cycle_id,kind,status FROM improvement_experiments WHERE id=?')
+    .get(input.experimentId) as any;
+  if (!experiment || experiment.status !== 'completed') {
+    return 'Une expérience terminée est obligatoire pour préparer son candidat.';
+  }
+  if (db.prepare(\"SELECT 1 FROM improvement_evaluations WHERE experiment_id=?\").get(input.experimentId)) {
+    return 'Le candidat doit être figé avant son évaluation ; cette expérience a déjà été évaluée.';
+  }
+  if (db.prepare(\"SELECT 1 FROM improvement_candidates WHERE experiment_id=? AND status='proposed'\").get(input.experimentId)) {
+    return 'Un candidat est déjà proposé pour cette expérience.';
   }
   const validated = validateArtifact(input.artifact, experiment.kind);
   if (typeof validated === 'string') return validated;
@@ -68,12 +73,14 @@ export function adoptImprovementCandidate(
   db: DatabaseSync, candidateId: string, now = new Date(),
 ): { deploymentId: string; candidateId: string; stagedKey: string } | string {
   const candidate = db.prepare(`SELECT c.id,c.experiment_id,c.version,c.artifact_json,c.status,
-      e.cycle_id,e.kind,ev.passed
+      e.cycle_id,e.kind,ev.passed,ev.candidate_sha256
     FROM improvement_candidates c
     JOIN improvement_experiments e ON e.id=c.experiment_id
     JOIN improvement_evaluations ev ON ev.experiment_id=e.id
     WHERE c.id=?`).get(candidateId) as any;
   if (!candidate || candidate.status !== 'proposed' || candidate.passed !== 1) return 'Candidat absent, déjà traité ou non évalué positivement.';
+  const artifactHash = createHash('sha256').update(candidate.artifact_json, 'utf8').digest('hex');
+  if (!candidate.candidate_sha256 || candidate.candidate_sha256 !== artifactHash) return 'L’artefact évalué ne correspond plus au candidat ; staging refusé.';
   if (candidate.kind === 'code') return 'Les candidats de code ne peuvent pas être adoptés automatiquement.';
   const scheduler = getImprovementSchedulerStatus(db, now);
   if (!scheduler.canRun) return scheduler.killSwitch ? 'Kill switch actif : staging interdit.' : scheduler.paused ? 'Ordonnanceur en pause : staging interdit.' : 'Budget global épuisé : staging interdit.';
