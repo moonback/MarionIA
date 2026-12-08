@@ -91,13 +91,28 @@ async function executeOne(deps:Deps, goal:Objective, step:ObjectiveStep, signal:
     db.prepare('UPDATE autonomous_objective_steps SET conversation_id=? WHERE id=?').run(conversationId,step.id);
     addMessage(db,{conversationId,role:'user',content:`Objectif global : ${goal.goal}\n\nÉtape ${step.position} : ${step.title}\n\nInstructions :\n${step.instructions}\n\nCritères de réussite :\n${step.successCriteria}\n\nTravaille uniquement sur cette étape. Utilise les outils autorisés si nécessaire. Vérifie ton résultat par rapport aux critères. Si tu ne peux pas vérifier un critère, indique-le explicitement. Ne prétends jamais avoir effectué une action non réalisée.`});
   }
-  const tools=buildToolset('autonomous');
+  const settings=getSettings(db);
+  // An autonomous mission never bypasses an approval rule: tools configured as "ask" or "deny"
+  // are not exposed to the background agent and therefore cannot be called unattended.
+  const tools=buildToolset('autonomous').filter(tool=>{
+    const mode=settings.toolApprovalModes[tool.name]??(tool.confirm||settings.confirmTools.includes(tool.name)?'ask':'auto');
+    return mode==='auto';
+  });
   const ctx:ToolCtx={db,client,mode:'autonomous',conversationId,bus,workspaceDir,now};
   const status=await runAgent({db,client,conversationId,model,tools,ctx,extra:[await memoryContext(db,goal.goal,client)],signal,onEvent:()=>{}});
   if (status!=='stop') throw new Error(status==='aborted'?'Exécution interrompue.':'Limite de 12 étapes agent atteinte.');
   const last=getMessages(db,conversationId).findLast(m=>m.role==='assistant'&&typeof m.content==='string'&&m.content.trim());
   const output=(last?.content as string|undefined)??'';
   if (!output) throw new Error('Aucun résultat produit.');
+  if (!budgetAvailable(db,goal.id,goal.budget)) throw new Error('Budget atteint avant la vérification du résultat.');
+  const verification=await client.complete({model,messages:[
+    {role:'system',content:'Tu es le vérificateur indépendant d’une étape de mission. Compare le résultat aux critères de réussite. Réponds uniquement en JSON valide : {"passed":boolean,"reason":"..."} . Ne considère pas une simple affirmation de réussite comme une preuve. Si les critères sont vagues, non démontrés ou partiellement satisfaits, passed=false.'},
+    {role:'user',content:`Étape : ${step.title}\nCritères de réussite : ${step.successCriteria}\nRésultat à vérifier :\n${output}`}
+  ]});
+  recordUsage(db,{conversationId,model,...verification.usage});
+  const raw=verification.content.trim().replace(/^\x60{3}(?:json)?\\s*/i,'').replace(/\\s*\x60{3}$/,'');
+  let verdict:any; try{verdict=JSON.parse(raw);}catch{throw new Error('Le vérificateur a retourné un résultat JSON invalide.');}
+  if(verdict?.passed!==true) throw new Error(`Vérification non validée : ${typeof verdict?.reason==='string'?verdict.reason.slice(0,1000):'critères de réussite non démontrés'}`);
   db.prepare("UPDATE autonomous_objective_steps SET status='completed',result=?,error=NULL WHERE id=?").run(output,step.id);
 }
 async function runObjective(deps:Deps,id:string):Promise<void> {
@@ -118,8 +133,19 @@ async function runObjective(deps:Deps,id:string):Promise<void> {
         const message=(e instanceof Error?e.message:String(e)).slice(0,1500);
         const attempts=(db.prepare('SELECT attempts FROM autonomous_objective_steps WHERE id=?').get(step.id) as {attempts:number}).attempts;
         db.prepare("UPDATE autonomous_objective_steps SET status=?,error=? WHERE id=?").run(attempts<2&&!ac.signal.aborted?'pending':'failed',message,step.id);
-        if (!ac.signal.aborted && attempts<2) { await new Promise(r=>setTimeout(r,500)); const retry=getObjective(db,id)?.steps?.find(s=>s.id===step.id); if(retry) { db.prepare("UPDATE autonomous_objective_steps SET status='running',attempts=attempts+1,error=NULL WHERE id=?").run(step.id); await executeOne(deps,goal,{...retry,status:'running',attempts:retry.attempts+1},ac.signal); } }
-        else throw e;
+        if (!ac.signal.aborted && attempts<2) {
+          await new Promise(r=>setTimeout(r,500));
+          const retry=getObjective(db,id)?.steps?.find(s=>s.id===step.id);
+          if(retry) {
+            db.prepare("UPDATE autonomous_objective_steps SET status='running',attempts=attempts+1,error=NULL WHERE id=?").run(step.id);
+            try { await executeOne(deps,goal,{...retry,status:'running',attempts:retry.attempts+1},ac.signal); }
+            catch(retryError) {
+              const retryMessage=(retryError instanceof Error?retryError.message:String(retryError)).slice(0,1500);
+              db.prepare("UPDATE autonomous_objective_steps SET status='failed',error=? WHERE id=?").run(retryMessage,step.id);
+              throw retryError;
+            }
+          }
+        } else throw e;
       }
     }
     const current=getObjective(db,id);
