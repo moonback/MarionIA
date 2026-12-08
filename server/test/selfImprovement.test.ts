@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'vitest';
 import { openDb } from '../src/db.ts';
-import { createImprovementCycle, getImprovementCycle, listImprovementAudit, listImprovementCycles, transitionImprovementCycle } from '../src/selfImprovement/repository.ts';
+import { createImprovementCycle, getImprovementCycle, listImprovementAudit, listImprovementCycles, recordImprovementSpend, transitionImprovementCycle } from '../src/selfImprovement/repository.ts';
 
 const dbs: ReturnType<typeof openDb>[] = [];
 const makeDb = () => { const db = openDb(':memory:'); dbs.push(db); return db; };
@@ -41,4 +41,16 @@ test('validates hypothesis and budget', () => {
   const db = makeDb();
   expect(createImprovementCycle(db, { hypothesis: ' ', budgetUsd: 1 })).toContain('hypothèse');
   expect(createImprovementCycle(db, { hypothesis: 'ok', budgetUsd: 0 })).toContain('budget');
+});
+
+test('defaults the baseline and refuses spending beyond the cycle budget', () => {
+  const db = makeDb();
+  const cycle = createImprovementCycle(db, { hypothesis: 'Mesurer une amélioration', budgetUsd: 1 });
+  if (typeof cycle === 'string') throw new Error(cycle);
+  expect(cycle.baseline).toEqual({});
+  expect(recordImprovementSpend(db, cycle.id, 0.6)).toBe(true);
+  expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(0.6);
+  expect(recordImprovementSpend(db, cycle.id, 0.5)).toBe(false);
+  expect(recordImprovementSpend(db, cycle.id, -0.1)).toBe(false);
+  expect(listImprovementAudit(db, cycle.id).map(event => event.event)).toEqual(['cycle.spend','cycle.spend','cycle.queued']);
 });
