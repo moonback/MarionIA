@@ -11,9 +11,10 @@ import { imageTools } from './image.ts';
 import { documentTools } from './documents.ts';
 import { browserTools } from './browser.ts';
 import { knowledgeTools } from '../knowledge.ts';
+import { mailTools } from './mail.ts';
 
 // Later tasks push their tools here.
-export const registry: ToolDef[] = [...memoryTools, ...knowledgeTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools, ...telegramTools, ...imageTools, ...documentTools, ...browserTools];
+export const registry: ToolDef[] = [...memoryTools, ...knowledgeTools, ...taskTools, ...fileTools, ...webTools, ...notifyTools, ...jobTools, ...planTools, ...telegramTools, ...imageTools, ...documentTools, ...browserTools, ...mailTools];
 
 export function buildToolset(mode: 'interactive' | 'autonomous', includeBrowser = false): ToolDef[] {
   const ready = registry.filter((t) => (t.available?.() ?? true) && (includeBrowser || !t.name.startsWith('browser_')));
