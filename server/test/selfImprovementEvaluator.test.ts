@@ -11,7 +11,7 @@ afterEach(() => { for (const db of dbs.splice(0)) db.close(); });
 
 function seed(db: ReturnType<typeof openDb>, criteria = [{
   metric: 'quality.error_rate', operator: 'less_than_or_equal', target: 0.1, minSampleSize: 20,
-}]) {
+}], candidateJson = JSON.stringify(improved), includeBenchmark = true) {
   const cycle = createImprovementCycle(db, { hypothesis: 'Évaluer une expérience', budgetUsd: 1 });
   if (typeof cycle === 'string') throw new Error(cycle);
   const at = new Date().toISOString();
@@ -23,11 +23,13 @@ function seed(db: ReturnType<typeof openDb>, criteria = [{
   db.prepare(`INSERT INTO improvement_candidates (id,experiment_id,version,artifact_json,status,created_at,updated_at)
     VALUES ('candidate-eval','exp-eval','1.0',?,'proposed',?,?)`).run(artifact, at, at);
   const hash = createHash('sha256').update(artifact, 'utf8').digest('hex');
-  db.prepare(`INSERT INTO improvement_benchmark_runs
-    (id,experiment_id,candidate_sha256,suite_id,dataset_sha256,provider_id,baseline_json,candidate_json,completed_at,model_id,baseline_sha256)
-    VALUES ('benchmark-eval','exp-eval',?,'fixture-suite',?,'test-provider',?,?,?,'test-model',?)`).run(
-      hash, 'a'.repeat(64), JSON.stringify(baseline), JSON.stringify(improved), at, createHash('sha256').update('baseline persona').digest('hex'),
-    );
+  if (includeBenchmark) {
+    db.prepare(`INSERT INTO improvement_benchmark_runs
+      (id,experiment_id,candidate_sha256,suite_id,dataset_sha256,provider_id,baseline_json,candidate_json,completed_at,model_id,baseline_sha256)
+      VALUES ('benchmark-eval','exp-eval',?,'fixture-suite',?,'test-provider',?,?,?,'test-model',?)`).run(
+        hash, 'a'.repeat(64), JSON.stringify(baseline), candidateJson, at, createHash('sha256').update('baseline persona').digest('hex'),
+      );
+  }
   return cycle;
 }
 
@@ -44,8 +46,7 @@ test('passes only when target, sample size and no-regression checks all pass', (
 });
 
 test('rejects a candidate that meets no target or regresses from baseline', () => {
-  const db = makeDb(); seed(db);
-  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run(JSON.stringify({ 'quality.error_rate': { value: 0.15, sampleSize: 30, unit: 'ratio' } }), 'exp-eval');
+  const db = makeDb(); seed(db, undefined, JSON.stringify({ 'quality.error_rate': { value: 0.15, sampleSize: 30, unit: 'ratio' } }));
   const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(false);
@@ -54,8 +55,7 @@ test('rejects a candidate that meets no target or regresses from baseline', () =
 });
 
 test('rejects insufficient samples, missing metrics and inconsistent units', () => {
-  const db = makeDb(); seed(db);
-  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run(JSON.stringify({ 'quality.error_rate': { value: 0.01, sampleSize: 5, unit: 'ratio' } }), 'exp-eval');
+  const db = makeDb(); seed(db, undefined, JSON.stringify({ 'quality.error_rate': { value: 0.01, sampleSize: 5, unit: 'ratio' } }));
   const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
   if (typeof result === 'string') throw new Error(result);
   expect(result.passed).toBe(false);
@@ -63,13 +63,15 @@ test('rejects insufficient samples, missing metrics and inconsistent units', () 
 });
 
 test('rejects malformed snapshots and refuses a second evaluation', () => {
-  const db = makeDb(); seed(db);
-  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run('{"bad":{"value":null,"sampleSize":1}}', 'exp-eval');
-  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('mesures du benchmark enregistré sont invalides');
-  db.prepare('UPDATE improvement_benchmark_runs SET candidate_json=? WHERE experiment_id=?').run(JSON.stringify(improved), 'exp-eval');
-  const first = evaluateImprovementExperiment(db, { experimentId: 'exp-eval' });
+  const malformedDb = makeDb();
+  seed(malformedDb, undefined, '{"bad":{"value":null,"sampleSize":1}}');
+  expect(evaluateImprovementExperiment(malformedDb, { experimentId: 'exp-eval' }))
+    .toContain('mesures du benchmark enregistré sont invalides');
+
+  const validDb = makeDb(); seed(validDb);
+  const first = evaluateImprovementExperiment(validDb, { experimentId: 'exp-eval' });
   expect(typeof first).not.toBe('string');
-  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' })).toContain('déjà une évaluation');
+  expect(evaluateImprovementExperiment(validDb, { experimentId: 'exp-eval' })).toContain('déjà une évaluation');
 });
 
 test('does not evaluate queued experiments or experiments from inactive cycles', () => {
@@ -109,8 +111,7 @@ test('refuses evaluation until exactly one candidate artifact is frozen', () => 
 });
 
 test('refuses caller-supplied metrics when no server benchmark evidence exists', () => {
-  const db = makeDb(); seed(db);
-  db.prepare('DELETE FROM improvement_benchmark_runs WHERE experiment_id=?').run('exp-eval');
+  const db = makeDb(); seed(db, undefined, undefined, false);
   expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval' }))
     .toContain('benchmark serveur correspondant exactement');
 });
