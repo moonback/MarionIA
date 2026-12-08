@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { getSettings, recordUsage } from '../db.ts';
 import { monthlyCapReached } from '../budget.ts';
 import type { LlmClient } from '../types.ts';
-import { getImprovementCycle, recordImprovementSpend } from './repository.ts';
+import { appendImprovementAudit, getImprovementCycle, recordImprovementSpend } from './repository.ts';
 import { getImprovementSchedulerStatus } from './scheduler.ts';
 import type { EvaluationSnapshot } from './evaluator.ts';
 import type { ImprovementBenchmarkProvider } from './benchmark.ts';
@@ -60,7 +60,10 @@ export function createPromptBenchmarkProvider(db: DatabaseSync, client: LlmClien
             !Number.isFinite(response.usage.completionTokens) || response.usage.completionTokens < 0 ||
             typeof response.content !== 'string') throw new Error('Invalid model response or usage.');
         recordUsage(db, { conversationId: null, model, ...response.usage });
-        if (!recordImprovementSpend(db, input.cycleId, response.usage.cost)) throw new Error('Cycle budget exhausted after model response.');
+        if (!recordImprovementSpend(db, input.cycleId, response.usage.cost)) {
+          appendImprovementAudit(db, input.cycleId, 'benchmark.cost_overrun', { costUsd: response.usage.cost, model }, new Date());
+          throw new Error('Cycle budget exhausted after model response; incurred cost was audited.');
+        }
         return response.content.trim();
       };
       const baselineOutputs: string[] = [], candidateOutputs: string[] = [];
