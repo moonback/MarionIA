@@ -146,6 +146,10 @@ export async function createImprovementPlan(
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
+    if (String(error).includes('improvement_one_pending_experiment_per_objective')) {
+      appendImprovementAudit(db, input.cycleId, 'plan.duplicate_rejected', { objectiveId: input.objectiveId, modelCostUsd: response.usage.cost }, now);
+      return 'Un autre plan a déjà été enregistré pour cet objectif.';
+    }
     throw error;
   }
   return { experimentId, plan, teamId: team.id };
