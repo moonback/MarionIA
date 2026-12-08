@@ -425,11 +425,17 @@ export function createBridge(d: BridgeDeps): Bridge {
 
   async function onCallback(q: TgCallback): Promise<void> {
     const chatId = q.message?.chat.id;
-    if (chatId === undefined || q.message?.chat.type !== 'private' || q.from.id !== chatId || !pairing.isAllowed(chatId)) {
-      await api.answerCallbackQuery(q.id, 'Action non autorisée.').catch(() => {});
+    if (chatId === undefined || q.message?.chat.type !== 'private') {
+      await api.answerCallbackQuery(q.id, 'Action expirée.').catch(() => {});
       return;
     }
-    if (await handleMenuCallback(q, chatId)) return;
+    if ((q.data ?? '').startsWith('menu:')) {
+      if (q.from.id !== chatId || !pairing.isAllowed(chatId)) {
+        await api.answerCallbackQuery(q.id, 'Action non autorisée.').catch(() => {});
+        return;
+      }
+      if (await handleMenuCallback(q, chatId)) return;
+    }
     const job = q.data?.match(/^job:([0-9a-f-]{36})$/);
     if (job) return resumeHere(q, job[1]);
     const m = q.data?.match(/^ap:([\w-]{1,32}):([01])$/);
@@ -493,7 +499,7 @@ export function createBridge(d: BridgeDeps): Bridge {
     }
     if (name === 'cout') {
       const s = getSettings(db);
-      await api.sendMessage(chatId, `Dépense du jour : ${money(getCostSince(db, startOfDay(d.now())))} sur un plafond de ${money(s.dailyCostCap)}.`);
+      await api.sendMessage(chatId, `Dépense du jour : ${money(getCostSince(db, startOfDay(d.now())))} sur un plafond de ${money(s.dailyCostCap)}.`, { keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
       return;
     }
     if (name === 'nouveau' || name === 'new') {
