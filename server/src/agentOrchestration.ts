@@ -140,7 +140,7 @@ export function validateTeamInput(body: any): string | Omit<AgentTeam, 'createdA
   if (!body || typeof body !== 'object' || Array.isArray(body)) return 'Corps de requête invalide.';
   if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length > 60) return 'name : 1 à 60 caractères.';
   if (typeof body.description !== 'string' || body.description.length > 2000) return 'description : 2 000 caractères maximum.';
-  if (!Array.isArray(body.members) || body.members.length < 1 || body.members.length > MAX_TEAM_MEMBERS) return `members : 1 à ${MAX_TEAM_MEMBERS} agents requis.`;
+  if (!Array.isArray(body.members) || body.members.length < 2 || body.members.length > MAX_TEAM_MEMBERS) return `members : 2 à ${MAX_TEAM_MEMBERS} agents requis.`;
   if (!Array.isArray(body.allowedTools) || !body.allowedTools.every((x: unknown) => typeof x === 'string' && safeToolNames().has(x))) return 'allowedTools contient un outil inconnu ou non autorisé en mode autonome.';
   const allowedTools = body.allowedTools as string[];
   const seen = new Set<string>();

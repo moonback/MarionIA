@@ -9,6 +9,7 @@ export function fakeTelegram(o: { failHtml?: boolean; files?: Record<string, Uin
   let next = 100;
   const api: TelegramApi = {
     async getMe() { return { id: 1, username: 'marion_test_bot' }; },
+    async setMyCommands() {},
     getUpdates: (_offset, _timeout, signal) =>
       new Promise((resolve) => signal?.addEventListener('abort', () => resolve([]), { once: true })), // like a long poll with no news
     async sendMessage(chatId, text, opts = {}) {

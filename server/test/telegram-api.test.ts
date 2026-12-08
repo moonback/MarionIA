@@ -24,6 +24,19 @@ test('getUpdates sends offset, timeout and the allowed update types', async () =
   expect(calls[0].body).toEqual({ offset: 5, timeout: 50, allowed_updates: ['message', 'callback_query'] });
 });
 
+test('registers the native Telegram command menu', async () => {
+  const { f, calls } = fakeFetch(() => json({ ok: true, result: true }));
+  await createTelegramApi({ token: TOKEN, fetch: f }).setMyCommands([
+    { command: 'menu', description: 'Ouvrir le menu interactif' },
+    { command: 'stop', description: 'Interrompre la réponse en cours' },
+  ]);
+  expect(calls[0].url).toBe(`https://api.telegram.org/bot${TOKEN}/setMyCommands`);
+  expect(calls[0].body.commands).toEqual([
+    { command: 'menu', description: 'Ouvrir le menu interactif' },
+    { command: 'stop', description: 'Interrompre la réponse en cours' },
+  ]);
+});
+
 test('ok:false becomes a TelegramError with retry_after', async () => {
   const { f } = fakeFetch(() => json({ ok: false, error_code: 429, description: 'Too Many Requests: retry after 3', parameters: { retry_after: 3 } }, 429));
   const err = await createTelegramApi({ token: TOKEN, fetch: f }).sendMessage(1, 'x').catch((e) => e);

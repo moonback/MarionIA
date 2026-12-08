@@ -38,6 +38,7 @@ export const HELP = [
   '<b>Marion sur Telegram</b>',
   'Écris-moi comme dans l’application : je garde le fil de la conversation. Tu peux aussi m’envoyer des photos, des documents (PDF, DOCX, texte) et des messages vocaux.',
   '',
+  '/menu — ouvrir le menu interactif',
   '/nouveau — nouvelle conversation',
   '/stop — interrompre la réponse en cours',
   '/cout — dépense du jour',
@@ -115,6 +116,87 @@ export function createBridge(d: BridgeDeps): Bridge {
     const spent = getCostSince(db, startOfDay(d.now()));
     if (spent >= s.dailyCostCap) return `Plafond de coût du jour atteint (${money(spent)} / ${money(s.dailyCostCap)}). Tu peux le relever dans Réglages.`;
     return monthlyCapReached(db, d.now(), model);
+  }
+
+  const menuKeyboard = () => [
+    [{ text: '💬 Nouvelle conversation', callback_data: 'menu:new' }, { text: '📚 Conversations', callback_data: 'menu:recent' }],
+    [{ text: '📊 État', callback_data: 'menu:status' }, { text: '💰 Dépenses', callback_data: 'menu:cost' }],
+    [{ text: '⏹ Arrêter', callback_data: 'menu:stop' }, { text: '❓ Aide', callback_data: 'menu:help' }],
+  ];
+
+  function linkedConversationId(chatId: number): string | null {
+    const row = db.prepare('SELECT conversation_id FROM telegram_links WHERE chat_id = ?').get(chatId) as { conversation_id: string | null } | undefined;
+    return row?.conversation_id ?? null;
+  }
+
+  async function showMenu(chatId: number, messageId?: number, heading = 'Centre de contrôle <b>MarionIA</b>'): Promise<void> {
+    const id = linkedConversationId(chatId);
+    const conv = id ? getConversation(db, id) : null;
+    const current = conv?.kind === 'chat' ? escapeHtml(conv.title ?? 'Conversation sans titre') : 'Aucune conversation sélectionnée';
+    const body = `${heading}\n\n<b>Conversation :</b> ${current}\nChoisis une action dans le menu.`;
+    if (messageId !== undefined) await api.editMessageText(chatId, messageId, body, { html: true, keyboard: menuKeyboard() });
+    else await api.sendMessage(chatId, body, { html: true, keyboard: menuKeyboard() });
+  }
+
+  async function showRecent(chatId: number, messageId: number): Promise<void> {
+    const rows = db.prepare("SELECT id, title FROM conversations WHERE kind = 'chat' AND archived = 0 ORDER BY pinned DESC, updated_at DESC LIMIT 6").all() as { id: string; title: string | null }[];
+    const keyboard = rows.map((row) => [{ text: (row.title ?? 'Conversation sans titre').slice(0, 60), callback_data: `menu:open:${row.id}` }]);
+    keyboard.push([{ text: '⬅️ Retour au menu', callback_data: 'menu:home' }]);
+    const body = rows.length ? '<b>Conversations récentes</b>\nSélectionne une conversation :' : 'Aucune conversation disponible.';
+    await api.editMessageText(chatId, messageId, body, { html: true, keyboard });
+  }
+
+  async function handleMenuCallback(q: TgCallback, chatId: number): Promise<boolean> {
+    const data = q.data ?? '';
+    if (!data.startsWith('menu:')) return false;
+    const messageId = q.message!.message_id;
+    if (data === 'menu:home') await showMenu(chatId, messageId);
+    else if (data === 'menu:new') {
+      if (runs.has(chatId)) await api.editMessageText(chatId, messageId, BUSY, { keyboard: [[{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
+      else {
+        const conv = newConversation(chatId);
+        await api.editMessageText(chatId, messageId, `Nouvelle conversation créée ✨\nModèle : ${escapeHtml(conv.model)}`, { keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
+      }
+    } else if (data === 'menu:recent') await showRecent(chatId, messageId);
+    else if (data.startsWith('menu:open:')) {
+      const id = data.slice('menu:open:'.length);
+      const conv = /^[0-9a-f-]{36}$/i.test(id) ? getConversation(db, id) : null;
+      if (!conv || conv.kind !== 'chat' || conv.archived) {
+        await api.answerCallbackQuery(q.id, 'Conversation indisponible.');
+        return true;
+      }
+      if (runs.has(chatId)) {
+        await api.answerCallbackQuery(q.id, 'Une réponse est en cours (/stop).');
+        return true;
+      }
+      linkTo(chatId, conv.id);
+      await api.editMessageText(chatId, messageId, `Conversation active : <b>${escapeHtml(conv.title ?? 'Sans titre')}</b>`, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
+    } else if (data === 'menu:status') {
+      const id = linkedConversationId(chatId);
+      const conv = id ? getConversation(db, id) : null;
+      const body = [
+        '<b>État de MarionIA</b>',
+        `• Telegram : opérationnel`,
+        `• Exécution : ${runs.has(chatId) ? 'en cours' : 'au repos'}`,
+        `• Modèle : ${escapeHtml(conv?.model ?? (getSettings(db).telegramModel || getSettings(db).defaultModel))}`,
+        `• Conversation : ${escapeHtml(conv?.title ?? 'aucune')}`,
+      ].join('\n');
+      await api.editMessageText(chatId, messageId, body, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:status' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
+    } else if (data === 'menu:cost') {
+      const s = getSettings(db);
+      const spent = getCostSince(db, startOfDay(d.now()));
+      await api.editMessageText(chatId, messageId, `<b>Dépenses du jour</b>\n${money(spent)} consommés sur ${money(s.dailyCostCap)}.`, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:cost' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
+    } else if (data === 'menu:help') {
+      await api.editMessageText(chatId, messageId, HELP, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
+    } else if (data === 'menu:stop') {
+      const run = runs.get(chatId);
+      if (run) run.abort();
+      await api.answerCallbackQuery(q.id, run ? 'Interruption demandée.' : 'Aucune exécution en cours.');
+      await showMenu(chatId, messageId);
+      return true;
+    } else return false;
+    await api.answerCallbackQuery(q.id).catch(() => {});
+    return true;
   }
 
   /** Streams one answer into a Telegram message, edited at most every editIntervalMs. */
@@ -342,6 +424,18 @@ export function createBridge(d: BridgeDeps): Bridge {
   }
 
   async function onCallback(q: TgCallback): Promise<void> {
+    const chatId = q.message?.chat.id;
+    if (chatId === undefined || q.message?.chat.type !== 'private') {
+      await api.answerCallbackQuery(q.id, 'Action expirée.').catch(() => {});
+      return;
+    }
+    if ((q.data ?? '').startsWith('menu:')) {
+      if (q.from.id !== chatId || !pairing.isAllowed(chatId)) {
+        await api.answerCallbackQuery(q.id, 'Action non autorisée.').catch(() => {});
+        return;
+      }
+      if (await handleMenuCallback(q, chatId)) return;
+    }
     const job = q.data?.match(/^job:([0-9a-f-]{36})$/);
     if (job) return resumeHere(q, job[1]);
     const m = q.data?.match(/^ap:([\w-]{1,32}):([01])$/);
@@ -384,18 +478,19 @@ export function createBridge(d: BridgeDeps): Bridge {
       if (name !== 'start' || !cmd?.[2]) return;
       const r = pairing.redeem({ id: chatId, name: chatName(msg) }, cmd[2]);
       const reply = {
-        ok: `Appairage réussi ✅\n\n${HELP}`,
+        ok: `Appairage réussi ✅`,
         invalid: 'Code incorrect.',
         expired: 'Code expiré : génères-en un nouveau dans Réglages → Telegram.',
         locked: 'Trop d’essais : génères-en un nouveau dans Réglages → Telegram.',
         none: null,
       }[r];
-      if (reply) await api.sendMessage(chatId, reply, { html: r === 'ok' });
+      if (reply) { if (r === 'ok') await showMenu(chatId, undefined, 'Appairage réussi ✅ — Centre de contrôle <b>MarionIA</b>'); else await api.sendMessage(chatId, reply); }
       if (r === 'ok') log(`Telegram : discussion ${chatId} appairée.`);
       return;
     }
 
-    if (name === 'start' || name === 'aide' || name === 'help') { await api.sendMessage(chatId, HELP, { html: true }); return; }
+    if (name === 'start' || name === 'menu') { await showMenu(chatId); return; }
+    if (name === 'aide' || name === 'help') { await api.sendMessage(chatId, HELP, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] }); return; }
     if (name === 'stop') {
       const run = runs.get(chatId);
       if (run) run.abort();
@@ -404,7 +499,7 @@ export function createBridge(d: BridgeDeps): Bridge {
     }
     if (name === 'cout') {
       const s = getSettings(db);
-      await api.sendMessage(chatId, `Dépense du jour : ${money(getCostSince(db, startOfDay(d.now())))} sur un plafond de ${money(s.dailyCostCap)}.`);
+      await api.sendMessage(chatId, `Dépense du jour : ${money(getCostSince(db, startOfDay(d.now())))} sur un plafond de ${money(s.dailyCostCap)}.`, { keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
       return;
     }
     if (name === 'nouveau' || name === 'new') {

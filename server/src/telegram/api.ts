@@ -14,6 +14,7 @@ export type InlineKeyboard = { text: string; callback_data: string }[][];
 
 export type TelegramApi = {
   getMe(): Promise<{ id: number; username: string }>;
+  setMyCommands(commands: { command: string; description: string }[]): Promise<void>;
   getUpdates(offset: number, timeoutSec: number, signal?: AbortSignal): Promise<TgUpdate[]>;
   sendMessage(chatId: number, text: string, o?: { html?: boolean; keyboard?: InlineKeyboard }): Promise<{ message_id: number }>;
   editMessageText(chatId: number, messageId: number, text: string, o?: { html?: boolean; keyboard?: InlineKeyboard | null }): Promise<void>;
@@ -71,6 +72,7 @@ export function createTelegramApi(o: { token: string; fetch?: typeof fetch; base
 
   return {
     getMe: () => call('getMe', {}),
+    setMyCommands: async (commands) => { await call('setMyCommands', { commands }); },
     getUpdates: (offset, timeoutSec, signal) =>
       call('getUpdates', { offset, timeout: timeoutSec, allowed_updates: ['message', 'callback_query'] }, (timeoutSec + 10) * 1000, signal),
     sendMessage: (chatId, text, opts = {}) =>

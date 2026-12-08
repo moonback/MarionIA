@@ -6,7 +6,7 @@ import { createBridge } from '../src/telegram/bridge.ts';
 import { Pairing } from '../src/telegram/pairing.ts';
 import { DEFAULT_SETTINGS, type ChatRequest, type LlmClient, type TurnResult } from '../src/types.ts';
 import { fakeClient } from './fakes.ts';
-import { fakeTelegram, textUpdate } from './telegramFakes.ts';
+import { callbackUpdate, fakeTelegram, textUpdate } from './telegramFakes.ts';
 
 let db: ReturnType<typeof openDb>;
 let bus: EventBus;
@@ -159,6 +159,54 @@ test('falls back to plain text when Telegram refuses the HTML', async () => {
   const { bridge, tg } = setup(fakeClient([{ content: 'Bonjour **Marie**' }]), fakeTelegram({ failHtml: true }));
   await bridge.handle(textUpdate(ME, 'Salut'));
   expect(tg.screen()).toEqual(['Bonjour **Marie**']);
+});
+
+test('/menu and /start display the interactive dashboard', async () => {
+  paired();
+  const { bridge, tg } = setup();
+  await bridge.handle(textUpdate(ME, '/menu'));
+  const menu = tg.sent.at(-1)!;
+  expect(menu.text).toContain('Centre de contrôle');
+  expect(menu.keyboard?.flat().map((b) => b.callback_data)).toEqual([
+    'menu:new', 'menu:recent', 'menu:status', 'menu:cost', 'menu:stop', 'menu:help',
+  ]);
+  await bridge.handle(textUpdate(ME, '/start'));
+  expect(tg.sent.at(-1)?.keyboard?.[0][0].callback_data).toBe('menu:new');
+});
+
+test('menu callbacks create and select conversations, and show recent conversations', async () => {
+  paired();
+  const { bridge, tg } = setup();
+  await bridge.handle(textUpdate(ME, '/menu'));
+  const first = link();
+  await bridge.handle(callbackUpdate(ME, 'menu:new'));
+  expect(link()).not.toBe(first);
+  expect(tg.sent.at(-2)?.method).toBe('editMessageText');
+  expect(tg.sent.at(-2)?.text).toContain('Nouvelle conversation créée');
+
+  await bridge.handle(textUpdate(ME, 'bonjour'));
+  const active = link()!;
+  await bridge.handle(textUpdate(ME, '/menu'));
+  await bridge.handle(callbackUpdate(ME, 'menu:recent'));
+  const recent = tg.sent.at(-2)!;
+  expect(recent.text).toContain('Conversations récentes');
+  expect(recent.keyboard?.flat().some((b) => b.callback_data === `menu:open:${active}`)).toBe(true);
+  await bridge.handle(callbackUpdate(ME, `menu:open:${active}`));
+  expect(tg.sent.at(-2)?.text).toContain('Conversation active');
+});
+
+test('menu exposes status, spending and stop actions, and rejects foreign callbacks', async () => {
+  paired();
+  const { bridge, tg } = setup();
+  await bridge.handle(textUpdate(ME, '/menu'));
+  await bridge.handle(callbackUpdate(ME, 'menu:status'));
+  expect(tg.sent.at(-2)?.text).toContain('État de MarionIA');
+  await bridge.handle(callbackUpdate(ME, 'menu:cost'));
+  expect(tg.sent.at(-2)?.text).toContain('Dépenses du jour');
+  const before = tg.sent.filter((s) => s.method === 'editMessageText').length;
+  await bridge.handle(callbackUpdate(ME, 'menu:status', 7));
+  expect(tg.sent.filter((s) => s.method === 'editMessageText')).toHaveLength(before);
+  expect(tg.sent.at(-1)?.text).toContain('Action non autorisée.');
 });
 
 test('unknown commands get a hint', async () => {
