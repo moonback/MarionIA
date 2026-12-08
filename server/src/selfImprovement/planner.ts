@@ -16,7 +16,7 @@ export type ImprovementPlan = {
   requiresSandbox: boolean;
 };
 
-const parsePlan = (content: string): ImprovementPlan | string => {
+const parsePlan = (content: string, objectiveCriteria: unknown[]): ImprovementPlan | string => {
   const raw = content.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
   let value: unknown;
   try { value = JSON.parse(raw); } catch { return 'Le modèle n’a pas retourné un JSON valide.'; }
@@ -38,17 +38,24 @@ const parsePlan = (content: string): ImprovementPlan | string => {
     return 'Une étape du plan est invalide.';
   }
   const criteria = p.successCriteria as unknown[];
+  const allowedCriteria = objectiveCriteria.filter((item: any) => item && typeof item.metric === 'string' &&
+    typeof item.target === 'number' && Number.isFinite(item.target));
   if (!criteria.every(c => !!c && typeof c === 'object' && !Array.isArray(c) &&
-    typeof (c as any).metric === 'string' && (c as any).metric.length <= 120 &&
-    ['less_than_or_equal','greater_than_or_equal'].includes((c as any).operator) &&
-    typeof (c as any).target === 'number' && Number.isFinite((c as any).target) &&
-    Number.isInteger((c as any).minSampleSize) && (c as any).minSampleSize >= 1 && (c as any).minSampleSize <= 10000)) {
-    return 'Un critère de réussite est invalide.';
+    typeof (c as any).metric === 'string' && allowedCriteria.some((item: any) => item.metric === (c as any).metric)) ||
+    new Set(criteria.map((c: any) => c.metric)).size !== criteria.length ||
+    allowedCriteria.some((item: any) => !criteria.some((c: any) => (c as any).metric === item.metric))) {
+    return 'Les critères proposés ne correspondent pas aux objectifs mesurables enregistrés.';
   }
+  const canonicalCriteria = allowedCriteria.map((item: any) => ({
+    metric: item.metric,
+    operator: item.operator === 'greater_than_or_equal' ? 'greater_than_or_equal' as const : 'less_than_or_equal' as const,
+    target: item.target,
+    minSampleSize: Number.isInteger(item.minSampleSize) && item.minSampleSize > 0 ? item.minSampleSize : 1,
+  }));
   const kind = p.kind as ImprovementPlan['kind'];
   return {
     title: p.title.trim(), hypothesis: p.hypothesis.trim(), kind,
-    steps: steps as ImprovementPlan['steps'], successCriteria: criteria as ImprovementPlan['successCriteria'],
+    steps: steps as ImprovementPlan['steps'], successCriteria: canonicalCriteria,
     risks: p.risks as string[], requiresSandbox: kind === 'code',
   };
 };
@@ -96,17 +103,23 @@ export async function createImprovementPlan(
       cycleHypothesis: cycle.hypothesis,
       availableBudgetUsd: Math.max(0, cycle.budgetUsd - cycle.spentUsd),
       existingTeam: { name: team.name, description: team.description,
-        members: team.members.map(({ name, role, instructions }) => ({ name, role, instructions })) },
+        members: team.members.map(({ name, role, instructions }) => ({ name, role, instructions: instructions.slice(0, 1500) })) },
       constraints: ['aucun outil', 'aucune action externe', 'aucune modification de code ou de configuration dans cette phase',
         'proposer un plan expérimental réversible', 'respecter les critères et les budgets'],
     }) },
   ] });
+  if (!response.usage || !Number.isFinite(response.usage.cost) || response.usage.cost < 0 ||
+      !Number.isFinite(response.usage.promptTokens) || response.usage.promptTokens < 0 ||
+      !Number.isFinite(response.usage.completionTokens) || response.usage.completionTokens < 0) {
+    appendImprovementAudit(db, input.cycleId, 'plan.invalid_usage', { model }, now);
+    return 'Les métriques de consommation retournées par le modèle sont invalides.';
+  }
   recordUsage(db, { conversationId: null, model, ...response.usage });
   if (!recordImprovementSpend(db, input.cycleId, response.usage.cost, now)) {
     appendImprovementAudit(db, input.cycleId, 'plan.rejected_budget', { model, costUsd: response.usage.cost }, now);
     return 'Le coût de la planification dépasse le budget restant du cycle ; aucun plan n’a été enregistré.';
   }
-  const plan = parsePlan(response.content);
+  const plan = parsePlan(response.content, Array.isArray(criteria) ? criteria : []);
   if (typeof plan === 'string') {
     appendImprovementAudit(db, input.cycleId, 'plan.invalid', { reason: plan, model, costUsd: response.usage.cost }, now);
     return plan;
