@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T11:31:47.624Z",
+  "generatedAt": "2026-12-08T10:03:29.656Z",
   "url": "http://localhost:5173",
   "viewport": {
     "width": 1440,
@@ -23,49 +23,59 @@
       "file": "equipes-d-agents-desktop.png"
     },
     {
-      "name": "Navigateur",
-      "file": "navigateur-desktop.png"
-    },
-    {
-      "name": "Mémoire",
-      "file": "memoire-desktop.png"
-    },
-    {
-      "name": "Prompts",
-      "file": "prompts-desktop.png"
-    },
-    {
-      "name": "Personas",
-      "file": "personas-desktop.png"
-    },
-    {
-      "name": "Fichiers",
-      "file": "fichiers-desktop.png"
-    },
-    {
-      "name": "Outils",
-      "file": "outils-desktop.png"
-    },
-    {
-      "name": "Tâches",
-      "file": "taches-desktop.png"
-    },
-    {
       "name": "Tâches planifiées",
       "file": "taches-planifiees-desktop.png"
-    },
-    {
-      "name": "Activité",
-      "file": "activite-desktop.png"
-    },
-    {
-      "name": "Consommation",
-      "file": "consommation-desktop.png"
     },
     {
       "name": "Réglages",
       "file": "reglages-desktop.png"
     }
   ],
-  "errors": []
+  "errors": [
+    {
+      "scope": "page",
+      "name": "Navigateur",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Mémoire",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Prompts",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Personas",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Fichiers",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Outils",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Tâches",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Activité",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    },
+    {
+      "scope": "page",
+      "name": "Consommation",
+      "error": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Espace de travail', exact: true })\u001b[22m\n"
+    }
+  ]
 }
