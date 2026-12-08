@@ -21,7 +21,6 @@ export function MailSettings() {
   const remove = async (id:string) => {
     setError(''); try { await api.removeMailAccount(id); await load(); } catch(e) { setError(e instanceof Error ? e.message : 'Erreur'); }
   };
-  const field = (key:keyof typeof empty,label:string,type='text') => <label className="setting-block"><span className="setting-title">{label}</span><input type={type} value={String(form[key])} onChange={e=>setForm(s=>({...s,[key]:type==='number'?Number(e.target.value):e.target.value}))} required={key!=='label'} /></label>;
   return <div className="setting-block">
     <p className="hint">Ajoute plusieurs boîtes mail avec leurs paramètres IMAP (réception) et SMTP (envoi). Les mots de passe sont chiffrés localement dans le dossier de données de Marion.</p>
     {error && <div className="field-error" role="alert">{error}</div>}
