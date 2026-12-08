@@ -96,6 +96,8 @@ export function createPromptBenchmarkProvider(db: DatabaseSync, client: LlmClien
       return {
         suiteId: SUITE_ID,
         datasetSha256: DATASET_SHA256,
+        modelId: model,
+        baselineSha256: createHash('sha256').update(input.baselineArtifact, 'utf8').digest('hex'),
         baseline: exactMatchRate(baselineOutputs),
         candidate: exactMatchRate(candidateOutputs),
       };
