@@ -8,6 +8,8 @@ export type ImprovementBenchmarkProvider = {
   id: string;
   run(input: {
     experimentId: string;
+    cycleId: string;
+    baselineArtifact: unknown;
     kind: 'prompt' | 'configuration' | 'strategy';
     plan: unknown;
     candidateArtifact: unknown;
@@ -65,7 +67,8 @@ export async function runImprovementBenchmark(
   let result: Awaited<ReturnType<ImprovementBenchmarkProvider['run']>>;
   try {
     result = await provider.run({
-      experimentId, kind: experiment.kind, plan,
+      experimentId, cycleId: experiment.cycle_id, kind: experiment.kind, plan,
+      baselineArtifact: experiment.kind === 'prompt' ? (db.prepare('SELECT value_json FROM settings WHERE key=\'persona\'').get() as any)?.value_json : null,
       candidateArtifact: JSON.parse(experiment.artifact_json),
     });
   } catch {
