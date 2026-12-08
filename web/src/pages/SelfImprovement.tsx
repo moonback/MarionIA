@@ -54,7 +54,7 @@ export function SelfImprovementPage() {
     {error && <div className="banner" role="alert">{error}</div>}
     <section className="si-alert" aria-live="polite">
       <div><strong>{s.killSwitch ? 'Kill switch activé' : s.paused ? 'Ordonnanceur en pause' : 'Ordonnanceur activé'}</strong>
-        <p>{s.killSwitch ? 'Toute réservation de cycle est bloquée.' : 'Le worker traite automatiquement les diagnostics agrégés lorsque l’ordonnanceur est activé. Les expériences et déploiements restent désactivés.'}</p>
+        <p>{s.killSwitch ? 'Toute réservation de cycle est bloquée.' : 'Le worker traite les diagnostics agrégés. Les candidats de prompt peuvent être évalués sur la suite fixe après leur proposition ; le staging reste isolé.'}</p>
       </div>
       <div className="si-actions">
         {s.killSwitch
@@ -121,8 +121,8 @@ export function SelfImprovementPage() {
 
     <section className="panel">
       <h2>Expériences et candidats</h2>
-      {data.experiments.length===0 ? <p className="empty">Aucune expérience pour le moment.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Type</th><th>État</th><th>Coût</th><th>Créée</th></tr></thead><tbody>
-        {data.experiments.map(e=><tr key={e.id}><td>{e.kind}</td><td><span className={'status-pill status-'+e.status}>{statusLabel[e.status]??e.status}</span></td><td>{money(e.cost_usd)}</td><td>{dateLabel(e.created_at)}</td></tr>)}
+      {data.experiments.length===0 ? <p className="empty">Aucune expérience pour le moment.</p> : <div className="si-table-wrap"><table className="si-table"><thead><tr><th>Type</th><th>État</th><th>Coût</th><th>Créée</th><th>Actions</th></tr></thead><tbody>
+        {data.experiments.map(e=>{const candidate=data.candidates.find(c=>c.experiment_id===e.id&&c.status==='proposed');const benchmark=data.benchmarks.find(b=>b.experiment_id===e.id);const evaluation=data.evaluations.find(v=>v.experiment_id===e.id);return <tr key={e.id}><td>{e.kind}</td><td><span className={'status-pill status-'+e.status}>{statusLabel[e.status]??e.status}</span>{evaluation&&<small>{evaluation.passed?'Évaluation positive':'Évaluation négative'}</small>}</td><td>{money(e.cost_usd)}</td><td>{dateLabel(e.created_at)}</td><td>{e.kind==='prompt'&&e.status==='completed'&&candidate&&!benchmark&&<button className="secondary" disabled={busy||!s.canRun} onClick={()=>void action(()=>api.benchmarkSelfImprovementExperiment(e.id))}>Lancer benchmark</button>}{e.kind==='prompt'&&e.status==='completed'&&candidate&&benchmark&&!evaluation&&<button className="secondary" disabled={busy||s.killSwitch} onClick={()=>void action(()=>api.evaluateSelfImprovementExperiment(e.id))}>Évaluer</button>}</td></tr>})}
       </tbody></table></div>}
       {data.candidates.length>0&&<div className="si-candidates">{data.candidates.map(c=><div key={c.id}><span><strong>{c.kind}</strong> · {c.version}<small>{statusLabel[c.status]??c.status}</small></span>{c.status==='proposed'&&<button className="secondary" disabled={busy||c.kind==='code'} title={c.kind==='code'?'Adoption du code désactivée sans sandbox auditée.':'Placer en staging isolé'} onClick={()=>void action(()=>api.adoptSelfImprovementCandidate(c.id))}>Mettre en staging</button>}</div>)}</div>}
     </section>
