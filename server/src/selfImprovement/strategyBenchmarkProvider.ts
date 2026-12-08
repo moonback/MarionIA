@@ -123,13 +123,13 @@ function measureOnce(policy: Policy, scenarios: readonly (typeof CASES)[number][
   }
   return {
     'orchestration.task_success_rate': {
-      value: successful / CASES.length, sampleSize: scenarios.length, unit: 'ratio',
+      value: successful / scenarios.length, sampleSize: scenarios.length, unit: 'ratio',
     },
     'orchestration.resource_capacity_units': {
-      value: resourceCost / CASES.length, sampleSize: scenarios.length, unit: 'capacity_units_per_scenario',
+      value: resourceCost / scenarios.length, sampleSize: scenarios.length, unit: 'capacity_units_per_scenario',
     },
     'orchestration.scenario_contract_validation_rate': {
-      value: validatedScenarios / CASES.length, sampleSize: CASES.length, unit: 'ratio',
+      value: validatedScenarios / scenarios.length, sampleSize: scenarios.length, unit: 'ratio',
     },
   };
 }
