@@ -90,3 +90,10 @@ test('binds evaluation to the exact immutable candidate artifact', () => {
   expect(row.candidate_sha256).toBe(createHash('sha256').update(artifact.artifact_json, 'utf8').digest('hex'));
   expect(() => db.prepare('UPDATE improvement_candidates SET artifact_json=? WHERE id=?').run('{}', 'candidate-eval')).toThrow(/immutable/);
 });
+
+test('refuses evaluation until exactly one candidate artifact is frozen', () => {
+  const db = makeDb(); seed(db);
+  db.prepare('DELETE FROM improvement_candidates WHERE id=?').run('candidate-eval');
+  expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved }))
+    .toContain('doit être proposé et figé');
+});
