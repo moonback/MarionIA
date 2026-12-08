@@ -12,16 +12,25 @@ const when = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle:
 const STATUS: Record<string, string> = { ok: 'Réussi', error: 'Erreur', skipped: 'Ignoré', cancelled: 'Annulé' };
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-type Props = { refreshKey: number; onOpenPage(p: Page): void; onOpenRun(id: string): void; onNew(): void };
+type Props = { refreshKey: number; onOpenPage(p: Page): void; onOpenMission(id: string): void; onOpenRun(id: string): void; onNew(): void };
 
 /** Start page: a short summary of the day, the objectives running now, what is due, the next runs and today's spending. */
-export function HomePage({ refreshKey, onOpenPage, onOpenRun, onNew }: Props) {
+export function HomePage({ refreshKey, onOpenPage, onOpenMission, onOpenRun, onNew }: Props) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => api.getDashboard().then((d) => { setData(d); setError(null); }).catch((e: Error) => setError(e.message)), []);
   const [jobs, setJobs] = useState<Job[]>([]);
+  const [missions, setMissions] = useState<api.AutonomousObjective[]>([]);
+  const loadMissions = useCallback(() => api.listAutonomousObjectives().then(setMissions).catch(() => {}), []);
   useEffect(() => { void load(); }, [load, refreshKey]);
   useEffect(() => { api.listJobs().then(setJobs).catch(() => {}); }, [refreshKey]);
+  useEffect(() => { void loadMissions(); }, [loadMissions, refreshKey]);
+  const hasActiveMissions = missions.some((m) => ['queued', 'running'].includes(m.status));
+  useEffect(() => {
+    if (!hasActiveMissions) return;
+    const timer = window.setInterval(() => { void loadMissions(); }, 3000);
+    return () => window.clearInterval(timer);
+  }, [hasActiveMissions, loadMissions]);
 
   if (error) return <div className="banner" role="alert">{error}</div>;
   if (!data) return <p className="empty" role="status">Chargement du tableau de bord…</p>;
@@ -31,6 +40,9 @@ export function HomePage({ refreshKey, onOpenPage, onOpenRun, onNew }: Props) {
   const over = spend.cap > 0 ? spend.today >= spend.cap : spend.today > 0;
   const pct = spend.cap > 0 ? Math.min(100, (spend.today / spend.cap) * 100) : 100;
   const running = jobs.filter((j) => j.running).length;
+  const activeMissions = missions.filter((m) => ['draft', 'planned', 'queued', 'running', 'paused', 'failed'].includes(m.status));
+  const visibleMissions = [...activeMissions, ...missions.filter((m) => ['completed', 'cancelled'].includes(m.status))].slice(0, 5);
+  const autonomousRunning = missions.filter((m) => m.status === 'running').length;
   const taskCount = data.tasks.items.length;
   // Finished objectives only (scheduled jobs included), most recent first.
   const recent = jobs.filter((j) => !j.running && j.lastRunAt).sort((a, b) => Date.parse(b.lastRunAt!) - Date.parse(a.lastRunAt!)).slice(0, 5);
@@ -76,6 +88,28 @@ export function HomePage({ refreshKey, onOpenPage, onOpenRun, onNew }: Props) {
 
       <div className="home-grid">
         <div className="home-col">
+          <section className="home-card" aria-labelledby="home-autonomous">
+            <header><h2 id="home-autonomous">Missions autonomes</h2><button type="button" className="secondary" onClick={() => onOpenPage('autonomy')}>Toutes les missions</button></header>
+            {visibleMissions.length === 0
+              ? <div className="home-missions-empty"><p className="home-empty">Aucune mission autonome pour le moment.</p><button type="button" className="secondary" onClick={() => onOpenPage('autonomy')}>Créer une mission</button></div>
+              : <ul className="home-mission-list">
+                  {visibleMissions.map((mission) => {
+                    const steps = mission.steps ?? [];
+                    const done = steps.filter((step) => step.status === 'completed').length;
+                    const label: Record<string, string> = { draft: 'Brouillon', planned: 'À approuver', queued: 'En attente', running: 'En cours', paused: 'Suspendue', failed: 'Échec', completed: 'Terminée', cancelled: 'Annulée' };
+                    return (
+                      <li key={mission.id}>
+                        <button type="button" className="home-mission-open" onClick={() => onOpenMission(mission.id)} aria-label={`Ouvrir la mission ${mission.title}`}>
+                          <span className="home-mission-main"><strong>{mission.title}</strong><small>{done}/{steps.length} étape{steps.length === 1 ? '' : 's'} validée{steps.length === 1 ? '' : 's'}</small></span>
+                          <span className={`home-mission-status status-${mission.status}`}>{label[mission.status] ?? mission.status}</span>
+                        </button>
+                        {steps.length > 0 && <div className="home-mission-progress" role="progressbar" aria-label={`Progression de ${mission.title}`} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>}
+                      </li>
+                    );
+                  })}
+                </ul>}
+            {autonomousRunning > 0 && <p className="home-missions-live">{count(autonomousRunning, 'mission autonome en cours', 'missions autonomes en cours')}</p>}
+          </section>
           <div className="home-card">
             <RunningObjectives refreshKey={refreshKey} onOpenRun={onOpenRun} />
           </div>

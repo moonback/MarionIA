@@ -24,6 +24,7 @@ import { HomePage } from './pages/Home.tsx';
 import { BrowserPage } from './pages/Browser.tsx';
 import { ProjectsPage } from './pages/Projects.tsx';
 import { AgentsPage } from './pages/Agents.tsx';
+import { AutonomyPage } from './pages/Autonomy.tsx';
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -59,6 +60,7 @@ export function App() {
   const [chatReload, setChatReload] = useState<{ id: string; n: number }>({ id: '', n: 0 });
   const [toast, setToast] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [autonomyMissionId, setAutonomyMissionId] = useState<string | null>(null);
   const [browserTabToOpen, setBrowserTabToOpen] = useState<{ id: string; url: string; title: string } | null>(null);
   const [browserPanelOpen, setBrowserPanelOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
@@ -257,7 +259,7 @@ export function App() {
             <h1>{PAGE_LABELS[page]}</h1>
           </div>
         )} */}
-        {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} onNew={() => guard(create())} />
+        {page === 'home' ? <HomePage refreshKey={jobsTick} onOpenPage={setPage} onOpenMission={(id) => { setAutonomyMissionId(id); setPage('autonomy'); }} onOpenRun={(id) => { setActiveId(id); setPage('chat'); }} onNew={() => guard(create())} />
           : page === 'chat'
           ? activeId && <div className={'chat-browser-layout' + (browserPanelOpen ? ' browser-panel-open' : '')}>
               <div className="chat-browser-conversation">
@@ -269,6 +271,7 @@ export function App() {
               </aside>}
             </div>
           : page === 'agents' ? <AgentsPage />
+          : page === 'autonomy' ? <AutonomyPage initialObjectiveId={autonomyMissionId} onOpenConversation={(id) => { setActiveId(id); setPage('chat'); }} />
           : page === 'projects' ? <ProjectsPage onOpenConversation={(c) => { setConvs((list) => [c, ...list.filter(x => x.id !== c.id)]); setActiveId(c.id); setPage('chat'); }} />
           : page === 'browser' ? <BrowserPage initialTab={browserTabToOpen} />
           : page === 'memory' ? <MemoryPage />
@@ -295,7 +298,7 @@ export function App() {
 }
 
 const PAGE_LABELS: Record<Page, string> = {
-  home: 'Accueil', chat: 'Conversation', projects: 'Projets', agents: 'Équipes d’agents', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
+  home: 'Accueil', chat: 'Conversation', projects: 'Projets', agents: 'Équipes d’agents', autonomy: 'Autonomie', browser: 'Navigateur', memory: 'Mémoire', prompts: 'Prompts favoris', personas: 'Personas', files: 'Fichiers', tools: 'Outils', tasks: 'Tâches', jobs: 'Tâches planifiées', activity: 'Activité', usage: 'Consommation', settings: 'Réglages',
 };
 
 /** Same wording as the Telegram settings panel, for the topbar badge. */
