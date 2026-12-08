@@ -71,6 +71,7 @@ export async function runImprovementBenchmark(
   const candidateSha256 = createHash('sha256').update(experiment.artifact_json, 'utf8').digest('hex');
   if (activeBenchmarkIds.has(experimentId)) return 'Un benchmark est déjà en cours pour cette expérience.';
   activeBenchmarkIds.add(experimentId);
+  const releaseBenchmark = () => activeBenchmarkIds.delete(experimentId);
   let result: Awaited<ReturnType<ImprovementBenchmarkProvider['run']>>;
   try {
     result = await provider.run({
@@ -80,9 +81,8 @@ export async function runImprovementBenchmark(
     });
   } catch {
     appendImprovementAudit(db, experiment.cycle_id, 'benchmark.failed', { experimentId, providerId: provider.id }, now);
+    releaseBenchmark();
     return 'Le fournisseur de benchmark a échoué ; aucune mesure n’a été enregistrée.';
-  } finally {
-    activeBenchmarkIds.delete(experimentId);
   }
   if (!result || typeof result.suiteId !== 'string' || !result.suiteId.trim() || result.suiteId.length > 120 ||
       !/^[a-f0-9]{64}$/i.test(result.datasetSha256) ||
@@ -90,12 +90,14 @@ export async function runImprovementBenchmark(
       !/^[a-f0-9]{64}$/i.test(result.baselineSha256) ||
       !validSnapshot(result.baseline) || !validSnapshot(result.candidate)) {
     appendImprovementAudit(db, experiment.cycle_id, 'benchmark.invalid_result', { experimentId, providerId: provider.id }, now);
+    releaseBenchmark();
     return 'Résultat du benchmark invalide ; aucune mesure n’a été enregistrée.';
   }
   const afterRunScheduler = getImprovementSchedulerStatus(db, now);
-  if (!afterRunScheduler.canRun) return afterRunScheduler.killSwitch ? 'Kill switch activé pendant le benchmark ; résultat non enregistré.' : afterRunScheduler.paused ? 'Ordonnanceur mis en pause pendant le benchmark ; résultat non enregistré.' : 'Budget global épuisé pendant le benchmark ; résultat non enregistré.';
+  if (!afterRunScheduler.canRun) { releaseBenchmark(); return afterRunScheduler.killSwitch ? 'Kill switch activé pendant le benchmark ; résultat non enregistré.' : afterRunScheduler.paused ? 'Ordonnanceur mis en pause pendant le benchmark ; résultat non enregistré.' : 'Budget global épuisé pendant le benchmark ; résultat non enregistré.'; }
   const current = db.prepare("SELECT artifact_json,status FROM improvement_candidates WHERE id=?").get(experiment.candidate_id) as any;
   if (!current || current.status !== 'proposed' || createHash('sha256').update(current.artifact_json, 'utf8').digest('hex') !== candidateSha256) {
+    releaseBenchmark();
     return 'Le candidat a changé pendant le benchmark ; résultat rejeté.';
   }
   const benchmarkId = randomUUID(), at = now.toISOString();
@@ -116,8 +118,10 @@ export async function runImprovementBenchmark(
     db.exec('COMMIT');
   } catch (error) {
     db.exec('ROLLBACK');
+    releaseBenchmark();
     if (String(error).includes('UNIQUE constraint failed')) return 'Un benchmark a déjà été enregistré pour cette expérience.';
     throw error;
   }
+  releaseBenchmark();
   return { benchmarkId, experimentId, suiteId: result.suiteId, datasetSha256: result.datasetSha256.toLowerCase() };
 }
