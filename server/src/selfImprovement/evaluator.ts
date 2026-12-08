@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { appendImprovementAudit } from './repository.ts';
+import { getImprovementSchedulerStatus } from './scheduler.ts';
 
 export type EvaluationMetric = { value: number; sampleSize: number; unit?: string };
 export type EvaluationSnapshot = Record<string, EvaluationMetric>;
@@ -43,6 +44,7 @@ export function evaluateImprovementExperiment(
   input: { experimentId: string },
   now = new Date(),
 ): ImprovementEvaluation | string {
+  if (getImprovementSchedulerStatus(db, now).killSwitch) return 'Kill switch actif : évaluation autonome interdite.';
   const experiment = db.prepare(`SELECT e.id,e.cycle_id,e.status,e.input_json,c.status AS cycle_status,
       candidate.id AS candidate_id,candidate.artifact_json
     FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id
