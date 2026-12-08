@@ -53,7 +53,7 @@ export function evaluateImprovementExperiment(
     LEFT JOIN improvement_candidates candidate ON candidate.experiment_id=e.id AND candidate.status='proposed'
     WHERE e.id=?`).get(input.experimentId) as any;
   if (!experiment || experiment.status !== 'completed' || !['queued','running','paused'].includes(experiment.cycle_status)) {
-    return 'Expérience terminée et cycle non terminal requis pour l’évaluation.';
+    return 'Expérience terminée et cycle actif (queued, running ou paused) requis pour l’évaluation.';
   }
   if (db.prepare('SELECT 1 FROM improvement_evaluations WHERE experiment_id=?').get(input.experimentId)) {
     return 'Cette expérience possède déjà une évaluation ; les résultats sont immuables.';
