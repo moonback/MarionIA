@@ -138,6 +138,16 @@ async function runObjective(deps:Deps,id:string):Promise<void> {
     notify(db,bus,{title:`Mission suspendue : ${getObjective(db,id)?.title??id}`,body:message});
   } finally { active.delete(id); }
 }
+
+export function resumeObjective(db:DatabaseSync,id:string):Objective|string {
+  const goal=getObjective(db,id);
+  if(!goal) return 'Objectif introuvable.';
+  if(!['paused','failed'].includes(goal.status) || !goal.steps?.length) return 'Seul un objectif suspendu ou en échec avec un plan peut être repris.';
+  db.prepare("UPDATE autonomous_objective_steps SET status='pending',attempts=0,error=NULL WHERE objective_id=? AND status IN ('failed','running')").run(id);
+  db.prepare("UPDATE autonomous_objectives SET status='queued',error=NULL,finished_at=NULL,updated_at=? WHERE id=?").run(new Date().toISOString(),id);
+  return getObjective(db,id)!;
+}
+
 export function startObjectiveQueue(deps:Deps):()=>void {
   deps.db.prepare("UPDATE autonomous_objectives SET status='paused',error='Redémarrage : reprise possible depuis la dernière étape validée.',updated_at=? WHERE status='running'").run(deps.now().toISOString());
   deps.db.prepare("UPDATE autonomous_objective_steps SET status='pending' WHERE status='running'").run();
