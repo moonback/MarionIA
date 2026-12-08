@@ -19,7 +19,7 @@ const mapObjective = (r: any): Objective => ({ id:r.id,title:r.title,goal:r.goal
 const mapStep = (r: any): ObjectiveStep => ({ id:r.id,objectiveId:r.objective_id,position:r.position,title:r.title,instructions:r.instructions,successCriteria:r.success_criteria,status:r.status,attempts:r.attempts,conversationId:r.conversation_id,result:r.result,error:r.error });
 
 export function listObjectives(db: DatabaseSync): Objective[] {
-  return (db.prepare('SELECT * FROM autonomous_objectives ORDER BY created_at DESC LIMIT 100').all() as any[]).map(mapObjective);
+  return (db.prepare('SELECT * FROM autonomous_objectives ORDER BY created_at DESC LIMIT 100').all() as any[]).map((row) => getObjective(db, row.id)!);
 }
 export function getObjective(db: DatabaseSync, id: string): Objective | null {
   const row = db.prepare('SELECT * FROM autonomous_objectives WHERE id=?').get(id) as any;
