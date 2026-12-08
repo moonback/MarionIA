@@ -268,6 +268,9 @@ export const MIGRATIONS: string[] = [
      BEGIN SELECT RAISE(ABORT,'benchmark evidence cannot be deleted'); END;`,
 
 
+  // Track real provider overruns separately so the configured cycle budget remains immutable.
+  `ALTER TABLE improvement_cycles ADD COLUMN overrun_usd REAL NOT NULL DEFAULT 0 CHECK(overrun_usd >= 0);`,
+
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */
