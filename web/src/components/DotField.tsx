@@ -3,9 +3,13 @@ import { useEffect, useRef } from 'react';
 type Dot = { x: number; y: number; vx: number; vy: number };
 
 const LINK_DISTANCE = 130;
+/** Rayon d'effet autour du curseur, en pixels. */
+const HOVER_RADIUS = 150;
+const MAX_SPEED = 1.4;
 
 /**
- * Fond décoratif : des points qui dérivent lentement et se relient par des traits.
+ * Fond décoratif : des points qui dérivent et se relient par des traits.
+ * Au passage de la souris, les points proches se colorent, grossissent et s'écartent doucement.
  * Le parent doit être positionné (position: relative). Statique si l'utilisateur réduit les animations,
  * et en pause quand l'onglet est masqué.
  */
@@ -23,30 +27,45 @@ export function DotField() {
     let width = 0;
     let height = 0;
     let frame = 0;
+    // Position du curseur dans le canvas ; hors du fond tant que la souris n'est pas dessus.
+    let mouseX = -9999;
+    let mouseY = -9999;
 
     const draw = () => {
       const style = getComputedStyle(canvas);
-      const dotColor = style.getPropertyValue('--accent').trim() || '#3b82f6';
+      const accent = style.getPropertyValue('--accent').trim() || '#3b82f6';
+      const highlight = style.getPropertyValue('--accent-2').trim() || '#22d3ee';
       const lineColor = style.getPropertyValue('--muted').trim() || '#888';
       ctx.clearRect(0, 0, width, height);
+
+      // Traits : plus marqués quand ils touchent la zone du curseur.
       ctx.lineWidth = 1;
-      ctx.strokeStyle = lineColor;
       for (let i = 0; i < dots.length; i++) {
+        const a = dots[i];
+        const nearA = Math.hypot(a.x - mouseX, a.y - mouseY) < HOVER_RADIUS;
         for (let j = i + 1; j < dots.length; j++) {
-          const d = Math.hypot(dots[i].x - dots[j].x, dots[i].y - dots[j].y);
+          const b = dots[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
           if (d >= LINK_DISTANCE) continue;
-          ctx.globalAlpha = (1 - d / LINK_DISTANCE) * 0.35;
+          const nearB = Math.hypot(b.x - mouseX, b.y - mouseY) < HOVER_RADIUS;
+          const hot = nearA || nearB;
+          ctx.strokeStyle = hot ? highlight : lineColor;
+          ctx.globalAlpha = (1 - d / LINK_DISTANCE) * (hot ? 0.8 : 0.35);
           ctx.beginPath();
-          ctx.moveTo(dots[i].x, dots[i].y);
-          ctx.lineTo(dots[j].x, dots[j].y);
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
           ctx.stroke();
         }
       }
-      ctx.globalAlpha = 0.6;
-      ctx.fillStyle = dotColor;
+
+      // Points : ceux proches du curseur grossissent et prennent la couleur de survol.
       for (const p of dots) {
+        const d = Math.hypot(p.x - mouseX, p.y - mouseY);
+        const intensity = Math.max(0, 1 - d / HOVER_RADIUS);
+        ctx.globalAlpha = 0.6 + 0.4 * intensity;
+        ctx.fillStyle = intensity > 0 ? highlight : accent;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 1.6 + 1.8 * intensity, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -54,6 +73,17 @@ export function DotField() {
 
     const step = () => {
       for (const p of dots) {
+        // Léger écart des points proches du curseur.
+        const dx = p.x - mouseX;
+        const dy = p.y - mouseY;
+        const d = Math.hypot(dx, dy);
+        if (d < HOVER_RADIUS && d > 0) {
+          const push = (1 - d / HOVER_RADIUS) * 0.05;
+          p.vx += (dx / d) * push;
+          p.vy += (dy / d) * push;
+        }
+        const speed = Math.hypot(p.vx, p.vy);
+        if (speed > MAX_SPEED) { p.vx = (p.vx / speed) * MAX_SPEED; p.vy = (p.vy / speed) * MAX_SPEED; }
         p.x += p.vx;
         p.y += p.vy;
         if (p.x < 0 || p.x > width) p.vx = -p.vx;
@@ -83,10 +113,23 @@ export function DotField() {
       dots = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.3,
-        vy: (Math.random() - 0.5) * 0.3,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
       }));
       draw();
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      const rect = parent.getBoundingClientRect();
+      mouseX = event.clientX - rect.left;
+      mouseY = event.clientY - rect.top;
+      // Avec animation, la boucle redessine déjà ; sans animation, on redessine à la demande.
+      if (!frame) draw();
+    };
+    const onPointerLeave = () => {
+      mouseX = -9999;
+      mouseY = -9999;
+      if (!frame) draw();
     };
 
     const onVisibility = () => { if (document.hidden) stop(); else start(); };
@@ -97,6 +140,8 @@ export function DotField() {
     // Le thème clair/sombre change les couleurs : on redessine avec les nouvelles variables.
     const themeObserver = new MutationObserver(onTheme);
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    parent.addEventListener('pointermove', onPointerMove);
+    parent.addEventListener('pointerleave', onPointerLeave);
     document.addEventListener('visibilitychange', onVisibility);
     start();
 
@@ -104,6 +149,8 @@ export function DotField() {
       stop();
       resizeObserver.disconnect();
       themeObserver.disconnect();
+      parent.removeEventListener('pointermove', onPointerMove);
+      parent.removeEventListener('pointerleave', onPointerLeave);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
