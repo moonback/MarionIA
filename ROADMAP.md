@@ -205,3 +205,10 @@ Chaque fonctionnalité est livrée avec :
 | # | Fonctionnalité | Description | Prio | Effort |
 |---|---|---|---|---|
 | 84 | En cours — Auto-amélioration récursive et évolution autonome | Boucle autonome d’observation, diagnostic, expérimentation isolée, évaluation, adoption contrôlée, rollback et apprentissage récursif. Autonomie FULL sans validation humaine ordinaire ; contrôles automatiques, budgets, sandbox, audit et kill switch invariants. | P1 | L |
+
+**État d’implémentation de la fonctionnalité 84**
+
+- 84.1 — Fondations persistantes : schéma SQLite, cycles, transitions, budgets et journal d’audit immuable.
+- 84.2 — Observabilité : agrégation des erreurs, durées, usages, coûts et résultats d’orchestration, sans lecture des contenus privés.
+- 84.3 — Diagnostic : comparaison de fenêtres temporelles, détection à seuils explicites et création d’objectifs mesurables. Tests ajoutés, exécution encore à effectuer.
+- Prochaine étape : 84.4 — relier le diagnostic aux équipes d’agents existantes et préparer des plans d’expérimentation structurés.
