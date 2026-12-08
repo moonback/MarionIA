@@ -133,7 +133,7 @@ export function createBridge(d: BridgeDeps): Bridge {
     const id = linkedConversationId(chatId);
     const conv = id ? getConversation(db, id) : null;
     const current = conv?.kind === 'chat' ? escapeHtml(conv.title ?? 'Conversation sans titre') : 'Aucune conversation sélectionnée';
-    const body = `${heading}\\n\\n<b>Conversation :</b> ${current}\\nChoisis une action dans le menu.`;
+    const body = `${heading}\n\n<b>Conversation :</b> ${current}\nChoisis une action dans le menu.`;
     if (messageId !== undefined) await api.editMessageText(chatId, messageId, body, { html: true, keyboard: menuKeyboard() });
     else await api.sendMessage(chatId, body, { html: true, keyboard: menuKeyboard() });
   }
@@ -142,7 +142,7 @@ export function createBridge(d: BridgeDeps): Bridge {
     const rows = db.prepare("SELECT id, title FROM conversations WHERE kind = 'chat' AND archived = 0 ORDER BY pinned DESC, updated_at DESC LIMIT 6").all() as { id: string; title: string | null }[];
     const keyboard = rows.map((row) => [{ text: (row.title ?? 'Conversation sans titre').slice(0, 60), callback_data: `menu:open:${row.id}` }]);
     keyboard.push([{ text: '⬅️ Retour au menu', callback_data: 'menu:home' }]);
-    const body = rows.length ? '<b>Conversations récentes</b>\\nSélectionne une conversation :' : 'Aucune conversation disponible.';
+    const body = rows.length ? '<b>Conversations récentes</b>\nSélectionne une conversation :' : 'Aucune conversation disponible.';
     await api.editMessageText(chatId, messageId, body, { html: true, keyboard });
   }
 
@@ -155,7 +155,7 @@ export function createBridge(d: BridgeDeps): Bridge {
       if (runs.has(chatId)) await api.editMessageText(chatId, messageId, BUSY, { keyboard: [[{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
       else {
         const conv = newConversation(chatId);
-        await api.editMessageText(chatId, messageId, `Nouvelle conversation créée ✨\\nModèle : ${escapeHtml(conv.model)}`, { keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
+        await api.editMessageText(chatId, messageId, `Nouvelle conversation créée ✨\nModèle : ${escapeHtml(conv.model)}`, { keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
       }
     } else if (data === 'menu:recent') await showRecent(chatId, messageId);
     else if (data.startsWith('menu:open:')) {
@@ -180,12 +180,12 @@ export function createBridge(d: BridgeDeps): Bridge {
         `• Exécution : ${runs.has(chatId) ? 'en cours' : 'au repos'}`,
         `• Modèle : ${escapeHtml(conv?.model ?? (getSettings(db).telegramModel || getSettings(db).defaultModel))}`,
         `• Conversation : ${escapeHtml(conv?.title ?? 'aucune')}`,
-      ].join('\\n');
+      ].join('\n');
       await api.editMessageText(chatId, messageId, body, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:status' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
     } else if (data === 'menu:cost') {
       const s = getSettings(db);
       const spent = getCostSince(db, startOfDay(d.now()));
-      await api.editMessageText(chatId, `<b>Dépenses du jour</b>\\n${money(spent)} consommés sur ${money(s.dailyCostCap)}.`, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:cost' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
+      await api.editMessageText(chatId, `<b>Dépenses du jour</b>\n${money(spent)} consommés sur ${money(s.dailyCostCap)}.`, { html: true, keyboard: [[{ text: '🔄 Actualiser', callback_data: 'menu:cost' }], [{ text: '⬅️ Retour', callback_data: 'menu:home' }]] });
     } else if (data === 'menu:help') {
       await api.editMessageText(chatId, HELP, { html: true, keyboard: [[{ text: '🏠 Menu principal', callback_data: 'menu:home' }]] });
     } else if (data === 'menu:stop') {
