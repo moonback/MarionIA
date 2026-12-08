@@ -67,3 +67,12 @@ test('does not evaluate queued experiments or experiments from inactive cycles',
   db.prepare("UPDATE improvement_cycles SET status='completed' WHERE id=?").run(cycle.id);
   expect(evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved })).toContain('cycle actif');
 });
+
+test('evaluates a completed experiment while its diagnostic cycle remains paused', () => {
+  const db = makeDb(), cycle = seed(db);
+  db.prepare("UPDATE improvement_cycles SET status='paused' WHERE id=?").run(cycle.id);
+  const result = evaluateImprovementExperiment(db, { experimentId: 'exp-eval', baseline, candidate: improved });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.passed).toBe(true);
+  expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get('exp-eval')).toMatchObject({ status: 'completed' });
+});
