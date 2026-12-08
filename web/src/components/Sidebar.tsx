@@ -16,20 +16,21 @@ import {
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
 const COLLAPSE_KEY = 'marion.sidebar.collapsed';
 
-export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings' | 'projects' | 'agents';
+export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings' | 'projects' | 'agents' | 'autonomy';
 
 /** Every page, for the "Plus de pages" menu. */
 const LINKS: [Page, string, ReactNode][] = [
   ['home', 'Accueil', <IconHome />],
   ['projects', 'Projets', <IconFolder />],
   ['agents', 'Équipes d’agents', <IconUsers />],
+  ['autonomy', 'Autonomie', <IconTarget />],
   ['browser', 'Navigateur', <IconMonitor />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['personas', 'Personas', <IconSliders />],
   ['files', 'Fichiers', <IconFile />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],
   ['activity', 'Activité', <IconList />], ['usage', 'Consommation', <IconChart />], ['settings', 'Réglages', <IconSettings />],
 ];
 /** Pages shown directly in the sidebar; the rest live in the "Plus de pages" menu. */
-const MAIN_PAGES: Page[] = ['home', 'projects', 'agents', 'jobs'];
+const MAIN_PAGES: Page[] = ['home', 'projects', 'agents', 'autonomy', 'jobs'];
 
 type Props = {
   convs: Conversation[]; jobConvs: Conversation[]; activeId: string | null; page: Page; navOpen: boolean;
@@ -211,6 +212,7 @@ ${c.summary}` : c.title ?? 'Nouvelle conversation'} aria-current={active ? 'page
         {navItem('home', 'Accueil', <IconHome />)}
         {navItem('projects', 'Projets', <IconFolder />)}
         {navItem('agents', 'Équipes d’agents', <IconUsers />)}
+        {navItem('autonomy', 'Autonomie', <IconTarget />)}
         <button className="sb-item" onClick={openGoal} title={collapsed ? 'Objectif autonome' : undefined}>
           <span className="sb-icon"><IconTarget /></span><span className="sb-text">Objectif autonome</span>
         </button>
