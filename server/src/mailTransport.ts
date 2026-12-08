@@ -18,9 +18,9 @@ class Reader {
   }
   async line(): Promise<string> {
     while (true) {
-      const i = this.buffer.indexOf('\r\n');
+      const i = this.buffer.indexOf('\\r\\n');
       if (i >= 0) { const out = this.buffer.subarray(0,i).toString('utf8'); this.buffer = this.buffer.subarray(i+2); return out; }
-      await new Promise<void>((resolve, reject) => {\n        const onData = () => { this.socket.off('error', onError); resolve(); };\n        const onError = (e: Error) => { this.socket.off('data', onData); reject(e); };\n        this.socket.once('data', onData); this.socket.once('error', onError);\n      });
+      await new Promise<void>((resolve) => this.socket.once('data', () => resolve()));
     }
   }
   async literal(n:number):Promise<string> { return (await this.take(n)).toString('utf8'); }
