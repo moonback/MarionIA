@@ -25,7 +25,32 @@ import { BrowserPage } from './pages/Browser.tsx';
 import { ProjectsPage } from './pages/Projects.tsx';
 import { AgentsPage } from './pages/Agents.tsx';
 
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+
 export function App() {
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  useEffect(() => {
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+  const installApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
   const [page, setPage] = useState<Page>('home');
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [jobConvs, setJobConvs] = useState<Conversation[]>([]);
@@ -201,6 +226,7 @@ export function App() {
               {tgBadge.label}
             </button>
           )}
+          {installPrompt && <button type="button" className="install-app-btn" onClick={() => void installApp()}>Installer l’application</button>}
           <div className="bell" ref={bellRef}>
             <button ref={bellButtonRef} className={'icon-btn bell-btn' + (unread > 0 ? ' has-unread' : '')} aria-label={unread ? `Notifications (${unread} non lues)` : 'Notifications'} aria-haspopup="dialog" aria-expanded={bellOpen} aria-controls={bellOpen ? "notification-panel" : undefined} onClick={toggleBell}>
               <IconBell />{unread > 0 && <span className="bell-badge" key={unread}>{unread}</span>}
