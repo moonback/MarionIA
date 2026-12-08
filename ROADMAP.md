@@ -158,8 +158,6 @@ Conversations en streaming, choix du modèle, coloration du code, copie et expor
 
 ---
 
-| 84 | En cours — Auto-amélioration récursive et évolution autonome | Boucle autonome d’observation, diagnostic, expérimentation isolée, évaluation, adoption contrôlée, rollback et apprentissage récursif. Autonomie FULL sans validation humaine ordinaire ; contrôles automatiques, budgets, sandbox, audit et kill switch invariants. | P1 | L |
-
 ## Phases
 
 ### Phase 1 — Fondations (P0) — 9 / 9 ✅ terminée
