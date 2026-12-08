@@ -8,7 +8,7 @@ test('migrations create tables and are idempotent', () => {
   expect(() => migrate(db)).not.toThrow();
   expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: MIGRATIONS.length });
   const names = db.prepare("select name from sqlite_master where type='table'").all().map((r: any) => r.name);
-  expect(names).toEqual(expect.arrayContaining(['conversations', 'messages', 'settings', 'usage']));
+  expect(names).toEqual(expect.arrayContaining(['conversations', 'messages', 'settings', 'usage', 'autonomous_objectives', 'autonomous_objective_steps']));
 });
 test('settings merge defaults', () => {
   const db = openDb(':memory:');
