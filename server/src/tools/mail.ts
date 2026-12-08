@@ -1,10 +1,8 @@
 import type { ToolDef } from '../types.ts';
-import { getConfiguredMailCredentials, listMailAccounts } from '../mail.ts';
+import { getConfiguredMailCredentials, isMailVaultConfigured, listMailAccounts } from '../mail.ts';
 import { listInbox, sendSmtp } from '../mailTransport.ts';
 
-const ready = () => {
-  try { return listMailAccounts as unknown !== undefined; } catch { return false; }
-};
+const ready = () => isMailVaultConfigured();
 export const mailTools: ToolDef[] = [
   {
     name: 'mail_list_accounts', autonomousSafe: true,
