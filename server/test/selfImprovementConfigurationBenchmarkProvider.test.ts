@@ -3,6 +3,9 @@ import { openDb } from '../src/db.ts';
 import { createImprovementCycle, getImprovementCycle } from '../src/selfImprovement/repository.ts';
 import { activateImprovementKillSwitch, updateImprovementSchedulerSettings } from '../src/selfImprovement/scheduler.ts';
 import { createConfigurationBenchmarkProvider } from '../src/selfImprovement/configurationBenchmarkProvider.ts';
+import { runImprovementBenchmark } from '../src/selfImprovement/benchmark.ts';
+import { evaluateImprovementExperiment } from '../src/selfImprovement/evaluator.ts';
+import { proposeImprovementCandidate } from '../src/selfImprovement/candidateManager.ts';
 import type { LlmClient } from '../src/types.ts';
 
 const dbs: ReturnType<typeof openDb>[] = [];
@@ -56,6 +59,38 @@ test('benchmarks baseline and candidate temperature on the same fixed suite', as
   expect(temperatures.slice(0, 12).every(value => value === 0.7)).toBe(true);
   expect(temperatures.slice(12).every(value => value === 0.4)).toBe(true);
   expect(getImprovementCycle(db, cycle.id)?.spentUsd).toBeCloseTo(0.0024);
+});
+
+test('persists and evaluates a configuration benchmark through the immutable host path', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const at = new Date().toISOString();
+  db.prepare(`INSERT INTO improvement_experiments
+    (id,cycle_id,kind,status,input_json,cost_usd,created_at,updated_at)
+    VALUES ('temperature-e2e',?,'configuration','queued',?,0,?,?)`)
+    .run(cycle.id, JSON.stringify({ plan }), at, at);
+  const candidate = proposeImprovementCandidate(db, {
+    experimentId: 'temperature-e2e',
+    artifact: { kind: 'configuration', payload: { temperature: 0.4 } },
+  });
+  if (typeof candidate === 'string') throw new Error(candidate);
+  const client = {
+    complete: async (request: any) => ({
+      content: expectedFor(request.messages[1].content as string),
+      annotations: [],
+      usage: { promptTokens: 10, completionTokens: 2, cost: 0.0001 },
+    }),
+  } as unknown as LlmClient;
+  const provider = createConfigurationBenchmarkProvider(db, client);
+  const benchmark = await runImprovementBenchmark(db, 'temperature-e2e', provider);
+  if (typeof benchmark === 'string') throw new Error(benchmark);
+  expect(benchmark.suiteId).toBe('marion-temperature-quality-v1');
+  expect(db.prepare('SELECT status FROM improvement_experiments WHERE id=?').get('temperature-e2e'))
+    .toMatchObject({ status: 'completed' });
+  const evaluation = evaluateImprovementExperiment(db, { experimentId: 'temperature-e2e' });
+  if (typeof evaluation === 'string') throw new Error(evaluation);
+  expect(evaluation.passed).toBe(true);
+  expect(evaluation.checks).toHaveLength(2);
+  expect(db.prepare('SELECT COUNT(*) AS count FROM improvement_benchmark_runs').get()).toMatchObject({ count: 1 });
 });
 
 test('rejects configuration candidates that modify anything except temperature', async () => {
