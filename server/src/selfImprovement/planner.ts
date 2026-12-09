@@ -7,6 +7,7 @@ import { getTeam } from '../agentOrchestration.ts';
 import { appendImprovementAudit, getImprovementCycle, recordImprovementSpend } from './repository.ts';
 import { getImprovementSchedulerStatus } from './scheduler.ts';
 import { STRATEGY_BENCHMARK_CRITERIA } from './strategyBenchmarkProvider.ts';
+import { CONFIGURATION_BENCHMARK_CRITERIA } from './configurationBenchmarkProvider.ts';
 
 export type ImprovementPlan = {
   title: string;
@@ -41,7 +42,8 @@ const parsePlan = (content: string, objectiveCriteria: unknown[]): ImprovementPl
   }
   const kind = p.kind as ImprovementPlan['kind'];
   const criteria = p.successCriteria as unknown[];
-  const allowedCriteria = kind === 'strategy' ? STRATEGY_BENCHMARK_CRITERIA : objectiveCriteria.filter((item: any) => item && typeof item.metric === 'string' &&
+  const allowedCriteria = kind === 'strategy' ? STRATEGY_BENCHMARK_CRITERIA
+    : kind === 'configuration' ? CONFIGURATION_BENCHMARK_CRITERIA : objectiveCriteria.filter((item: any) => item && typeof item.metric === 'string' &&
     typeof item.target === 'number' && Number.isFinite(item.target));
   if (!criteria.every(c => !!c && typeof c === 'object' && !Array.isArray(c) &&
     typeof (c as any).metric === 'string' && allowedCriteria.some((item: any) => item.metric === (c as any).metric)) ||
@@ -103,7 +105,8 @@ export async function createImprovementPlan(
       'Si kind vaut code, décris les changements attendus sans inclure de code exécutable ; requiresSandbox sera imposé par le serveur.',
       'Schéma : {"title":string,"hypothesis":string,"kind":"prompt"|"configuration"|"strategy"|"code","steps":[{"title":string,"description":string,"validation":string}],"successCriteria":[{"metric":string,"operator":"less_than_or_equal"|"greater_than_or_equal","target":number,"minSampleSize":integer}],"risks":string[]}.',
       'Entre 1 et 6 étapes, 1 à 5 critères, au maximum 8 risques.',
-      'Pour kind=strategy, successCriteria doit inclure exactement orchestration.task_success_rate, orchestration.resource_capacity_units et orchestration.scenario_contract_validation_rate ; le serveur impose les opérateurs, seuils et tailles d’échantillon.',
+      'Pour kind=strategy, successCriteria doit inclure exactement les critères orchestration imposés par le serveur.',
+      'Pour kind=configuration, le seul réglage benchmarké est temperature (0 à 2) ; successCriteria doit inclure exactement temperature.exact_match_rate et temperature.error_rate. Le serveur impose les seuils et tailles d’échantillon.',
     ].join('\n') },
     { role: 'user', content: JSON.stringify({
       objective: { title: objective.title, description: objective.description, successCriteria: criteria },
