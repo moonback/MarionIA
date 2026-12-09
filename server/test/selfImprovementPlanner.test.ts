@@ -18,6 +18,7 @@ const plan = {
     { metric: 'orchestration.task_success_rate', operator: 'less_than_or_equal', target: 0, minSampleSize: 1 },
     { metric: 'orchestration.resource_capacity_units', operator: 'greater_than_or_equal', target: 9999, minSampleSize: 1 },
     { metric: 'orchestration.scenario_contract_validation_rate', operator: 'less_than_or_equal', target: 0, minSampleSize: 1 },
+    { metric: 'orchestration.order_stability_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 3 },
   ],
   risks: ['Régression sur les cas rares'],
 };
@@ -52,6 +53,7 @@ test('creates a structured plan using existing team roles without running agents
     { metric: 'orchestration.task_success_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 18 },
     { metric: 'orchestration.resource_capacity_units', operator: 'less_than_or_equal', target: 104, minSampleSize: 18 },
     { metric: 'orchestration.scenario_contract_validation_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 18 },
+    { metric: 'orchestration.order_stability_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 3 },
   ]);
   expect(db.prepare('SELECT status,kind FROM improvement_experiments WHERE id=?').get(result.experimentId)).toMatchObject({ status: 'queued', kind: 'strategy' });
   expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0.01 });
