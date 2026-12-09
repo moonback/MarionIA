@@ -11,7 +11,7 @@ export function createHostBenchmarkProvider(db: DatabaseSync, client: LlmClient)
   const strategy = createStrategyBenchmarkProvider();
   const configuration = createConfigurationBenchmarkProvider(db, client);
   return {
-    id: 'marion-host-benchmark-suite-v1',
+    id: 'marion-host-benchmark-suite-v2',
     run(input) {
       if (input.kind === 'prompt') return prompt.run(input);
       if (input.kind === 'strategy') return strategy.run(input);
