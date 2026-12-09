@@ -53,9 +53,9 @@ export async function runImprovementBenchmark(
     FROM improvement_experiments e JOIN improvement_cycles c ON c.id=e.cycle_id
     JOIN improvement_candidates candidate ON candidate.experiment_id=e.id AND candidate.status='proposed'
     WHERE e.id=?`).get(experimentId) as any;
-  if (!experiment || (experiment.status !== 'completed' && !(['prompt','strategy'].includes(experiment.kind) && experiment.status === 'queued')) ||
+  if (!experiment || (experiment.status !== 'completed' && !(['prompt','strategy','configuration'].includes(experiment.kind) && experiment.status === 'queued')) ||
       !['queued','running','paused'].includes(experiment.cycle_status)) {
-    return 'Expérience terminée, ou plan prompt/stratégie en attente, cycle non terminal et candidat proposé obligatoires.';
+    return 'Expérience terminée, ou plan prompt/stratégie/configuration en attente, cycle non terminal et candidat proposé obligatoires.';
   }
   if (!['prompt','configuration','strategy'].includes(experiment.kind)) {
     return 'Le benchmark automatique est limité aux expériences non-code.';
