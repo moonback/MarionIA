@@ -59,10 +59,11 @@ export function createConfigurationBenchmarkProvider(db: DatabaseSync, client: L
         throw new Error('Configuration candidate may change only temperature (0–2).');
       }
       const criteria = (input.plan as any)?.successCriteria;
-      if (!Array.isArray(criteria) || criteria.length !== 2 ||
-          !criteria.some((item: any) => item?.metric === 'temperature.exact_match_rate') ||
-          !criteria.some((item: any) => item?.metric === 'temperature.error_rate')) {
-        throw new Error('This fixed suite requires both temperature quality criteria.');
+      if (!Array.isArray(criteria) || criteria.length !== CONFIGURATION_BENCHMARK_CRITERIA.length ||
+          !CONFIGURATION_BENCHMARK_CRITERIA.every(required => criteria.some((item: any) =>
+            item?.metric === required.metric && item.operator === required.operator &&
+            item.target === required.target && item.minSampleSize === required.minSampleSize))) {
+        throw new Error('This fixed suite requires the exact host-owned temperature quality criteria.');
       }
       const settings = getSettings(db);
       const model = settings.defaultModel;
