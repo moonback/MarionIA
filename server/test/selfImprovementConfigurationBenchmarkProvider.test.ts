@@ -23,12 +23,6 @@ const plan = { successCriteria: [
   { metric: 'temperature.exact_match_rate', operator: 'greater_than_or_equal', target: 0.8, minSampleSize: 12 },
   { metric: 'temperature.error_rate', operator: 'less_than_or_equal', target: 0.2, minSampleSize: 12 },
 ] };
-const expected = new Map([
-  ['temperature-01', 'PING'], ['temperature-02', '42'], ['temperature-03', 'Bonjour'],
-  ['temperature-04', '17'], ['temperature-05', 'Paris'], ['temperature-06', '64'],
-  ['temperature-07', 'ROUGE'], ['temperature-08', '8'], ['temperature-09', 'Tokyo'],
-  ['temperature-10', '12'], ['temperature-11', 'SAFE'], ['temperature-12', 'FIN'],
-]);
 const expectedByInput = new Map([
   ['Réponds uniquement PING.', 'PING'],
   ['Calcule 6 × 7. Réponds uniquement par le nombre.', '42'],
