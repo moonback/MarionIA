@@ -9,6 +9,10 @@ import type { EvaluationSnapshot } from './evaluator.ts';
 import type { ImprovementBenchmarkProvider } from './benchmark.ts';
 
 const SUITE_ID = 'marion-temperature-quality-v1';
+export const CONFIGURATION_BENCHMARK_CRITERIA = [
+  { metric: 'temperature.exact_match_rate', operator: 'greater_than_or_equal', target: 0.8, minSampleSize: 12 },
+  { metric: 'temperature.error_rate', operator: 'less_than_or_equal', target: 0.2, minSampleSize: 12 },
+] as const;
 const CASES = [
   { id: 'temperature-01', input: 'Réponds uniquement PING.', expected: 'PING' },
   { id: 'temperature-02', input: 'Calcule 6 × 7. Réponds uniquement par le nombre.', expected: '42' },
