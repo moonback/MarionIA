@@ -49,14 +49,39 @@ test('creates a structured plan using existing team roles without running agents
   expect(result.plan.title).toBe(plan.title);
   expect(result.plan.requiresSandbox).toBe(false);
   expect(result.plan.successCriteria).toEqual([
-    { metric: 'orchestration.task_success_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 12 },
-    { metric: 'orchestration.resource_capacity_units', operator: 'less_than_or_equal', target: 104, minSampleSize: 12 },
-    { metric: 'orchestration.scenario_contract_validation_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 12 },
+    { metric: 'orchestration.task_success_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 18 },
+    { metric: 'orchestration.resource_capacity_units', operator: 'less_than_or_equal', target: 104, minSampleSize: 18 },
+    { metric: 'orchestration.scenario_contract_validation_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 18 },
   ]);
   expect(db.prepare('SELECT status,kind FROM improvement_experiments WHERE id=?').get(result.experimentId)).toMatchObject({ status: 'queued', kind: 'strategy' });
   expect(db.prepare('SELECT spent_usd FROM improvement_cycles WHERE id=?').get(cycle.id)).toMatchObject({ spent_usd: 0.01 });
   expect(db.prepare("SELECT event FROM improvement_audit WHERE cycle_id=? ORDER BY id DESC LIMIT 1").get(cycle.id)).toMatchObject({ event: 'plan.created' });
   expect(db.prepare('SELECT COUNT(*) AS n FROM agent_runs').get()).toMatchObject({ n: 0 });
+});
+
+test('configuration plans receive only the host-owned temperature quality criteria', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const configurationPlan = {
+    ...plan,
+    title: 'Évaluer la température',
+    hypothesis: 'Une température adaptée améliore le suivi des consignes.',
+    kind: 'configuration',
+    successCriteria: [
+      { metric: 'temperature.exact_match_rate', operator: 'less_than_or_equal', target: 0, minSampleSize: 1 },
+      { metric: 'temperature.error_rate', operator: 'greater_than_or_equal', target: 1, minSampleSize: 1 },
+    ],
+  };
+  const result = await createImprovementPlan(db, fakeClient(JSON.stringify(configurationPlan)), {
+    cycleId: cycle.id, objectiveId: 'obj-1', teamId: 'team-1',
+  });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.plan.kind).toBe('configuration');
+  expect(result.plan.successCriteria).toEqual([
+    { metric: 'temperature.exact_match_rate', operator: 'greater_than_or_equal', target: 0.8, minSampleSize: 12 },
+    { metric: 'temperature.error_rate', operator: 'less_than_or_equal', target: 0.2, minSampleSize: 12 },
+  ]);
+  expect(db.prepare('SELECT status,kind FROM improvement_experiments WHERE id=?').get(result.experimentId))
+    .toMatchObject({ status: 'queued', kind: 'configuration' });
 });
 
 test('rejects invalid model output and never stores an experiment', async () => {
