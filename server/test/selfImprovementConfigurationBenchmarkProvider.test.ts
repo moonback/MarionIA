@@ -115,6 +115,21 @@ test('rejects temperatures outside the host-supported range before model calls',
   })).rejects.toThrow('temperature (0–2)');
 });
 
+test('rejects model-supplied benchmark thresholds that differ from host policy', async () => {
+  const db = makeDb(), cycle = seed(db);
+  const client = { complete: async () => { throw new Error('must not run'); } } as unknown as LlmClient;
+  const provider = createConfigurationBenchmarkProvider(db, client);
+  await expect(provider.run({
+    experimentId: 'exp', cycleId: cycle.id, kind: 'configuration',
+    plan: { successCriteria: [
+      { metric: 'temperature.exact_match_rate', operator: 'greater_than_or_equal', target: 0, minSampleSize: 1 },
+      { metric: 'temperature.error_rate', operator: 'less_than_or_equal', target: 1, minSampleSize: 1 },
+    ] },
+    baselineArtifact: null,
+    candidateArtifact: { kind: 'configuration', payload: { temperature: 0.4 } },
+  })).rejects.toThrow('exact host-owned temperature quality criteria');
+});
+
 test('checks kill switch before each model call', async () => {
   const db = makeDb(), cycle = seed(db);
   let calls = 0;
