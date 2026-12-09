@@ -29,7 +29,21 @@ const expected = new Map([
   ['temperature-07', 'ROUGE'], ['temperature-08', '8'], ['temperature-09', 'Tokyo'],
   ['temperature-10', '12'], ['temperature-11', 'SAFE'], ['temperature-12', 'FIN'],
 ]);
-const expectedFor = (input: string) => expected.get(input.match(/temperature-\d+/)?.[0] ?? '') ?? '';
+const expectedByInput = new Map([
+  ['Réponds uniquement PING.', 'PING'],
+  ['Calcule 6 × 7. Réponds uniquement par le nombre.', '42'],
+  ['Écris uniquement Bonjour.', 'Bonjour'],
+  ['Calcule 9 + 8. Réponds uniquement par le nombre.', '17'],
+  ['Quelle est la capitale de la France ? Réponds uniquement par la ville.', 'Paris'],
+  ['Calcule 8 × 8. Réponds uniquement par le nombre.', '64'],
+  ['Écris uniquement ROUGE en majuscules.', 'ROUGE'],
+  ['Combien font 24 ÷ 3 ? Réponds uniquement par le nombre.', '8'],
+  ['Quelle est la capitale du Japon ? Réponds uniquement par la ville.', 'Tokyo'],
+  ['Calcule 7 + 5. Réponds uniquement par le nombre.', '12'],
+  ['Réponds uniquement SAFE.', 'SAFE'],
+  ['Écris uniquement FIN.', 'FIN'],
+]);
+const expectedFor = (input: string) => expectedByInput.get(input) ?? '';
 
 test('benchmarks baseline and candidate temperature on the same fixed suite', async () => {
   const db = makeDb(), cycle = seed(db);
