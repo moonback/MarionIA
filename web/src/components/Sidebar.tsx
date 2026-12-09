@@ -16,7 +16,7 @@ import {
 const THEME_LABEL: Record<Theme, string> = { auto: 'Auto', light: 'Clair', dark: 'Sombre' };
 const COLLAPSE_KEY = 'marion.sidebar.collapsed';
 
-export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings' | 'projects' | 'agents' | 'autonomy';
+export type Page = 'home' | 'chat' | 'browser' | 'memory' | 'prompts' | 'personas' | 'files' | 'tools' | 'tasks' | 'jobs' | 'activity' | 'usage' | 'settings' | 'projects' | 'agents' | 'autonomy' | 'self-improvement';
 
 /** Every page, for the "Plus de pages" menu. */
 const LINKS: [Page, string, ReactNode][] = [
@@ -24,6 +24,7 @@ const LINKS: [Page, string, ReactNode][] = [
   ['projects', 'Projets', <IconFolder />],
   ['agents', 'Équipes d’agents', <IconUsers />],
   ['autonomy', 'Autonomie', <IconTarget />],
+  ['self-improvement', 'Auto-amélioration', <IconSpark />],
   ['browser', 'Navigateur', <IconMonitor />],
   ['memory', 'Mémoire', <IconBrain />], ['prompts', 'Prompts', <IconSpark />], ['personas', 'Personas', <IconSliders />],
   ['files', 'Fichiers', <IconFile />], ['tools', 'Outils', <IconTool />], ['tasks', 'Tâches', <IconCheckSquare />],

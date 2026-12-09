@@ -219,3 +219,33 @@ export const planAutonomousObjective=(id:string)=>fetch('/api/autonomous-objecti
 export const approveAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/approve',send('POST')).then(r=>json<AutonomousObjective>(r));
 export const resumeAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/resume',send('POST')).then(r=>json<AutonomousObjective>(r));
 export const cancelAutonomousObjective=(id:string)=>fetch('/api/autonomous-objectives/'+encodeURIComponent(id)+'/cancel',send('POST')).then(r=>json<AutonomousObjective>(r));
+
+export type SelfImprovementOverview = {
+  teams: { id:string; name:string; memberCount:number }[];
+  scheduler: { paused:boolean; killSwitch:boolean; dailyBudgetUsd:number; monthlyBudgetUsd:number; dailySpentUsd:number; monthlySpentUsd:number; dailyRemainingUsd:number; monthlyRemainingUsd:number; activeCycles:number; canRun:boolean };
+  cycles: { id:string; status:string; hypothesis:string; budgetUsd:number; spentUsd:number; createdAt:string; updatedAt:string; startedAt:string|null; finishedAt:string|null; error:string|null }[];
+  objectives: { id:string; cycle_id:string; title:string; description:string; success_criteria_json:string; status:string; created_at:string; updated_at:string }[];
+  experiments: { id:string; cycle_id:string; kind:string; status:string; cost_usd:number; created_at:string; updated_at:string }[];
+  benchmarks: { id:string; experiment_id:string; suite_id:string; dataset_sha256:string; provider_id:string; model_id:string; baseline_sha256:string; completed_at:string }[];
+  evaluations: { id:string; experiment_id:string; passed:number; reason:string; created_at:string }[];
+  candidates: { id:string; experiment_id:string; version:string; status:string; kind:string; created_at:string }[];
+  deployments: { id:string; candidate_id:string; status:string; version:string; kind:string; deployed_at:string; rolled_back_at:string|null }[];
+  metrics: { name:string; value:number; unit:string; samples:number; recordedAt:string }[];
+  audit: { id:number; cycleId:string|null; event:string; details:Record<string,unknown>; createdAt:string }[];
+};
+export const getSelfImprovementOverview = () => fetch('/api/self-improvement/overview').then(r=>json<SelfImprovementOverview>(r));
+export const createSelfImprovementCycle = (hypothesis:string,budgetUsd:number) => fetch('/api/self-improvement/cycles',send('POST',{hypothesis,budgetUsd})).then(r=>json<unknown>(r));
+export const updateSelfImprovementScheduler = (patch:{paused?:boolean;dailyBudgetUsd?:number;monthlyBudgetUsd?:number}) => fetch('/api/self-improvement/scheduler',send('PATCH',patch)).then(r=>json<unknown>(r));
+export const selfImprovementKillSwitch = () => fetch('/api/self-improvement/kill-switch',send('POST')).then(r=>json<unknown>(r));
+export const resetSelfImprovementKillSwitch = () => fetch('/api/self-improvement/kill-switch/reset',send('POST')).then(r=>json<unknown>(r));
+export const tickSelfImprovementScheduler = () => fetch('/api/self-improvement/scheduler/tick',send('POST')).then(r=>json<{status:'idle'|'blocked'|'processed';reason?:string;cycleId?:string;findings?:number;next?:string}>(r));
+export const rollbackSelfImprovementDeployment = (id:string) => fetch('/api/self-improvement/deployments/'+encodeURIComponent(id)+'/rollback',send('POST')).then(r=>json<unknown>(r));
+
+export const adoptSelfImprovementCandidate = (id:string) => fetch('/api/self-improvement/candidates/'+encodeURIComponent(id)+'/adopt',send('POST')).then(r=>json<unknown>(r));
+export const proposeSelfImprovementCandidate = (id:string, content:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/candidates',send('POST',{artifact:{kind:'prompt',payload:{content}}})).then(r=>json<{candidateId:string;version:string;kind:string}>(r));
+export const proposeSelfImprovementStrategyCandidate = (id:string, policy:{maxMembers:number;maxArbitrationRounds:number;maxStepsPerAgent:number}) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/candidates',send('POST',{artifact:{kind:'strategy',payload:{policy}}})).then(r=>json<{candidateId:string;version:string;kind:string}>(r));
+export const proposeSelfImprovementConfigurationCandidate = (id:string, temperature:number) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/candidates',send('POST',{artifact:{kind:'configuration',payload:{temperature}}})).then(r=>json<{candidateId:string;version:string;kind:string}>(r));
+export const benchmarkSelfImprovementExperiment = (id:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/benchmark',send('POST')).then(r=>json<{benchmarkId:string;experimentId:string;suiteId:string;datasetSha256:string}>(r));
+export const evaluateSelfImprovementExperiment = (id:string) => fetch('/api/self-improvement/experiments/'+encodeURIComponent(id)+'/evaluate',send('POST')).then(r=>json<{evaluationId:string;experimentId:string;passed:boolean;reason:string}>(r));
+
+export const planSelfImprovementObjective = (objectiveId:string,cycleId:string,teamId:string) => fetch('/api/self-improvement/objectives/'+encodeURIComponent(objectiveId)+'/plan',send('POST',{cycleId,teamId})).then(r=>json<{experimentId:string;plan:{title:string;hypothesis:string;kind:string;steps:{title:string;description:string;validation:string}[];risks:string[];requiresSandbox:boolean};teamId:string}>(r));

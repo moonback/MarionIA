@@ -136,6 +136,141 @@ export const MIGRATIONS: string[] = [
   UPDATE agent_runs SET category='arbitration' WHERE rounds > 1;
   CREATE INDEX agent_runs_category_queue ON agent_runs(category,status,priority DESC,created_at);`,
   `CREATE TABLE autonomous_objectives (\n    id TEXT PRIMARY KEY, title TEXT NOT NULL, goal TEXT NOT NULL,\n    status TEXT NOT NULL CHECK(status IN ('draft','planned','queued','running','paused','completed','failed','cancelled')),\n    plan_json TEXT NOT NULL DEFAULT '[]', budget REAL NOT NULL DEFAULT 0.5,\n    created_at TEXT NOT NULL, updated_at TEXT NOT NULL, finished_at TEXT, error TEXT);\n  CREATE INDEX autonomous_objectives_queue ON autonomous_objectives(status,created_at);\n  CREATE TABLE autonomous_objective_steps (\n    id TEXT PRIMARY KEY, objective_id TEXT NOT NULL REFERENCES autonomous_objectives(id) ON DELETE CASCADE,\n    position INTEGER NOT NULL, title TEXT NOT NULL, instructions TEXT NOT NULL, success_criteria TEXT NOT NULL,\n    status TEXT NOT NULL CHECK(status IN ('pending','running','completed','failed')),\n    attempts INTEGER NOT NULL DEFAULT 0, conversation_id TEXT REFERENCES conversations(id) ON DELETE SET NULL,\n    result TEXT, error TEXT, UNIQUE(objective_id,position));\n  CREATE INDEX autonomous_objective_steps_order ON autonomous_objective_steps(objective_id,position);`,
+
+  // Recursive self-improvement: durable cycles, experiments, evaluations and immutable audit trail.
+  `CREATE TABLE improvement_cycles (
+    id TEXT PRIMARY KEY,
+    status TEXT NOT NULL CHECK(status IN ('queued','running','paused','completed','failed','cancelled')),
+    hypothesis TEXT NOT NULL,
+    baseline_json TEXT NOT NULL DEFAULT '{}',
+    budget_usd REAL NOT NULL CHECK(budget_usd > 0 AND budget_usd <= 100),
+    spent_usd REAL NOT NULL DEFAULT 0 CHECK(spent_usd >= 0 AND spent_usd <= budget_usd),
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    started_at TEXT, finished_at TEXT, error TEXT
+  );
+  CREATE UNIQUE INDEX improvement_one_active_cycle ON improvement_cycles((1))
+    WHERE status IN ('queued','running');
+  CREATE INDEX improvement_cycles_recent ON improvement_cycles(created_at DESC);
+  CREATE TABLE improvement_objectives (
+    id TEXT PRIMARY KEY, cycle_id TEXT NOT NULL REFERENCES improvement_cycles(id) ON DELETE CASCADE,
+    title TEXT NOT NULL, description TEXT NOT NULL, success_criteria_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL CHECK(status IN ('proposed','accepted','rejected','completed','failed')),
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE INDEX improvement_objectives_cycle ON improvement_objectives(cycle_id,created_at);
+  CREATE TABLE improvement_experiments (
+    id TEXT PRIMARY KEY, cycle_id TEXT NOT NULL REFERENCES improvement_cycles(id) ON DELETE CASCADE,
+    objective_id TEXT REFERENCES improvement_objectives(id) ON DELETE SET NULL,
+    kind TEXT NOT NULL CHECK(kind IN ('prompt','configuration','strategy','code')),
+    status TEXT NOT NULL CHECK(status IN ('queued','running','completed','failed','rejected')),
+    input_json TEXT NOT NULL DEFAULT '{}', result_json TEXT,
+    cost_usd REAL NOT NULL DEFAULT 0 CHECK(cost_usd >= 0),
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE INDEX improvement_experiments_cycle ON improvement_experiments(cycle_id,created_at);
+  CREATE TABLE improvement_evaluations (
+    id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL REFERENCES improvement_experiments(id) ON DELETE CASCADE,
+    baseline_json TEXT NOT NULL, candidate_json TEXT NOT NULL,
+    passed INTEGER NOT NULL CHECK(passed IN (0,1)), reason TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE improvement_candidates (
+    id TEXT PRIMARY KEY, experiment_id TEXT NOT NULL REFERENCES improvement_experiments(id) ON DELETE CASCADE,
+    version TEXT NOT NULL, artifact_json TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('proposed','adopted','rejected','rolled_back')),
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE TABLE improvement_deployments (
+    id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL REFERENCES improvement_candidates(id) ON DELETE RESTRICT,
+    status TEXT NOT NULL CHECK(status IN ('active','rolled_back','failed')),
+    snapshot_json TEXT NOT NULL, deployed_at TEXT NOT NULL, rolled_back_at TEXT
+  );
+  CREATE TABLE improvement_metrics (
+    id INTEGER PRIMARY KEY, cycle_id TEXT NOT NULL REFERENCES improvement_cycles(id) ON DELETE CASCADE,
+    name TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL DEFAULT '',
+    recorded_at TEXT NOT NULL
+  );
+  CREATE INDEX improvement_metrics_cycle ON improvement_metrics(cycle_id,recorded_at);
+  CREATE TABLE improvement_settings (
+    key TEXT PRIMARY KEY, value_json TEXT NOT NULL, updated_at TEXT NOT NULL
+  );
+  CREATE TABLE improvement_audit (
+    id INTEGER PRIMARY KEY, cycle_id TEXT REFERENCES improvement_cycles(id) ON DELETE SET NULL,
+    event TEXT NOT NULL, details_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
+  );
+  CREATE INDEX improvement_audit_cycle ON improvement_audit(cycle_id,id DESC);
+  CREATE TRIGGER improvement_audit_no_update BEFORE UPDATE ON improvement_audit BEGIN
+    SELECT RAISE(ABORT,'improvement audit is immutable');
+  END;
+  CREATE TRIGGER improvement_audit_no_delete BEFORE DELETE ON improvement_audit BEGIN
+    SELECT RAISE(ABORT,'improvement audit is immutable');
+  END;`,
+  // Enforce one pending experiment per objective. Preserve historical duplicates as rejected rows.
+  `WITH ranked AS (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY objective_id ORDER BY created_at,id) AS position
+    FROM improvement_experiments
+    WHERE objective_id IS NOT NULL AND status IN ('queued','running')
+  )
+  UPDATE improvement_experiments SET status='rejected',updated_at=CURRENT_TIMESTAMP
+    WHERE id IN (SELECT id FROM ranked WHERE position>1);
+  CREATE UNIQUE INDEX improvement_one_pending_experiment_per_objective
+    ON improvement_experiments(objective_id)
+    WHERE objective_id IS NOT NULL AND status IN ('queued','running');`,
+
+
+  // Bind each evaluation to the exact candidate artifact that was measured.
+  `ALTER TABLE improvement_evaluations ADD COLUMN candidate_sha256 TEXT;
+  WITH ranked AS (
+    SELECT id, ROW_NUMBER() OVER (PARTITION BY experiment_id ORDER BY created_at,id) AS position
+    FROM improvement_candidates WHERE status='proposed'
+  )
+  UPDATE improvement_candidates SET status='rejected',updated_at=CURRENT_TIMESTAMP
+    WHERE id IN (SELECT id FROM ranked WHERE position>1);
+  CREATE UNIQUE INDEX improvement_one_proposed_candidate_per_experiment
+    ON improvement_candidates(experiment_id) WHERE status='proposed';
+  CREATE TRIGGER improvement_candidate_artifact_immutable
+    BEFORE UPDATE OF artifact_json ON improvement_candidates
+    WHEN EXISTS (SELECT 1 FROM improvement_evaluations WHERE experiment_id=OLD.experiment_id)
+    BEGIN SELECT RAISE(ABORT,'evaluated candidate artifacts are immutable'); END;
+  CREATE TRIGGER improvement_candidate_no_delete_after_evaluation
+    BEFORE DELETE ON improvement_candidates
+    WHEN EXISTS (SELECT 1 FROM improvement_evaluations WHERE experiment_id=OLD.experiment_id)
+    BEGIN SELECT RAISE(ABORT,'evaluated candidate artifacts cannot be deleted'); END;`,
+
+
+  // Server-hosted benchmark evidence; never accept metric snapshots from HTTP input.
+  `CREATE TABLE improvement_benchmark_runs (
+    id TEXT PRIMARY KEY,
+    experiment_id TEXT NOT NULL REFERENCES improvement_experiments(id) ON DELETE CASCADE,
+    candidate_sha256 TEXT NOT NULL,
+    suite_id TEXT NOT NULL,
+    dataset_sha256 TEXT NOT NULL,
+    provider_id TEXT NOT NULL,
+    baseline_json TEXT NOT NULL,
+    candidate_json TEXT NOT NULL,
+    completed_at TEXT NOT NULL,
+    UNIQUE(experiment_id)
+  );
+  CREATE INDEX improvement_benchmark_runs_candidate ON improvement_benchmark_runs(candidate_sha256);`,
+
+
+  // Benchmark execution provenance: model and baseline identity are independent of suite data.
+  `ALTER TABLE improvement_benchmark_runs ADD COLUMN model_id TEXT NOT NULL DEFAULT '';
+   ALTER TABLE improvement_benchmark_runs ADD COLUMN baseline_sha256 TEXT NOT NULL DEFAULT '';`,
+
+
+  // Benchmark evidence is append-only after the host runner has persisted it.
+  `CREATE TRIGGER improvement_benchmark_no_update
+     BEFORE UPDATE ON improvement_benchmark_runs
+     BEGIN SELECT RAISE(ABORT,'benchmark evidence is immutable'); END;
+   CREATE TRIGGER improvement_benchmark_no_delete
+     BEFORE DELETE ON improvement_benchmark_runs
+     BEGIN SELECT RAISE(ABORT,'benchmark evidence cannot be deleted'); END;`,
+
+
+  // Track real provider overruns separately so the configured cycle budget remains immutable.
+  `ALTER TABLE improvement_cycles ADD COLUMN overrun_usd REAL NOT NULL DEFAULT 0 CHECK(overrun_usd >= 0);`,
+
 ];
 
 /** SQL for the plain text of a stored message: a JSON string, or the text parts of a JSON array. */

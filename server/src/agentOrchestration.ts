@@ -184,15 +184,44 @@ export function createContract(db: DatabaseSync, name: string, schema: Record<st
   return contract;
 }
 
-function makePlan(team: AgentTeam, task: string, priority: number, rounds: number, defaultModel: string) {
-  const frozenTeam: AgentTeam = { ...team, members: team.members.map((m) => ({ ...m, model: m.model ?? defaultModel })) };
+export type OrchestrationPolicy = {
+  maxMembers: number;
+  maxArbitrationRounds: number;
+  maxStepsPerAgent: number;
+};
+
+export const DEFAULT_ORCHESTRATION_POLICY: Readonly<OrchestrationPolicy> = Object.freeze({
+  maxMembers: 8,
+  maxArbitrationRounds: 3,
+  maxStepsPerAgent: 12,
+});
+
+function makePlan(team: AgentTeam, task: string, priority: number, requestedRounds: number, defaultModel: string,
+  policy: Readonly<OrchestrationPolicy> = DEFAULT_ORCHESTRATION_POLICY) {
+  if (!Number.isInteger(policy.maxMembers) || policy.maxMembers < 1 || policy.maxMembers > MAX_TEAM_MEMBERS ||
+      !Number.isInteger(policy.maxArbitrationRounds) || policy.maxArbitrationRounds < 1 || policy.maxArbitrationRounds > 3 ||
+      !Number.isInteger(policy.maxStepsPerAgent) || policy.maxStepsPerAgent < 1 || policy.maxStepsPerAgent > 12) {
+    throw new Error('Politique d’orchestration hors limites hôte.');
+  }
+  const rounds = Math.min(requestedRounds, policy.maxArbitrationRounds);
+  const selectedMembers = team.members.slice(0, policy.maxMembers);
+  const frozenTeam: AgentTeam = { ...team, members: selectedMembers.map((m) => ({ ...m, model: m.model ?? defaultModel })) };
   return { version: 1, teamId: team.id, teamName: team.name, task, priority, coordinatorModel: defaultModel,
-    rounds, maxMembers: team.members.length, maxStepsPerAgent: 12,
+    rounds, maxMembers: frozenTeam.members.length, maxStepsPerAgent: policy.maxStepsPerAgent,
     steps: frozenTeam.members.map((m, index) => ({ order: index + 1, memberId: m.id, agent: m.name, role: m.role,
       model: m.model, tools: m.tools, inputContractId: m.inputContractId, outputContractId: m.outputContractId })),
     arbitration: rounds > 1 ? { rounds, policy: 'arguments, counterarguments, points of agreement and unresolved disagreement' } : null,
     teamSnapshot: frozenTeam,
     effects: 'Aucune action externe n’est lancée pendant la simulation. Les outils proposés sont limités à la liste autonome autorisée et seront appelés uniquement pendant l’exécution confirmée.' };
+}
+
+/** Builds the exact immutable plan shape used by simulation and later execution. */
+export function buildOrchestrationPlan(input: {
+  team: AgentTeam; task: string; priority: number; rounds: number; defaultModel: string;
+  policy?: Readonly<OrchestrationPolicy>;
+}) {
+  return makePlan(input.team, input.task, input.priority, input.rounds, input.defaultModel,
+    input.policy ?? DEFAULT_ORCHESTRATION_POLICY);
 }
 const hashPlan = (plan: unknown) => createHash('sha256').update(JSON.stringify(plan)).digest('hex');
 
@@ -206,7 +235,8 @@ export function simulateRun(db: DatabaseSync, input: { teamId: string; task: str
     const errors = validateAgainstSchema({ task: input.task.trim() }, contract.schema as Record<string, any>);
     if (errors.length) return `Contrat d’entrée de ${member.name} invalide : ${errors.join('; ')}`;
   }
-  const plan = makePlan(team, input.task.trim(), input.priority, input.rounds, getSettings(db).defaultModel);
+  const plan = buildOrchestrationPlan({ team, task: input.task.trim(), priority: input.priority, rounds: input.rounds,
+    defaultModel: getSettings(db).defaultModel });
   const approvalHash = hashPlan(plan);
   const runId = id(), createdAt = nowIso();
   db.prepare(`INSERT INTO agent_runs (id,team_id,task,priority,status,rounds,plan_json,approval_hash,created_at,category)
@@ -236,8 +266,9 @@ function assertAgentBudget(db: DatabaseSync, model: string): void {
   if (monthly) throw new Error(monthly);
 }
 
-async function runBudgetedAgent(options: Parameters<typeof runAgent>[0]): Promise<'stop' | 'max_steps' | 'aborted'> {
-  for (let step = 0; step < 12; step++) {
+async function runBudgetedAgent(options: Parameters<typeof runAgent>[0], maxSteps = 12): Promise<'stop' | 'max_steps' | 'aborted'> {
+  const stepLimit = Number.isInteger(maxSteps) ? Math.max(1, Math.min(12, maxSteps)) : 12;
+  for (let step = 0; step < stepLimit; step++) {
     assertAgentBudget(options.db, options.model);
     const status = await runAgent({ ...options, maxSteps: 1 });
     if (status !== 'max_steps') return status;
@@ -298,6 +329,10 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
   const safeTools = buildToolset('autonomous');
   const unavailable = team.members.flatMap((m) => team.allowedTools.filter((name) => m.tools.includes(name) && !safeTools.some((tool) => tool.name === name)));
   if (unavailable.length) throw new Error(`Outils devenus indisponibles depuis la simulation : ${[...new Set(unavailable)].join(', ')}. Relance une simulation.`);
+  const configuredRounds = Number((run.plan as any)?.rounds);
+  const runRounds = Number.isInteger(configuredRounds) ? Math.max(1, Math.min(3, configuredRounds)) : run.rounds;
+  const configuredSteps = Number((run.plan as any)?.maxStepsPerAgent);
+  const maxStepsPerAgent = Number.isInteger(configuredSteps) ? Math.max(1, Math.min(12, configuredSteps)) : 12;
   const outputs: { member: AgentMember; conversationId: string; initialOutput: string; output: string; critiques: string[] }[] = [];
   const memberInsert = db.prepare('INSERT INTO agent_run_members (run_id,member_id,member_name,role,conversation_id) VALUES (?,?,?,?,?)');
   for (const member of team.members) {
@@ -309,7 +344,7 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
     const allowed = new Set(team.allowedTools.filter((name) => member.tools.includes(name)));
     const tools = safeTools.filter((tool) => allowed.has(tool.name));
     const ctx: ToolCtx = { db, client, mode: 'autonomous', conversationId: conv.id, bus, workspaceDir, now: () => new Date() };
-    const status = await runBudgetedAgent({ db, client, conversationId: conv.id, model, tools, ctx, persona: member.instructions, onEvent: () => {} });
+    const status = await runBudgetedAgent({ db, client, conversationId: conv.id, model, tools, ctx, persona: member.instructions, onEvent: () => {} }, maxStepsPerAgent);
     if (status !== 'stop') throw new Error(`Agent ${member.name} : exécution ${status === 'aborted' ? 'interrompue' : 'limite d’étapes atteinte'}.`);
     const last = getMessages(db, conv.id).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim());
     const output = (last?.content as string | undefined) ?? '';
@@ -325,16 +360,16 @@ async function executeRun(deps: { db: DatabaseSync; client: LlmClient; bus: Even
       .run(output, member.outputContractId ? 1 : null, run.id, member.id);
   }
 
-  for (let round = 2; round <= run.rounds; round++) {
+  for (let round = 2; round <= runRounds; round++) {
     const peerWork = outputs.map((o) => `Agent ${o.member.name} (${o.member.role}) :\n${o.output}`).join('\n\n');
     for (const item of outputs) {
       const convId = item.conversationId;
-      addMessage(db, { conversationId: convId, role: 'user', content: `Tour d’arbitrage ${round}/${run.rounds}. Examine de manière critique les contributions ci-dessous, y compris la tienne. Identifie les preuves, hypothèses, erreurs possibles, accords et désaccords. Ne transforme jamais un consensus en preuve.\n\n${peerWork}` });
+      addMessage(db, { conversationId: convId, role: 'user', content: `Tour d’arbitrage ${round}/${runRounds}. Examine de manière critique les contributions ci-dessous, y compris la tienne. Identifie les preuves, hypothèses, erreurs possibles, accords et désaccords. Ne transforme jamais un consensus en preuve.\n\n${peerWork}` });
       const model = item.member.model ?? getSettings(db).defaultModel;
       const allowed = new Set(team.allowedTools.filter((name) => item.member.tools.includes(name)));
       const status = await runBudgetedAgent({ db, client, conversationId: convId, model, tools: safeTools.filter((tool) => allowed.has(tool.name)),
         ctx: { db, client, mode: 'autonomous', conversationId: convId, bus, workspaceDir, now: () => new Date() },
-        persona: item.member.instructions, onEvent: () => {} });
+        persona: item.member.instructions, onEvent: () => {} }, maxStepsPerAgent);
       if (status !== 'stop') throw new Error(`Agent ${item.member.name} : exécution ${status === 'aborted' ? 'interrompue' : 'limite d’étapes atteinte'}.`);
       const latest = getMessages(db, convId).findLast((m) => m.role === 'assistant' && typeof m.content === 'string' && m.content.trim());
       const critique = (latest?.content as string | undefined) ?? '';
